@@ -1,0 +1,66 @@
+@model List<Kokomija.Models.ViewModels.Admin.AdminQrLinkRow>
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Printable codes (AdminQrLinkController.Index). Only the ones staff made. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_QrLinks"];
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_QrLinks"]</h1>
+            <p class="adm-head__lead">@L["AdminQrLink_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminQrLink_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("qrlinks")" />
+
+    @if (TempData["QrLinkNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_QrLinks"]">
+        @if (Model.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminQrLink_Empty"]</p>
+                <p>@L["AdminQrLink_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var row in Model)
+                {
+                    <li class="adm-cat @(row.IsActive ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("Show", new { id = row.Id })">@row.Label</a>
+                                <span>@row.Target @(row.Coupon == null ? null : "· " + row.Coupon)</span>
+                                <span>
+                                    @string.Format(L["AdminQrLink_Scans"], row.Scans)
+                                    @if (row.LastScan is DateTime last) { <text> · @string.Format(L["AdminQrLink_LastScan"], ShopClock.ToShopTime(last).ToString("d MMM yyyy", CultureInfo.CurrentCulture))</text> }
+                                </span>
+                            </div>
+                            <span class="adm-pill @(row.IsActive ? "adm-pill--ok" : "")">@(row.IsActive ? L["AdminCarrier_On"] : L["AdminCoupon_State_off"])</span>
+                            <div class="adm-cat__actions">
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("Show", new { id = row.Id })">@L["AdminQrLink_Open"]</a>
+                                <form asp-action="Toggle" asp-route-id="@row.Id" method="post"
+                                      data-confirm="@(row.IsActive ? L["AdminQrLink_OffConfirm"] : null)" data-confirm-ok="@L["AdminProducts_HideOk"]" data-confirm-tone="primary">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(row.IsActive ? L["AdminCoupon_TurnOff"] : L["AdminCoupon_TurnOn"])</button>
+                                </form>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

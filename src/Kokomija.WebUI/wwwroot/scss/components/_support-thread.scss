@@ -1,0 +1,81 @@
+// One support conversation, for the customer and for staff (Views/Shared/_SupportMessages)
+.support-thread {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__message {
+    min-width: 0;
+    padding-block: var(--kk-space-3);
+
+    & + & {
+      border-top: 1px solid var(--kk-line);
+    }
+
+    &:first-child {
+      padding-top: 0;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    &.is-shop strong {
+      color: var(--kk-accent);
+    }
+  }
+
+  &__who {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--kk-space-1) var(--kk-space-3);
+    margin: 0 0 var(--kk-space-2);
+    font-size: var(--kk-text-sm);
+
+    time {
+      color: var(--kk-ink-muted);
+    }
+  }
+
+  &__text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin: var(--kk-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: block;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--kk-radius-sm);
+    }
+
+    img {
+      display: block;
+      object-fit: cover;
+      border-radius: var(--kk-radius-sm);
+    }
+  }
+}
+
+.support-guest {
+  padding-block: var(--kk-space-6);
+
+  &__shell {
+    display: grid;
+    gap: var(--kk-space-4);
+    width: min(100% - 2 * var(--kk-gutter), 46rem);
+    margin-inline: auto;
+  }
+}

@@ -1,0 +1,82 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* Business buyers: verify the NIP once (Ministry of Finance VAT register, AccountController.VerifyNIP), then turn
+   business prices on or off. js/account.js posts both. *@
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Business"];
+    var profile = Model.BusinessProfile;
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Business"]</h1>
+    <p class="acct-head__lead">@L["AccountPage_BusinessLead"]</p>
+</header>
+
+@if (profile?.IsVerified == true)
+{
+    <section class="acct-card" aria-labelledby="company">
+        <div class="acct-card__head">
+            <h2 class="acct-card__title" id="company"><i class="fa-solid fa-circle-check acct-ok" aria-hidden="true"></i> @L["AccountPage_Verified"]</h2>
+            @if (profile.VerifiedAt.HasValue)
+            {
+                <small class="acct-muted">@string.Format(L["AccountPage_VerifiedOn"], profile.VerifiedAt.Value.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture))</small>
+            }
+        </div>
+        <dl class="acct-facts">
+            <div><dt>@L["AccountPage_CompanyLabel"]</dt><dd>@profile.CompanyName</dd></div>
+            <div><dt>@L["AccountPage_NipLabel"]</dt><dd>@profile.NIP</dd></div>
+            @if (!string.IsNullOrWhiteSpace(profile.VATStatus))
+            {
+                <div><dt>@L["AccountPage_VatStatus"]</dt><dd>@profile.VATStatus</dd></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(profile.WorkingAddress ?? profile.ResidenceAddress))
+            {
+                <div><dt>@L["AccountPage_CompanyAddress"]</dt><dd>@(profile.WorkingAddress ?? profile.ResidenceAddress)</dd></div>
+            }
+        </dl>
+    </section>
+
+    <section class="acct-card acct-toggle" aria-labelledby="mode">
+        <div>
+            <h2 class="acct-card__title" id="mode">@L["AccountPage_BusinessMode"]</h2>
+            <p class="acct-card__lead" data-account-mode-text>@(profile.IsBusinessModeActive ? L["AccountPage_BusinessModeOn"] : L["AccountPage_BusinessModeOff"])</p>
+        </div>
+        <button type="button" class="acct-button @(profile.IsBusinessModeActive ? null : "acct-button--primary")" data-account-mode
+                aria-pressed="@(profile.IsBusinessModeActive ? "true" : "false")"
+                data-on="@L["AccountPage_TurnOn"]" data-off="@L["AccountPage_TurnOff"]"
+                data-on-text="@L["AccountPage_BusinessModeOn"]" data-off-text="@L["AccountPage_BusinessModeOff"]">
+            @(profile.IsBusinessModeActive ? L["AccountPage_TurnOff"] : L["AccountPage_TurnOn"])
+        </button>
+    </section>
+}
+else
+{
+    <form class="acct-form acct-card" data-account-nip novalidate>
+        <div class="acct-row">
+            <div class="acct-field">
+                <label for="nip">@L["AccountPage_NipLabel"]</label>
+                <input id="nip" name="nip" inputmode="numeric" autocomplete="off" maxlength="13" required aria-describedby="nip-hint" value="@profile?.NIP" />
+                <p class="acct-field__hint" id="nip-hint">@L["AccountPage_NipHint"]</p>
+            </div>
+            <div class="acct-field">
+                <label for="company">@L["AccountPage_CompanyLabel"]</label>
+                <input id="company" name="companyName" autocomplete="organization" maxlength="200" required value="@profile?.CompanyName" />
+            </div>
+        </div>
+        <div class="acct-row">
+            <div class="acct-field">
+                <label for="phone">@L["Auth_PhoneNumber"]</label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required value="@(profile?.Phone ?? Model.PhoneNumber)" />
+            </div>
+            <div class="acct-field">
+                <label for="company-email">@L["AccountPage_Email"]</label>
+                <input id="company-email" name="companyEmail" type="email" autocomplete="email" maxlength="200" value="@(profile?.CompanyEmail ?? Model.Email)" />
+            </div>
+        </div>
+        <p class="acct-alert acct-alert--error" role="alert" hidden data-account-nip-error></p>
+        <button type="submit" class="acct-button acct-button--primary"><span class="acct-spinner" aria-hidden="true"></span>@L["AccountPage_Verify"]</button>
+    </form>
+}

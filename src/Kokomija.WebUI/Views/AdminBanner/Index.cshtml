@@ -1,0 +1,199 @@
+@model Kokomija.Models.ViewModels.Admin.AdminBannerViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* "Zdjęcia na stronie głównej" (AdminBannerController.Index): the home page from the top. First the banner, each slide with its
+   real state and order; then the two wardrobes under it, with what hangs in each and its photo, changed on their own page (Doors).
+   Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Banner"];
+    string Day(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+    string Pill(string state) => state switch { "shown" => "adm-pill--ok", "scheduled" => "adm-pill--info", "ended" => "adm-pill--warn", _ => "" };
+    string Token(string colour) => WardrobeItems.Colours.TryGetValue(colour, out var token) ? $"var({token})" : "transparent";
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Banner"]</h1>
+            <p class="adm-head__lead">@L["AdminBanner_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>@L["AdminBanner_SeeHome"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("banner")" />
+
+    @if (TempData["BannerNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    @* ---------- 1. The banner at the top ---------- *@
+    <section class="adm-panel adm-panel--flush" aria-labelledby="home-banner">
+        <div class="adm-panel__head">
+            <div>
+                <h2 class="adm-panel__title" id="home-banner">@L["AdminBanner_SlidesTitle"]</h2>
+                <p class="adm-panel__hint">@L["AdminBanner_SlidesHint"]</p>
+            </div>
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminBanner_Add"]</a>
+        </div>
+        @if (Model.Slides.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-images" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminBanner_Empty"]</p>
+                <p>@L["AdminBanner_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @for (var i = 0; i < Model.Slides.Count; i++)
+                {
+                    var slide = Model.Slides[i];
+                    <li class="adm-cat @(slide.State == "shown" ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            <div class="adm-cat__order">
+                                <form asp-action="Move" asp-route-id="@slide.Id" method="post">
+                                    <input type="hidden" name="direction" value="-1" />
+                                    <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(i == 0 ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveUp"], slide.Title)" title="@string.Format(L["AdminCategory_MoveUp"], slide.Title)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                                </form>
+                                <form asp-action="Move" asp-route-id="@slide.Id" method="post">
+                                    <input type="hidden" name="direction" value="1" />
+                                    <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(i == Model.Slides.Count - 1 ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveDown"], slide.Title)" title="@string.Format(L["AdminCategory_MoveDown"], slide.Title)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                                </form>
+                            </div>
+                            @if (slide.PhotoUrl != null)
+                            {
+                                <img class="adm-cat__photo adm-cat__photo--wide" src="@slide.PhotoUrl" alt="" width="120" height="68" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="adm-cat__photo adm-cat__photo--wide adm-cat__photo--none" title="@L["AdminBanner_PhotoMissing"]"><i class="fa-regular fa-image" aria-hidden="true"></i></span>
+                            }
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("Edit", new { id = slide.Id })">@slide.Title</a>
+                                <span>
+                                    @if (slide.From != null && slide.To != null) { @string.Format(L["AdminBanner_FromTo"], Day(slide.From.Value), Day(slide.To.Value)) }
+                                    else if (slide.From != null) { @string.Format(L["AdminBanner_FromOnly"], Day(slide.From.Value)) }
+                                    else if (slide.To != null) { @string.Format(L["AdminBanner_ToOnly"], Day(slide.To.Value)) }
+                                    else { @L["AdminBanner_NoDates"] }
+                                </span>
+                            </div>
+                            <span class="adm-pill @Pill(slide.State)">@L["AdminBanner_State_" + slide.State]</span>
+                            <div class="adm-cat__actions">
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("Edit", new { id = slide.Id })">@L["Draft_EditProduct"]</a>
+                                <form asp-action="Toggle" asp-route-id="@slide.Id" method="post">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(slide.State == "hidden" ? L["AdminProducts_Show"] : L["AdminProducts_Hide"])</button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@slide.Id" method="post"
+                                      data-confirm="@string.Format(L["AdminBanner_DeleteConfirm"], slide.Title)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                                    <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], slide.Title)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @* ---------- 2. The two wardrobes under it ---------- *@
+    <section class="adm-panel adm-panel--flush adm-home-doors" aria-labelledby="home-doors">
+        <div class="adm-panel__head">
+            <div>
+                <h2 class="adm-panel__title" id="home-doors">@L["AdminBanner_DoorsTitle"]</h2>
+                <p class="adm-panel__hint">@L["AdminBanner_DoorsHint"]</p>
+            </div>
+            @if (Model.Doors.Count == 2)
+            {
+                <a class="adm-btn" href="@Url.Action("Doors")#door-categories">@L["AdminBanner_DoorCategories"]</a>
+            }
+        </div>
+        @if (Model.Doors.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-door-open" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminDoor_Empty"]</p>
+                <p>@L["AdminDoor_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @for (var d = 0; d < Model.Doors.Count; d++)
+                {
+                    var door = Model.Doors[d];
+                    var items = Model.DoorItems.ElementAtOrDefault(d) ?? WardrobeItems.Default(d);
+                    var change = Url.Action("Doors") + "#wardrobe-" + (d + 1);
+                    <li class="adm-cat">
+                        <div class="adm-cat__row">
+                            @if (door.PhotoUrl != null)
+                            {
+                                <img class="adm-cat__photo" src="@door.PhotoUrl" alt="" width="68" height="68" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="adm-cat__photo adm-cat__photo--none" title="@L["AdminDoor_NoPhoto"]"><i class="fa-regular fa-image" aria-hidden="true"></i></span>
+                            }
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@change">@string.Format(L["AdminWardrobe_Number"], d + 1, door.Name)</a>
+                                <span class="adm-home-hangs">
+                                    @foreach (var item in items)
+                                    {
+                                        var shape = WardrobeShapes.All.TryGetValue(item.Kind, out var s) ? s : ("0 0 1 1", "");
+                                        <span class="adm-home-hangs__item">
+                                            <svg class="adm-home-hangs__shape" viewBox="@shape.Item1" style="--swatch: @Token(item.Colour)" aria-hidden="true"><path d="@shape.Item2" /></svg>
+                                            @L["Wardrobe_Kind_" + item.Kind] (@L["Wardrobe_Colour_" + item.Colour].ToString().ToLowerInvariant())
+                                        </span>
+                                    }
+                                    @if (door.PhotoUrl == null)
+                                    {
+                                        <span class="adm-home-hangs__item adm-home-hangs__item--none">@L["AdminBanner_DoorNoPhoto"]</span>
+                                    }
+                                </span>
+                            </div>
+                            <div class="adm-cat__actions">
+                                <a class="adm-btn adm-btn--sm" href="@change" aria-label="@string.Format(L["AdminBanner_DoorChangeLabel"], d + 1)">@L["Draft_EditProduct"]</a>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @* ---------- 3. The Kategorie section: chosen on its own page, with the top bar ---------- *@
+    <section class="adm-panel" aria-labelledby="home-categories">
+        <div class="adm-panel__head">
+            <div>
+                <h2 class="adm-panel__title" id="home-categories">@L["AdminMenu_HomeTitle"]</h2>
+                <p class="adm-panel__hint">@L["AdminBanner_CategoriesHint"]</p>
+            </div>
+            <a class="adm-btn" href="@Url.Action("Index", "AdminShopMenu")#home-categories">@L["AdminBanner_CategoriesChoose"]</a>
+        </div>
+    </section>
+
+    @if (Model.Deleted.Count > 0)
+    {
+        <details class="adm-fold adm-catalogue__deleted">
+            <summary>@string.Format(L["AdminCategories_DeletedTitle"], Model.Deleted.Count)</summary>
+            <div class="adm-fold__body">
+                <ul class="adm-catalogue__bin">
+                    @foreach (var slide in Model.Deleted)
+                    {
+                        <li>
+                            <span>@slide.Title</span>
+                            <form asp-action="Restore" asp-route-id="@slide.Id" method="post">
+                                <button type="submit" class="adm-btn adm-btn--sm">@L["AdminCategory_Restore"]</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </details>
+    }
+</div>

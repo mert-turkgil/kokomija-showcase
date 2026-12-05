@@ -1,0 +1,15 @@
+@model Kokomija.Models.ViewModels.Admin.AdminProductPicker
+@inject Kokomija.Services.ILocalizationService L
+
+@* Choosing one product among thousands: type, pick. Needs js/admin/lookup.js on the page. Styles: pages/_admin-catalogue. *@
+<div class="adm-lookup" data-lookup="@Url.Action("Products", "AdminLookup")" data-lookup-empty="@L["AdminLookup_None"]">
+    <input type="hidden" name="@Model.FieldName" value="@Model.Value" data-lookup-value />
+    <div class="adm-lookup__chosen" data-lookup-chosen hidden="@(Model.Value == null ? "hidden" : null)">
+        <span data-lookup-label>@Model.Label</span>
+        <button type="button" class="adm-btn adm-btn--sm adm-btn--ghost" data-lookup-clear>@L["AdminLookup_Change"]</button>
+    </div>
+    <input class="adm-input" type="search" id="@Model.InputId" placeholder="@L["AdminLookup_Hint"]" autocomplete="off"
+           role="combobox" aria-expanded="false" aria-autocomplete="list" data-lookup-input hidden="@(Model.Value != null ? "hidden" : null)" />
+    <ul class="adm-lookup__results" role="listbox" data-lookup-results hidden></ul>
+    <partial name="_AdminScan" model="@Model.InputId" />
+</div>

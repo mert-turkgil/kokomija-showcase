@@ -1,0 +1,52 @@
+@model Kokomija.Models.ViewModels.Admin.AdminLabelPrintViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The labels, ready for the browser's print dialog. Its own page, always light: no admin frame to print. The bars are
+   SVG from Services/Barcodes, built from digits and SKUs and encoded there. A4 sheets are 3×8 labels of 70×37 mm;
+   thermal labels are one per page. Styles: pages/_admin-print. *@
+@{
+    Layout = null;
+    var thermal = Model.Layout != "a4";
+    var pages = thermal ? new List<List<Kokomija.Models.ViewModels.Admin.PrintLabel>> { Model.Labels }
+        : Model.Labels.Chunk(24).Select(c => c.ToList()).ToList();
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@string.Format(L["AdminLabels_Title"], Model.ProductName)</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="kk-print">
+    <div class="kk-print__bar">
+        <button type="button" class="adm-btn adm-btn--primary" data-print>@L["AdminLabels_Print"]</button>
+        <p>@string.Format(L["AdminLabels_Count_Done"], Model.Labels.Count) @L[thermal ? "AdminLabels_PrintHintThermal" : "AdminLabels_PrintHintA4"]</p>
+        @if (Model.Fallbacks > 0)
+        {
+            <p class="kk-print__warn">@string.Format(L["AdminLabels_FallbackNote"], Model.Fallbacks)</p>
+        }
+    </div>
+
+    @foreach (var page in pages)
+    {
+        <section class="@(thermal ? $"kk-thermal kk-thermal--{Model.Layout}" : "kk-sheet")">
+            @foreach (var label in page)
+            {
+                <article class="kk-label @(label.Fallback ? "kk-label--sku" : null)">
+                    <p class="kk-label__name">@label.Name</p>
+                    <p class="kk-label__meta">@label.Details@if (label.Price != null) {<strong class="kk-label__price">@label.Price</strong>}</p>
+                    <div class="kk-label__code">@Html.Raw(label.BarcodeSvg)</div>
+                    @if (label.Sku != null)
+                    {
+                        <p class="kk-label__sku">@label.Sku</p>
+                    }
+                </article>
+            }
+        </section>
+    }
+
+    <script src="~/js/admin/print.js" asp-append-version="true"></script>
+</body>
+</html>

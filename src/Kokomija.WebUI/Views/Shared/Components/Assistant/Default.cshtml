@@ -1,0 +1,80 @@
+@model Kokomija.Models.ViewModels.AssistantViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@*
+    The shop assistant. In the bottom-right corner of every storefront page: without JavaScript the launcher is a
+    plain link to the contact page; js/assistant.js turns it into the button that opens the chat panel.
+    Inline (Model.Inline, the FAQ page): the panel is part of the page and open from the start, with the greeting
+    already in it, no launcher and no close button; without JavaScript it points to the contact form.
+    Styles: components/_assistant.scss. The words come from AssistantViewComponent as a JSON island.
+*@
+@{
+    var inline = Model.Inline;
+}
+<div class="assistant@(inline ? " assistant--inline" : "")" data-assistant data-assistant-inline="@inline">
+    @if (!inline)
+    {
+        <a class="assistant__launcher" href="@Model.ContactUrl" data-assistant-launcher aria-label="@L["Assistant_LauncherLabel"]">
+            <i class="fa-regular fa-comments assistant__launcher-icon" aria-hidden="true"></i>
+            <i class="fa-solid fa-chevron-down assistant__launcher-icon assistant__launcher-icon--close" aria-hidden="true"></i>
+            <span class="assistant__launcher-text">@L["Assistant_Launcher"]</span>
+        </a>
+    }
+
+    <section class="assistant__panel" id="assistantPanel" data-assistant-panel role="@(inline ? "region" : "dialog")"
+             aria-labelledby="assistantTitle" tabindex="@(inline ? null : "-1")" hidden="@(!inline)">
+        <header class="assistant__head">
+            <span class="assistant__avatar" aria-hidden="true">
+                <img src="~/img/brand/kokomija-logo.png" alt="" width="44" height="26" />
+            </span>
+            <div class="assistant__who">
+                <h2 class="assistant__title" id="assistantTitle">@L["Assistant_Title"]</h2>
+                <p class="assistant__status">@L["Assistant_Status"]</p>
+            </div>
+            <button type="button" class="assistant__icon-btn" data-assistant-restart aria-label="@L["Assistant_Restart"]" title="@L["Assistant_Restart"]">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            </button>
+            @if (!inline)
+            {
+                <button type="button" class="assistant__icon-btn" data-assistant-close aria-label="@L["Assistant_Close"]" title="@L["Assistant_Close"]">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            }
+        </header>
+
+        <div class="assistant__log" data-assistant-log role="log" aria-live="polite" aria-label="@L["Assistant_LogLabel"]">
+            @if (inline)
+            {
+                @* On the page from the first paint; assistant.js adds the topics under it *@
+                <div class="amsg amsg--bot" data-assistant-greeting>
+                    <p class="amsg__bubble">@L["Assistant_Greeting"]</p>
+                </div>
+                <noscript>
+                    <div class="amsg amsg--bot">
+                        <p class="amsg__bubble">@L["Assistant_NoScript"]</p>
+                    </div>
+                    <div class="alinks">
+                        <a class="alink" href="@Model.ContactUrl"><i class="fa-regular fa-message" aria-hidden="true"></i>@L["Assistant_ContactForm"]</a>
+                    </div>
+                </noscript>
+            }
+        </div>
+
+        <div class="assistant__choices" data-assistant-choices hidden></div>
+
+        @* Inline, the form waits for the script: without it there is nothing to answer a typed question *@
+        <form class="assistant__form" data-assistant-form autocomplete="off" novalidate hidden="@inline">
+            <label class="visually-hidden" for="assistantInput">@L["Assistant_InputLabel"]</label>
+            <input id="assistantInput" class="assistant__input" type="text" maxlength="600" enterkeyhint="send"
+                   placeholder="@L["Assistant_Placeholder"]" />
+            <button type="submit" class="assistant__send" aria-label="@L["Assistant_Send"]">
+                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+            </button>
+        </form>
+
+        <p class="assistant__foot">@L["Assistant_Footer"]</p>
+
+        <script type="application/json" data-assistant-data>@Html.Raw(Model.DataJson)</script>
+    </section>
+</div>
+<script src="~/js/assistant.js" asp-append-version="true" defer></script>

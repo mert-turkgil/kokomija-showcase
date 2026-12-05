@@ -1,0 +1,164 @@
+@model Kokomija.Models.ViewModels.Admin.AdminBannerFormViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@inject Kokomija.Services.ILocalizationService L
+
+@* Adding or changing a banner slide (AdminBannerController). The own-address field appears through CSS when
+   "own address" is picked. Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? L["AdminBanner_EditTitle"] : L["AdminBanner_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    string? Date(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    bool Is(string value) => Model.Destination == value;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminBanner_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Banner"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Save" enctype="multipart/form-data" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="banner-photo">@L["AdminBanner_Photo"]</label>
+            <p class="adm-field__hint">@L["AdminBanner_PhotoHint"]</p>
+            @if (Model.PhotoUrl != null)
+            {
+                <img class="adm-catalogue__preview" src="@Model.PhotoUrl" alt="" width="480" height="270" />
+            }
+            <partial name="_AdminFile" model="@(new Kokomija.Models.ViewModels.Admin.AdminFileField("banner-photo", "photo", Error("Photo") != null))" />
+            @if (Error("Photo") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="TitlePl">@L["AdminBanner_Title"]</label>
+            <p class="adm-field__hint">@L["AdminBanner_TitleHint"]</p>
+            <input class="adm-input" id="TitlePl" name="TitlePl" value="@Model.TitlePl" maxlength="200" autocomplete="off" aria-invalid="@(Error("TitlePl") != null ? "true" : null)" />
+            @if (Error("TitlePl") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="SubtitlePl">@L["AdminBanner_Subtitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <input class="adm-input" id="SubtitlePl" name="SubtitlePl" value="@Model.SubtitlePl" maxlength="500" autocomplete="off" />
+        </div>
+
+        <div class="adm-banner-link">
+            <div class="adm-field">
+                <label for="Destination">@L["AdminBanner_Destination"]</label>
+                <p class="adm-field__hint">@L["AdminBanner_DestinationHint"]</p>
+                <select class="adm-select" id="Destination" name="Destination">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.Destination) ? "selected" : null)">@L["AdminBanner_NoLink"]</option>
+                    <option value="@AdminBannerFormViewModel.AllProducts" selected="@(Is(AdminBannerFormViewModel.AllProducts) ? "selected" : null)">@L["AdminBanner_AllProducts"]</option>
+                    <optgroup label="@L["AdminNav_Categories"]">
+                        @foreach (var category in Model.Categories)
+                        {
+                            var value = AdminBannerFormViewModel.CategoryPrefix + category.Slug;
+                            <option value="@value" selected="@(Is(value) ? "selected" : null)">@category.Label</option>
+                        }
+                    </optgroup>
+                    <option value="@AdminBannerFormViewModel.CustomAddress" selected="@(Is(AdminBannerFormViewModel.CustomAddress) ? "selected" : null)">@L["AdminBanner_OwnAddress"]</option>
+                </select>
+            </div>
+            <div class="adm-field adm-banner-link__custom">
+                <label for="CustomUrl">@L["AdminBanner_Address"]</label>
+                <p class="adm-field__hint">@L["AdminBanner_AddressHint"]</p>
+                <input class="adm-input" id="CustomUrl" name="CustomUrl" value="@Model.CustomUrl" maxlength="500" inputmode="url" autocomplete="off" aria-invalid="@(Error("CustomUrl") != null ? "true" : null)" />
+                @if (Error("CustomUrl") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+            </div>
+            <div class="adm-field">
+                <label for="ButtonPl">@L["AdminBanner_Button"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                <p class="adm-field__hint">@L["AdminBanner_ButtonHint"]</p>
+                <input class="adm-input" id="ButtonPl" name="ButtonPl" value="@Model.ButtonPl" maxlength="100" autocomplete="off" />
+            </div>
+        </div>
+
+        <fieldset class="adm-fieldset">
+            <legend>@L["AdminBanner_When"] <span class="adm-field__optional">@L["Draft_Optional"]</span></legend>
+            <p class="adm-field__hint">@L["AdminBanner_WhenHint"]</p>
+            <div class="adm-catalogue__dates">
+                <div class="adm-field">
+                    <label for="ShowFrom">@L["AdminBanner_From"]</label>
+                    <input class="adm-input" type="date" id="ShowFrom" name="ShowFrom" value="@Date(Model.ShowFrom)" />
+                </div>
+                <div class="adm-field">
+                    <label for="ShowTo">@L["AdminBanner_To"]</label>
+                    <input class="adm-input" type="date" id="ShowTo" name="ShowTo" value="@Date(Model.ShowTo)" aria-invalid="@(Error("ShowTo") != null ? "true" : null)" />
+                    @if (Error("ShowTo") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+                </div>
+            </div>
+        </fieldset>
+
+        <label class="adm-check">
+            <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsActive ? "checked" : null)" />
+            <input type="hidden" name="IsActive" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminBanner_Visible"]</strong><span>@L["AdminBanner_VisibleHint"]</span></span>
+        </label>
+
+        <details class="adm-fold">
+            <summary>@L["AdminBanner_MoreTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+            <div class="adm-fold__body">
+                <div class="adm-field">
+                    <label for="banner-phone-photo">@L["AdminBanner_PhonePhoto"]</label>
+                    <p class="adm-field__hint">@L["AdminBanner_PhonePhotoHint"]</p>
+                    @if (Model.PhonePhotoUrl != null)
+                    {
+                        <img class="adm-catalogue__preview adm-catalogue__preview--phone" src="@Model.PhonePhotoUrl" alt="" width="180" height="240" />
+                        <label class="adm-check">
+                            <input type="checkbox" name="removePhonePhoto" value="true" />
+                            <span class="adm-check__text"><strong>@L["AdminBanner_RemovePhonePhoto"]</strong></span>
+                        </label>
+                    }
+                    <partial name="_AdminFile" model="@(new Kokomija.Models.ViewModels.Admin.AdminFileField("banner-phone-photo", "phonePhoto", Error("PhonePhoto") != null))" />
+                    @if (Error("PhonePhoto") is string e5) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e5</p> }
+                </div>
+                <div class="adm-field">
+                    <label for="AltPl">@L["AdminBanner_Alt"]</label>
+                    <p class="adm-field__hint">@L["AdminBanner_AltHint"]</p>
+                    <input class="adm-input" id="AltPl" name="AltPl" value="@Model.AltPl" maxlength="300" autocomplete="off" />
+                </div>
+            </div>
+        </details>
+
+        <details class="adm-fold" open="@(!string.IsNullOrWhiteSpace(Model.TitleEn) ? "open" : null)">
+            <summary>@L["Draft_EnglishTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+            <div class="adm-fold__body">
+                <p class="adm-field__hint">@L["AdminCategory_EnglishHint"]</p>
+                <div class="adm-field">
+                    <label for="TitleEn">@L["AdminBanner_TitleEn"]</label>
+                    <input class="adm-input" id="TitleEn" name="TitleEn" value="@Model.TitleEn" maxlength="200" lang="en" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="SubtitleEn">@L["AdminBanner_SubtitleEn"]</label>
+                    <input class="adm-input" id="SubtitleEn" name="SubtitleEn" value="@Model.SubtitleEn" maxlength="500" lang="en" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="ButtonEn">@L["AdminBanner_ButtonEn"]</label>
+                    <input class="adm-input" id="ButtonEn" name="ButtonEn" value="@Model.ButtonEn" maxlength="100" lang="en" autocomplete="off" />
+                </div>
+            </div>
+        </details>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminBanner_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,21 @@
+@model IReadOnlyList<Kokomija.ViewComponents.AdminNavItem>
+@inject Kokomija.Services.ILocalizationService L
+
+@* One group's links in the admin side menu (Components/AdminNav/Default). *@
+<ul class="adm-nav__list">
+    @foreach (var item in Model)
+    {
+        <li>
+            <a class="adm-nav__link" href="@item.Url" aria-current="@(item.IsCurrent ? "page" : null)">
+                <i class="fa-solid @item.Icon" aria-hidden="true"></i>
+                <span>@L[item.LabelKey]</span>
+                @if (item.Badge > 0)
+                {
+                    <span class="adm-nav__badge" title="@string.Format(L["AdminNav_Waiting"], item.Badge)">
+                        @item.Badge<span class="visually-hidden"> @L["AdminNav_WaitingShort"]</span>
+                    </span>
+                }
+            </a>
+        </li>
+    }
+</ul>

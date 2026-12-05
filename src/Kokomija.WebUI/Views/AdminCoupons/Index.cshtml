@@ -1,0 +1,114 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCouponsViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Coupons (AdminCouponsController.Index): who gets what, and whether it works right now. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Coupons"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Pill(string state) => state switch
+    {
+        "works" => "adm-pill--ok",
+        "scheduled" => "adm-pill--info",
+        "offline" or "ended" or "used" => "adm-pill--warn",
+        _ => ""
+    };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Coupons"]</h1>
+            <p class="adm-head__lead">@L["AdminCoupons_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Bulk")">@L["AdminCoupon_BulkTitle"]</a>
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminCoupon_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("coupons")" />
+
+    @if (TempData["CouponsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["NewsletterOfferId"] is int offerId)
+    {
+        @await Component.InvokeAsync("NewsletterOffer", new { kind = Kokomija.Entity.NewsletterKind.Coupon, id = offerId })
+    }
+    @if (TempData["CouponsWarning"] is string warning)
+    {
+        <p class="adm-alert adm-alert--warn" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@warning</span></p>
+    }
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "active" })" aria-current="@(Model.Tab == "active" ? "page" : null)">@L["AdminCoupons_TabActive"] <span>@Model.Active</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "finished" })" aria-current="@(Model.Tab == "finished" ? "page" : null)">@L["AdminCoupons_TabFinished"] <span>@Model.Finished</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "all" })" aria-current="@(Model.Tab == "all" ? "page" : null)">@L["AdminOrders_All"] <span>@Model.All</span></a>
+    </nav>
+
+    <form class="adm-catalogue__search" method="get" asp-action="Index" role="search">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <label class="visually-hidden" for="coupon-search">@L["AdminCoupons_Search"]</label>
+        <input class="adm-input" type="search" id="coupon-search" name="q" value="@Model.Query" placeholder="@L["AdminCoupons_Search"]" autocomplete="off" />
+        <button type="submit" class="adm-btn">@L["AdminProducts_Search"]</button>
+    </form>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Coupons"]">
+        @if (Model.Coupons.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(string.IsNullOrEmpty(Model.Query) ? L["AdminCoupons_Empty"] : L["AdminProducts_NoMatch"])</p>
+                <p>@L["AdminCoupons_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var coupon in Model.Coupons)
+                {
+                    <li class="adm-cat">
+                        <div class="adm-cat__row">
+                            <span class="adm-coupon-value">@coupon.Value</span>
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("Edit", new { id = coupon.Id })">@coupon.Code</a>
+                                <span>@coupon.ForWhom</span>
+                                <span>
+                                    @(coupon.Limit == null ? string.Format(L["AdminCoupon_UsedCount"], coupon.Used) : string.Format(L["AdminCoupon_UsedOf"], coupon.Used, coupon.Limit))
+                                    @if (coupon.Until != null) { <text> · @string.Format(L["AdminBanner_ToOnly"], ShopClock.ToShopTime(coupon.Until.Value).ToString("d MMM yyyy", CultureInfo.CurrentCulture))</text> }
+                                </span>
+                            </div>
+                            <span class="adm-pill @Pill(coupon.State)">@L["AdminCoupon_State_" + coupon.State]</span>
+                            <div class="adm-cat__actions">
+                                @if (coupon.State == "offline")
+                                {
+                                    <form asp-action="Link" asp-route-id="@coupon.Id" method="post">
+                                        <button type="submit" class="adm-btn adm-btn--sm adm-btn--primary">@L["AdminCoupon_LinkButton"]</button>
+                                    </form>
+                                }
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("Edit", new { id = coupon.Id })">@L["Draft_EditProduct"]</a>
+                                <form asp-action="Toggle" asp-route-id="@coupon.Id" method="post">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(coupon.State == "off" ? L["AdminCoupon_TurnOn"] : L["AdminCoupon_TurnOff"])</button>
+                                </form>
+                                @if (coupon.Used == 0)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@coupon.Id" method="post"
+                                          data-confirm="@string.Format(L["AdminCoupon_DeleteConfirm"], coupon.Code)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                                        <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], coupon.Code)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.TotalGiven > 0)
+    {
+        <p class="adm-field__hint adm-catalogue__total">@string.Format(L["AdminCoupons_TotalGiven"], Model.TotalGiven.ToString("C2", pl))</p>
+    }
+</div>

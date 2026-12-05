@@ -1,0 +1,68 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCouponBulkViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* Many one-time codes at once (AdminCouponsController.Bulk). Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminCoupon_BulkTitle"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminCoupon_BulkTitle"]</h1>
+            <p class="adm-head__lead">@L["AdminCoupon_BulkLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Coupons"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Bulk" data-dirty-guard novalidate>
+        <div class="adm-catalogue__dates">
+            <div class="adm-field">
+                <label for="Count">@L["AdminCoupon_BulkCount"]</label>
+                <input class="adm-input" type="number" min="1" max="100" id="Count" name="Count" value="@Model.Count" aria-invalid="@(Error("Count") != null ? "true" : null)" />
+                @if (Error("Count") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+            </div>
+            <div class="adm-field">
+                <label for="Prefix">@L["AdminCoupon_BulkPrefix"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                <input class="adm-input adm-coupon-code" id="Prefix" name="Prefix" value="@Model.Prefix" maxlength="12" autocomplete="off" aria-invalid="@(Error("Prefix") != null ? "true" : null)" />
+                @if (Error("Prefix") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+            </div>
+        </div>
+
+        <fieldset class="adm-fieldset">
+            <legend>@L["AdminCoupon_Discount"]</legend>
+            <div class="adm-chips">
+                <label class="adm-chip"><input type="radio" name="DiscountType" value="percentage" checked="@(Model.DiscountType != "fixed_amount" ? "checked" : null)" /><span>@L["AdminCoupon_Percent"]</span></label>
+                <label class="adm-chip"><input type="radio" name="DiscountType" value="fixed_amount" checked="@(Model.DiscountType == "fixed_amount" ? "checked" : null)" /><span>@L["AdminCoupon_Amount"]</span></label>
+            </div>
+            <div class="adm-field">
+                <label for="DiscountValue">@L["AdminCoupon_ValueLabel"]</label>
+                <input class="adm-input adm-input--short" id="DiscountValue" name="DiscountValue" value="@Model.DiscountValue" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("DiscountValue") != null ? "true" : null)" />
+                @if (Error("DiscountValue") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+            </div>
+        </fieldset>
+
+        <div class="adm-field">
+            <label for="ValidUntil">@L["AdminBanner_To"]</label>
+            <p class="adm-field__hint">@L["AdminCoupon_BulkEndHint"]</p>
+            <input class="adm-input adm-input--short" type="date" id="ValidUntil" name="ValidUntil" value="@(Model.ValidUntil?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" aria-invalid="@(Error("ValidUntil") != null ? "true" : null)" />
+            @if (Error("ValidUntil") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminCoupon_BulkGo"]</button>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,172 @@
+// ============================================
+// CAMPAIGN SLIDES
+// Admin-managed carousel slides (CarouselSlide view component) shown as one framed band.
+// Behaviour: wwwroot/js/campaign.js (only when there is more than one slide).
+// ============================================
+
+// It follows the doors (and the coupon strip), so it brings its own top space; the next section brings the rest
+.campaign {
+  padding-top: clamp(2rem, 4vw, 3rem);
+
+  &__frame {
+    position: relative;
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface-sunken);
+    overflow: hidden;
+  }
+
+  &__slide {
+    position: relative;
+  }
+
+  &__media {
+    display: block;
+  }
+
+  // The width/height attributes give the box its shape before the image loads; a slide whose size could
+  // not be read still gets a banner shape instead of collapsing to nothing
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(42rem, 80svh);
+    object-fit: cover;
+
+    &:not([height]) {
+      aspect-ratio: 21 / 9;
+
+      @include until(sm) {
+        aspect-ratio: 4 / 5;
+      }
+    }
+  }
+
+  @include motion {
+    .swiper-slide-active &__img--drift {
+      animation: kk-campaign-drift 14s linear both;
+    }
+  }
+
+  // Copy sits under the image, never on it: campaign images often carry their own lettering
+  &__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-5);
+    padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 2.5rem);
+    background-color: var(--kk-footer);
+    color: var(--kk-footer-ink);
+
+    @include from(md) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    &--center {
+      justify-items: center;
+      text-align: center;
+
+      @include from(md) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  &__words {
+    display: grid;
+    gap: var(--kk-space-1);
+    min-width: 0;
+  }
+
+  &__title {
+    max-width: 22ch;
+    margin: 0;
+    color: inherit;
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.375rem, 2.5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  &__text {
+    max-width: 60ch;
+    margin: 0;
+    color: var(--kk-footer-ink-muted);
+    font-size: var(--kk-text-base);
+  }
+
+  &__cta {
+    justify-self: start;
+
+    @include from(md) {
+      justify-self: end;
+    }
+  }
+
+  &__copy--center &__cta {
+    justify-self: center;
+  }
+
+  // Previous / dots / pause / next, top right on the image
+  &__controls {
+    position: absolute;
+    top: var(--kk-space-4);
+    inset-inline-end: var(--kk-space-4);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-1);
+    padding: var(--kk-space-1);
+    border-radius: var(--kk-radius-pill);
+    background-color: color-mix(in srgb, var(--kk-surface) 92%, transparent);
+    box-shadow: var(--kk-shadow-md);
+  }
+
+  &__btn {
+    font-size: 0.875rem;
+  }
+
+  &__dots {
+    display: flex;
+    gap: var(--kk-space-1);
+    padding-inline: var(--kk-space-1);
+  }
+}
+
+// Pagination bullets (Swiper renders them with these classes)
+// A 44px hit area around an 8px dot
+.campaign__dot {
+  display: grid;
+  place-items: center;
+  width: var(--kk-touch);
+  height: var(--kk-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--kk-radius-pill);
+  background: transparent;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-line-strong);
+    transition: background-color var(--kk-dur-fast) ease, transform var(--kk-dur) var(--kk-ease-out);
+  }
+
+  &:hover::before {
+    background-color: var(--kk-ink-muted);
+  }
+
+  &.is-active::before {
+    background-color: var(--kk-primary);
+    transform: scaleX(2.5);
+  }
+}
+
+@keyframes kk-campaign-drift {
+  to {
+    transform: scale(1.06);
+  }
+}

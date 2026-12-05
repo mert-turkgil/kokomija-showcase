@@ -1,0 +1,631 @@
+// ============================================
+// SIGN IN / SIGN UP
+// The split card after SpeakingClub: the woven navy brand panel (js/fabric-scene.js, "panel" mode) beside one task.
+// Phones get the panel as a short strip above the form. Markup: Views/Account/Login.cshtml, Register.cshtml,
+// _SignInExternal.cshtml, Components/AuthBrand. Behaviour: js/signin.js. The other account pages keep pages/_auth.
+// ============================================
+
+.signin {
+  padding-block: clamp(var(--kk-space-5), 4vw, var(--kk-space-8));
+  background-color: var(--kk-surface-sunken);
+
+  &__shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100% - 2 * var(--kk-gutter), 68rem);
+    margin-inline: auto;
+    overflow: clip;
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface);
+    box-shadow: var(--kk-shadow-md);
+
+    @include from(lg) {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+
+  // ---------- Brand panel ----------
+  &__brand {
+    --kk-door-fabric: var(--kk-navy-800);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: space-between;
+    gap: var(--kk-space-5);
+    padding: var(--kk-space-5) var(--kk-space-5) var(--kk-space-6);
+    color: var(--kk-door-ink);
+    background-color: var(--kk-door-fabric);
+    background-image:
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--kk-door-ink) 5%, transparent) 0 2px, transparent 2px 4px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--kk-navy-950) 14%, transparent) 0 2px, transparent 2px 4px);
+    transition: background-color var(--kk-dur-slow) var(--kk-ease-out);
+
+    @include from(lg) {
+      padding: var(--kk-space-7);
+    }
+
+    // The canvas is prepended and positioned; everything after it paints above it
+    > :not(canvas) {
+      position: relative;
+    }
+
+    // The running stitch where the fabric meets the form: along the bottom on phones, the side on desktop
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 1;
+      height: 3px;
+      background: repeating-linear-gradient(90deg, var(--kk-stitch) 0 12px, transparent 12px 20px);
+      pointer-events: none;
+
+      @include from(lg) {
+        inset: 0 0 0 auto;
+        width: 3px;
+        height: auto;
+        background: repeating-linear-gradient(180deg, var(--kk-stitch) 0 12px, transparent 12px 20px);
+      }
+    }
+
+    &.has-fabric-scene {
+      background-color: transparent;
+      background-image: none;
+    }
+  }
+
+  &__logo {
+    justify-self: start;
+    padding-inline: 0;
+
+    .site-logo__img {
+      width: auto;
+      height: 48px;
+      filter: var(--kk-logo-filter-on-dark);
+
+      @include from(lg) {
+        height: 64px;
+      }
+    }
+  }
+
+  &__brand-copy {
+    display: grid;
+    gap: var(--kk-space-3);
+  }
+
+  &__brand-title {
+    margin: 0;
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.5rem, 3vw, var(--kk-text-3xl));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    text-wrap: balance;
+  }
+
+  &__brand-lead {
+    margin: 0;
+    color: var(--kk-door-ink-muted);
+    font-size: var(--kk-text-lg);
+  }
+
+  // Phones: the panel is a strip (logo and title) so the form starts high; the benefits wait for a desktop's room
+  &__brand-lead,
+  &__brand &__benefits {
+    @include until(lg) {
+      display: none;
+    }
+  }
+
+  &__benefits {
+    display: grid;
+    gap: var(--kk-space-3);
+    margin: var(--kk-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--kk-space-3);
+      font-size: var(--kk-text-base);
+      line-height: var(--kk-leading);
+    }
+
+    i {
+      color: var(--kk-stitch);
+      text-align: center;
+    }
+  }
+
+  // ---------- Form panel ----------
+  &__panel {
+    display: grid;
+    align-content: start;
+    gap: var(--kk-space-4);
+    width: min(100%, 30rem);
+    margin-inline: auto;
+    padding: var(--kk-space-6) var(--kk-space-5);
+
+    @include from(md) {
+      padding: var(--kk-space-7) var(--kk-space-6);
+    }
+  }
+
+  // Two tabs in a track: the current page is the raised one
+  &__tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--kk-space-1);
+    padding: var(--kk-space-1);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface-sunken);
+  }
+
+  &__tab {
+    display: grid;
+    place-items: center;
+    min-height: var(--kk-touch);
+    padding-inline: var(--kk-space-3);
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-ink-muted);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    transition: color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur) var(--kk-ease-out);
+
+    &:hover {
+      color: var(--kk-ink);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &[aria-current='page'] {
+      color: var(--kk-ink);
+      background-color: var(--kk-surface);
+      box-shadow: var(--kk-shadow-sm);
+    }
+  }
+
+  &__title {
+    margin: var(--kk-space-2) 0 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.75rem, 3.5vw, var(--kk-text-3xl));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    text-wrap: balance;
+  }
+
+  &__lead {
+    margin: calc(-1 * var(--kk-space-2)) 0 0;
+    color: var(--kk-ink-muted);
+  }
+
+  // ---------- Messages ----------
+  &__alert {
+    display: flex;
+    align-items: baseline;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: var(--kk-space-3) var(--kk-space-4);
+    border: 1px solid currentColor;
+    border-radius: var(--kk-radius-md);
+    font-size: var(--kk-text-sm);
+
+    &--ok {
+      color: var(--kk-success);
+      background-color: color-mix(in srgb, var(--kk-success) 8%, var(--kk-surface));
+    }
+
+    &--error {
+      color: var(--kk-danger);
+      background-color: color-mix(in srgb, var(--kk-danger) 8%, var(--kk-surface));
+    }
+
+    // The validation summary renders empty until there is something to say
+    &.validation-summary-valid {
+      display: none;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: var(--kk-space-4);
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+  }
+
+  // ---------- Social sign-in ----------
+  &__social {
+    display: grid;
+    gap: var(--kk-space-2);
+
+    form {
+      margin: 0;
+    }
+  }
+
+  &__provider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-3);
+    width: 100%;
+    min-height: 48px;
+    padding-inline: var(--kk-space-4);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease, transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    i {
+      font-size: 1.125rem;
+    }
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &.is-busy {
+      opacity: 0.6;
+      cursor: progress;
+    }
+  }
+
+  &__or {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--kk-space-3);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    &::before,
+    &::after {
+      content: '';
+      border-top: 1px dashed var(--kk-line-strong);
+    }
+  }
+
+  // ---------- Fields ----------
+  &__form {
+    display: grid;
+    gap: var(--kk-space-4);
+  }
+
+  &__row {
+    display: grid;
+    gap: var(--kk-space-4);
+
+    @include from(sm) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  // One column that may shrink: an input's built-in width (about 20 characters) must not set the row's minimum
+  &__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-2);
+    min-width: 0;
+
+    label {
+      color: var(--kk-ink);
+      font-weight: 600;
+    }
+  }
+
+  &__label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kk-space-1) var(--kk-space-3);
+  }
+
+  &__input {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-3);
+    min-height: 48px;
+    padding-inline: var(--kk-space-4) var(--kk-space-1);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface);
+    transition: border-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur-fast) ease;
+
+    > i {
+      color: var(--kk-ink-muted);
+    }
+
+    input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--kk-ink);
+      font-size: var(--kk-text-base); // 16 px: phones don't zoom into the field
+      outline: 0;
+
+      &::placeholder {
+        color: var(--kk-ink-muted);
+        opacity: 0.8;
+      }
+    }
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+    }
+
+    &:focus-within {
+      border-color: var(--kk-focus);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--kk-focus) 25%, transparent);
+    }
+
+    &:has(.input-validation-error) {
+      border-color: var(--kk-danger);
+    }
+  }
+
+  &__eye {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--kk-touch);
+    height: var(--kk-touch);
+    border: 0;
+    border-radius: var(--kk-radius-md);
+    background: transparent;
+    color: var(--kk-ink-muted);
+    cursor: pointer;
+    transition: color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+    &:hover {
+      color: var(--kk-ink);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  &__hint {
+    display: flex;
+    align-items: baseline;
+    gap: var(--kk-space-2);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    &--caps {
+      color: var(--kk-accent);
+      font-weight: 600;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__invalid {
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+
+    &:empty,
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  // Live password checklist: each rule ticks as it is met
+  &__rules {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    p {
+      margin: 0 0 var(--kk-space-1);
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--kk-space-1) var(--kk-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--kk-space-1);
+      padding: 2px var(--kk-space-2);
+      border: 1px solid var(--kk-line);
+      border-radius: var(--kk-radius-pill);
+      transition: color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+      i {
+        font-size: 0.75em;
+        opacity: 0.35;
+        transition: opacity var(--kk-dur-fast) ease, transform var(--kk-dur) var(--kk-ease-out);
+      }
+
+      &.is-met {
+        border-color: color-mix(in srgb, var(--kk-success) 45%, transparent);
+        background-color: color-mix(in srgb, var(--kk-success) 8%, var(--kk-surface));
+        color: var(--kk-success);
+
+        i {
+          opacity: 1;
+          transform: scale(1.15);
+        }
+      }
+    }
+  }
+
+  &__check {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--kk-space-3);
+    min-height: var(--kk-touch);
+    padding-block: var(--kk-space-2);
+    color: var(--kk-ink);
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--kk-primary);
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--kk-focus);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__link--button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  &__link {
+    @include stitch(currentColor, -0.1em);
+    color: var(--kk-link);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kk-link-hover);
+      @include stitch-on;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+      border-radius: var(--kk-radius-sm);
+    }
+  }
+
+  // The bot check (__turnstile, __trap) is in components/_bot-check.scss: every public form uses it
+
+  // ---------- Submit ----------
+  &__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-3);
+    width: 100%;
+    min-height: 52px;
+    margin-top: var(--kk-space-2);
+    padding-inline: var(--kk-space-5);
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur) var(--kk-ease-out), transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    i {
+      transition: transform var(--kk-dur) var(--kk-ease-out);
+    }
+
+    &:hover {
+      background-color: var(--kk-primary-hover);
+      box-shadow: var(--kk-shadow-md);
+
+      i {
+        transform: translateX(4px);
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 3px;
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      cursor: progress;
+      opacity: 0.75;
+    }
+
+    &.is-busy i {
+      display: none;
+    }
+  }
+
+  &__spinner {
+    display: none;
+    width: 1.1em;
+    height: 1.1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+
+    .is-busy & {
+      display: inline-block;
+      animation: kk-signin-spin 0.7s linear infinite;
+    }
+  }
+
+  &__switch,
+  &__legal {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    text-align: center;
+  }
+
+  &__switch {
+    font-size: var(--kk-text-base);
+  }
+}
+
+@keyframes kk-signin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

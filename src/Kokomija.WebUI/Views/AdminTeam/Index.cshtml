@@ -1,0 +1,110 @@
+@model Kokomija.Controllers.AdminTeamViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Ustawienia sklepu → Zespół (AdminTeamController): who works in the panel, each on their own account, and what they did
+   (StaffAction, newest first; one person's with ?user=). Access is changed on the person's customer page. Styles:
+   pages/_admin-catalogue (adm-team, adm-log). *@
+@{
+    ViewData["Title"] = L["AdminNav_Team"];
+    string When(DateTime at) => at.ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    // An order's or product's number reads; an account's long id doesn't ("Otwórz" opens the page either way)
+    string? ShortId(string? id) => id is { Length: > 0 and <= 10 } && id.All(char.IsDigit) ? id : null;
+    string Pill(string level) => level switch
+    {
+        "root" or "admin" => "adm-pill--info",
+        "editor" => string.Empty,
+        _ => "adm-pill--ok",
+    };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Team"]</h1>
+            <p class="adm-head__lead">@L["AdminTeam_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn" href="@Url.Action("Index", "AdminUser")"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>@L["AdminTeam_Add"]</a>
+        </div>
+    </header>
+
+    <partial name="_AdminHelp" model="@("team")" />
+
+    <section class="adm-panel adm-panel--flush" aria-labelledby="team-people">
+        <h2 class="adm-panel__title adm-team__title" id="team-people">@L["AdminTeam_People"]</h2>
+        <ul class="adm-team">
+            @foreach (var person in Model.Team)
+            {
+                <li class="adm-team__row">
+                    <div class="adm-team__who">
+                        <strong>@person.Name</strong>
+                        @if (person.Email != person.Name)
+                        {
+                            <span>@person.Email</span>
+                        }
+                    </div>
+                    <span class="adm-pill @Pill(person.Level)">@L["AdminAccess_" + person.Level]</span>
+                    <span class="adm-team__last">@(person.LastAction is DateTime at ? string.Format(L["AdminTeam_Last"], When(at)) : L["AdminTeam_NothingYet"])</span>
+                    <div class="adm-team__links">
+                        <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@Url.Action("Index", new { user = person.UserId })" aria-current="@(Model.Person == person.UserId ? "true" : null)">@L["AdminTeam_History"]</a>
+                        @if (person.Level != "root")
+                        {
+                            <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@(Url.Action("Edit", "AdminUser", new { id = person.UserId }))#card-account">@L["AdminTeam_Access"]</a>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="adm-panel adm-panel--flush" aria-labelledby="team-history">
+        <div class="adm-team__title adm-team__title--split">
+            <h2 class="adm-panel__title" id="team-history">@(Model.Person == null ? L["AdminTeam_AllHistory"] : string.Format(L["AdminTeam_PersonHistory"], Model.PersonName))</h2>
+            @if (Model.Person != null)
+            {
+                <a class="adm-link" href="@Url.Action("Index")">@L["AdminTeam_ShowAll"]</a>
+            }
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminTeam_Empty"]</p>
+                <p>@L["AdminTeam_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ol class="adm-log adm-log--page">
+                @foreach (var row in Model.Rows)
+                {
+                    <li class="adm-log__row">
+                        <time class="adm-log__when" datetime="@row.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)">@When(row.At)</time>
+                        <span class="adm-log__what"><strong>@row.Who</strong> · @L.Words(row)@(ShortId(row.TargetId) is string id ? " · #" + id : null)</span>
+                        @if (row.Page != null)
+                        {
+                            <a class="adm-link adm-log__open" href="@row.Page">@L["AdminTeam_Open"]</a>
+                        }
+                    </li>
+                }
+            </ol>
+
+            @if (Model.Page > 1 || Model.More)
+            {
+                <nav class="adm-team__pages" aria-label="@L["AdminTeam_AllHistory"]">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@Url.Action("Index", new { user = Model.Person, page = Model.Page - 1 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminTeam_Newer"]</a>
+                    }
+                    @if (Model.More)
+                    {
+                        <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@Url.Action("Index", new { user = Model.Person, page = Model.Page + 1 })">@L["AdminTeam_Older"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>

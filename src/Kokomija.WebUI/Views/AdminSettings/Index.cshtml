@@ -1,0 +1,136 @@
+@model Kokomija.Models.ViewModels.Admin.AdminSettingsViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Shop settings (AdminSettingsController): open or close the shop, where each fact changes, and Stripe (test or real payments,
+   how much of the shop Stripe has, "Synchronizuj ze Stripe"). Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Settings"];
+    var isRoot = await Context.IsDeveloperAsync();
+    string When(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Settings"]</h1>
+            <p class="adm-head__lead">@L["AdminSettings_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("settings")" />
+
+    @if (TempData["SettingsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["SettingsError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <section class="adm-panel adm-settings" aria-labelledby="settings-open">
+        <div class="adm-settings__head">
+            <h2 class="adm-panel__title" id="settings-open">@L["AdminSettings_OpenTitle"]</h2>
+            <span class="adm-pill @(Model.IsClosed ? "adm-pill--danger" : "adm-pill--ok")">@(Model.IsClosed ? L["AdminSettings_StateClosed"] : L["AdminSettings_StateOpen"])</span>
+        </div>
+
+        @if (!Model.IsClosed)
+        {
+            <p class="adm-field__hint">@L["AdminSettings_OpenHint"]</p>
+            <form class="adm-form adm-form--full" asp-action="Close" method="post"
+                  data-confirm="@L["AdminSettings_CloseConfirm"]" data-confirm-ok="@L["AdminSettings_CloseOk"]">
+                <div class="adm-field">
+                    <label for="reason">@L["AdminSettings_Reason"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <p class="adm-field__hint">@L["AdminSettings_ReasonHint"]</p>
+                    <input class="adm-input" id="reason" name="reason" maxlength="200" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="hours">@L["AdminSettings_ReopenWhen"]</label>
+                    <select class="adm-select" id="hours" name="hours">
+                        @foreach (var hours in Model.ReopenChoices)
+                        {
+                            <option value="@hours" selected="@(hours == 4 ? "selected" : null)">@L["AdminSettings_Hours_" + hours]</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <button type="submit" class="adm-btn adm-btn--danger"><i class="fa-solid fa-store-slash" aria-hidden="true"></i>@L["AdminSettings_CloseButton"]</button>
+                </div>
+            </form>
+        }
+        else if (Model.ByDeveloper && !isRoot)
+        {
+            <p class="adm-alert adm-alert--warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@L["AdminSettings_ByDeveloper"]</span></p>
+        }
+        else
+        {
+            <ul class="adm-settings__facts">
+                @if (!string.IsNullOrWhiteSpace(Model.Reason))
+                {
+                    <li><span>@L["AdminSettings_Reason"]</span><strong>@Model.Reason</strong></li>
+                }
+                <li><span>@L["AdminSettings_ClosedBy"]</span><strong>@Model.ClosedBy</strong></li>
+                <li><span>@L["AdminSettings_ReopensAt"]</span><strong>@(Model.ReopenAt is DateTime at ? When(at) : L["AdminSettings_NoReopen"])</strong></li>
+            </ul>
+            @if (Model.ByDeveloper)
+            {
+                <a class="adm-btn adm-btn--primary" href="@Url.Action("Index", "AdminDeveloper")">@L["AdminNav_Commission"]</a>
+            }
+            else
+            {
+                <form asp-action="Open" method="post" data-confirm="@L["AdminSettings_OpenConfirm"]" data-confirm-ok="@L["AdminSettings_OpenOk"]" data-confirm-tone="primary">
+                    <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-store" aria-hidden="true"></i>@L["AdminSettings_OpenButton"]</button>
+                </form>
+            }
+        }
+    </section>
+
+    @if (Model.Stripe is { } stripe)
+    {
+        var last = stripe.Last;
+        var running = stripe.Running;
+        var lastText = last == null ? (running ? L["AdminSettings_StripeRunning"].ToString() : L["AdminSettings_StripeNever"].ToString())
+            : last.FinishedUtc is DateTime finished
+                ? string.Format(L[last.Failed ? "AdminSettings_StripeFailed" : last.Switched ? "AdminSettings_StripeDoneSwitch" : "AdminSettings_StripeDone"], When(finished))
+                : running ? L["AdminSettings_StripeRunning"].ToString() : string.Format(L["AdminSettings_StripeStopped"], When(last.StartedUtc));
+        <section class="adm-panel adm-settings" id="settings-stripe" aria-labelledby="settings-stripe-title">
+            <div class="adm-settings__head">
+                <h2 class="adm-panel__title" id="settings-stripe-title">@L["AdminSettings_StripeTitle"]</h2>
+                <span class="adm-pill @(stripe.Live ? "adm-pill--ok" : "adm-pill--warn")">@L[stripe.Live ? "AdminSettings_StripeLive" : "AdminSettings_StripeTest"]</span>
+            </div>
+            <p class="adm-field__hint">@L[stripe.Live ? "AdminSettings_StripeHintLive" : "AdminSettings_StripeHintTest"]</p>
+            <ul class="adm-facts">
+                <li><span><span>@L["AdminSettings_StripeProducts"]</span><strong>@string.Format(L["AdminSettings_StripeOf"], stripe.ProductsInStripe, stripe.Products)</strong></span></li>
+                <li><span><span>@L["AdminSettings_StripeCoupons"]</span><strong>@string.Format(L["AdminSettings_StripeOf"], stripe.CouponsInStripe, stripe.Coupons)</strong></span></li>
+                <li><span><span>@L["AdminSettings_StripeRates"]</span><strong>@string.Format(L["AdminSettings_StripeOf"], stripe.RatesInStripe, stripe.Rates)</strong></span></li>
+                <li><span><span>@L["AdminSettings_StripeLast"]</span><strong>@lastText</strong></span></li>
+            </ul>
+            <form asp-action="SyncStripe" method="post">
+                <button type="submit" class="adm-btn" disabled="@(running ? "disabled" : null)"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>@L["AdminSettings_StripeSync"]</button>
+            </form>
+            <p class="adm-field__hint">@L["AdminSettings_StripeSyncHint"]</p>
+        </section>
+    }
+
+    <section class="adm-panel adm-settings" aria-labelledby="settings-facts">
+        <h2 class="adm-panel__title" id="settings-facts">@L["AdminSettings_FactsTitle"]</h2>
+        <ul class="adm-facts">
+            <li><span><span>@L["AdminSettings_Address"]</span><strong>@Model.BaseUrl</strong></span></li>
+            <li><span><span>@L["AdminSettings_Email"]</span><strong>@Model.ContactEmail</strong></span></li>
+            <li><span><span>@L["AdminSettings_Currency"]</span><strong>PLN (zł)</strong></span></li>
+            <li><span><span>@L["AdminSettings_Vat"]</span><strong>@L["AdminSettings_VatValue"]</strong></span></li>
+            <li><a href="@Url.Action("Index", "AdminShipping")"><span>@L["AdminNav_Delivery"]</span><strong><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></strong></a></li>
+            <li><a href="@Url.Action("Index", "AdminTranslations")"><span>@L["AdminNav_Translations"]</span><strong><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></strong></a></li>
+        </ul>
+        <p class="adm-field__hint">@L["AdminSettings_FactsHint"]</p>
+    </section>
+
+    <section class="adm-panel adm-settings" aria-labelledby="settings-translator">
+        <h2 class="adm-panel__title" id="settings-translator">@L["AdminSettings_TranslatorTitle"]</h2>
+        <p class="adm-field__hint">@L["AdminSettings_TranslatorHint"]</p>
+        <form asp-action="TestTranslator" method="post">
+            <button type="submit" class="adm-btn">@L["AdminSettings_TranslatorTest"]</button>
+        </form>
+    </section>
+</div>

@@ -1,0 +1,623 @@
+// ============================================
+// SHOP ASSISTANT (AssistantViewComponent)
+// A navy "Pomoc" pill in the bottom-right corner opens a chat panel above it; on phones the panel takes the
+// whole screen. The panel's head carries the amber running stitch like the footer's top seam.
+// .assistant--inline: the same panel set into a page (the FAQ), open, at a fixed height so nothing below it moves.
+// Behaviour: js/assistant.js.
+// ============================================
+
+.assistant {
+  --assistant-gap: clamp(1rem, 2.5vw, 1.5rem);
+  --assistant-launcher: 3.25rem;
+
+  position: fixed;
+  inset-inline-end: var(--assistant-gap);
+  bottom: calc(var(--assistant-gap) + env(safe-area-inset-bottom));
+  z-index: var(--kk-z-assistant);
+
+  // ---------- Launcher ----------
+  &__launcher {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: var(--assistant-launcher);
+    padding: 0 var(--kk-space-5) 0 var(--kk-space-4);
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+    box-shadow: var(--kk-shadow-lg);
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--kk-dur-fast) ease,
+      transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    // The running stitch: an amber seam sewn around the pill on hover
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border: 2px dashed var(--kk-stitch);
+      border-radius: inherit;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity var(--kk-dur) ease, transform var(--kk-dur-slow) var(--kk-ease-out);
+      pointer-events: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--kk-primary-hover);
+      color: var(--kk-primary-ink);
+
+      &::after {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 8px;
+    }
+  }
+
+  &__launcher-icon {
+    font-size: 1.125rem;
+    transition: opacity var(--kk-dur-fast) ease, transform var(--kk-dur) var(--kk-ease-out);
+
+    &--close {
+      display: none;
+    }
+  }
+
+  &.is-open &__launcher-icon {
+    display: none;
+
+    &--close {
+      display: inline-block;
+    }
+  }
+
+  // ---------- Panel ----------
+  &__panel {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: calc(var(--assistant-launcher) + var(--kk-space-3));
+    // Grows with the conversation up to a cap, then the log scrolls; a short chat stays a short panel
+    display: flex;
+    flex-direction: column;
+    width: min(23rem, calc(100vw - 2 * var(--assistant-gap)));
+    max-height: min(36rem, calc(100dvh - var(--assistant-launcher) - 3 * var(--assistant-gap)));
+    padding: 0;   // it is a <section>: the old global section padding must not reach it
+    overflow: hidden;
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface-raised);
+    color: var(--kk-ink);
+    box-shadow: var(--kk-shadow-lg);
+    transform-origin: bottom right;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    @include motion {
+      animation: assistant-in var(--kk-dur) var(--kk-ease-out);
+    }
+
+    // Phones: a bottom sheet as tall as the conversation (never an empty full screen), over the launcher
+    @include until(sm) {
+      position: fixed;
+      inset: auto 0 0;
+      width: auto;
+      max-height: 88dvh;
+      border: 0;
+      border-radius: var(--kk-radius-lg) var(--kk-radius-lg) 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+
+      @include motion {
+        animation-name: assistant-sheet-in;
+        animation-duration: var(--kk-dur-slow);
+      }
+    }
+  }
+
+  &__head {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-2) var(--kk-space-1) var(--kk-space-2) var(--kk-space-3);
+    border-bottom: 2px dashed var(--kk-stitch);
+    background-color: var(--kk-shell);
+    color: var(--kk-shell-ink);
+  }
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background-color: var(--kk-surface);
+
+    img {
+      width: 1.625rem;
+      height: auto;
+      filter: var(--kk-logo-filter);
+    }
+  }
+
+  &__who {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    color: inherit;
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  &__status {
+    margin: 0;
+    color: var(--kk-shell-ink-muted);
+    font-size: var(--kk-text-xs);
+    line-height: 1.35;
+  }
+
+  &__icon-btn {
+    display: grid;
+    place-items: center;
+    width: var(--kk-touch);
+    height: var(--kk-touch);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--kk-shell-ink) 14%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-shell-ink);
+      outline-offset: -4px;
+    }
+  }
+
+  // ---------- Conversation ----------
+  &__log {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--kk-space-2);
+    min-height: 5rem;
+    padding: var(--kk-space-3) var(--kk-space-3) var(--kk-space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--kk-line-strong) transparent;
+  }
+
+  &__choices {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    max-height: min(15rem, 42dvh);
+    padding: var(--kk-space-2) var(--kk-space-3);
+    overflow-y: auto;
+    border-top: 1px solid var(--kk-line);
+    background-color: var(--kk-surface-sunken);
+
+    &[hidden] {
+      display: none;
+    }
+
+    // The topic menu: two columns of short labels, no scrolling
+    &--grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem;
+
+      .achoice {
+        padding-inline: var(--kk-space-3);
+      }
+    }
+
+    @include until(sm) {
+      max-height: 45dvh;
+    }
+  }
+
+  &__form {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-2) var(--kk-space-3) var(--kk-space-1);
+    border-top: 1px solid var(--kk-line);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__input {
+    min-width: 0;
+    min-height: var(--kk-touch);
+    padding: 0 var(--kk-space-4);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink);
+    font-size: var(--kk-text-base);
+    transition: border-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur-fast) ease;
+
+    &::placeholder {
+      color: var(--kk-ink-muted);
+    }
+
+    &:focus {
+      border-color: var(--kk-primary);
+      outline: none;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--kk-focus) 30%, transparent);
+    }
+  }
+
+  &__send {
+    display: grid;
+    place-items: center;
+    width: var(--kk-touch);
+    height: var(--kk-touch);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover {
+      background-color: var(--kk-primary-hover);
+    }
+
+    &:active {
+      transform: scale(0.92);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__foot {
+    flex: none;
+    margin: 0;
+    padding: 0 var(--kk-space-3) var(--kk-space-2);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-xs);
+    line-height: 1.4;
+  }
+}
+
+// ---------- Inline: part of the page, open from the start ----------
+.assistant--inline {
+  position: static;
+  z-index: auto;
+
+  .assistant__panel {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    // Fixed, so the topics and answers arriving never push the page; the conversation scrolls inside
+    height: clamp(32rem, 78dvh, 38rem);
+    max-height: none;
+    padding-bottom: 0;
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    box-shadow: var(--kk-shadow-md);
+    animation: none;
+  }
+
+  // Start over needs the script
+  &:not(.is-ready) [data-assistant-restart] {
+    display: none;
+  }
+}
+
+// ---------- Messages, links and choices (built by assistant.js) ----------
+.amsg {
+  display: flex;
+  max-width: 88%;
+
+  @include motion {
+    animation: assistant-msg-in var(--kk-dur) var(--kk-ease-out);
+  }
+
+  &--user {
+    align-self: flex-end;
+  }
+
+  &__bubble {
+    margin: 0;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border-radius: var(--kk-radius-md) var(--kk-radius-md) var(--kk-radius-md) var(--kk-radius-sm);
+    background-color: var(--kk-surface-sunken);
+    color: var(--kk-ink);
+    font-size: var(--kk-text-base);
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: break-word;
+  }
+
+  &--user &__bubble {
+    border-radius: var(--kk-radius-md) var(--kk-radius-md) var(--kk-radius-sm) var(--kk-radius-md);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+  }
+
+  &--typing &__bubble {
+    display: flex;
+    gap: 0.3rem;
+    padding-block: 0.8rem;
+  }
+
+  &__dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background-color: var(--kk-ink-muted);
+    opacity: 0.5;
+
+    @include motion {
+      animation: assistant-dot 1s var(--kk-ease-in-out) infinite;
+
+      &:nth-of-type(3) {
+        animation-delay: 0.15s;
+      }
+
+      &:nth-of-type(4) {
+        animation-delay: 0.3s;
+      }
+    }
+  }
+}
+
+// A message that holds tickets or a summary takes the whole width of the log
+.amsg--wide {
+  max-width: 100%;
+
+  > .coupon-list {
+    width: 100%;
+  }
+}
+
+// Tickets in the narrow panel: tighter, and Copy is an icon (its label stays in aria-label)
+.assistant .coupon-ticket {
+  gap: var(--kk-space-2);
+  padding-inline-start: var(--kk-space-2);
+
+  &__value {
+    padding-inline-end: var(--kk-space-2);
+    font-size: var(--kk-text-base);
+  }
+
+  &__btn {
+    width: var(--kk-touch);
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  @include until(sm) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    &__actions {
+      grid-column: auto;
+    }
+  }
+}
+
+.alinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  max-width: 88%;
+}
+
+.alink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  min-height: var(--kk-touch);
+  padding: 0 var(--kk-space-3);
+  border: 1px solid var(--kk-line-strong);
+  border-radius: var(--kk-radius-pill);
+  color: var(--kk-link);
+  font-size: var(--kk-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-surface-hover);
+    color: var(--kk-link-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+}
+
+.achoice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  min-height: var(--kk-touch);
+  padding: var(--kk-space-1) var(--kk-space-4);
+  border: 1px solid var(--kk-primary);
+  border-radius: var(--kk-radius-pill);
+  background-color: var(--kk-surface);
+  color: var(--kk-primary);
+  font-size: var(--kk-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--kk-dur-fast) ease,
+    color var(--kk-dur-fast) ease,
+    border-color var(--kk-dur-fast) ease;
+
+  @include motion {
+    animation: assistant-msg-in var(--kk-dur) var(--kk-ease-out) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+
+  &:hover {
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &--ghost {
+    border-color: var(--kk-line-strong);
+    color: var(--kk-ink-muted);
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+  }
+
+  &--primary {
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+
+    &:hover {
+      background-color: var(--kk-primary-hover);
+    }
+  }
+
+  &.is-loading {
+    cursor: progress;
+    opacity: 0.8;
+  }
+}
+
+// The quote summary in the conversation
+.aquote {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--kk-space-1) var(--kk-space-3);
+  margin: 0;
+  padding: var(--kk-space-3);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+  font-size: var(--kk-text-sm);
+
+  dt {
+    color: var(--kk-ink-muted);
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__consent {
+    margin: var(--kk-space-2) 0 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-xs);
+
+    a {
+      color: var(--kk-link);
+    }
+  }
+
+  &__check {
+    margin-top: var(--kk-space-2);
+  }
+}
+
+.amsg:has(.aquote) {
+  flex-direction: column;
+  max-width: 100%;
+}
+
+// The back-to-top button moves above the launcher (there is none when the assistant is inline)
+body:has(.assistant:not(.assistant--inline)) #back-to-top {
+  bottom: calc(clamp(1rem, 2.5vw, 1.5rem) + 3.25rem + var(--kk-space-3));
+}
+
+html.assistant-locked {
+  overflow: hidden;
+}
+
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@keyframes assistant-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes assistant-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes assistant-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}

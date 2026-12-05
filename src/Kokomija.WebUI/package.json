@@ -1,0 +1,42 @@
+{
+  "name": "kokomija",
+  "version": "1.0.0",
+  "description": "Kokomija - Professional Textile E-Commerce Platform",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@zxing/library": "0.23.0",
+    "bootstrap": "^5.3.9",
+    "jquery": "^4.1.0",
+    "jquery-validation": "^1.22.1",
+    "jquery-validation-unobtrusive": "^4.0.0",
+    "sass": "^1.108.2",
+    "swiper": "^14.5.0",
+    "three": "0.174.0",
+    "viewerjs": "^1.15.2"
+  },
+  "scripts": {
+    "install:all": "npm install",
+    "copy:bootstrap": "copyfiles -u 2 \"node_modules/bootstrap/dist/**/*\" wwwroot/lib/bootstrap && copyfiles -u 2 \"node_modules/bootstrap/scss/**/*\" wwwroot/lib/bootstrap",
+    "copy:jquery": "copyfiles -u 2 \"node_modules/jquery/dist/*.min.js\" wwwroot/lib/jquery && copyfiles -u 2 \"node_modules/jquery/dist/*.min.map\" wwwroot/lib/jquery && copyfiles -u 2 \"node_modules/jquery/LICENSE.txt\" wwwroot/lib/jquery",
+    "copy:jquery-validation": "copyfiles -u 2 \"node_modules/jquery-validation/dist/*.min.js\" wwwroot/lib/jquery-validation && copyfiles -u 2 \"node_modules/jquery-validation-unobtrusive/dist/*.min.js\" wwwroot/lib/jquery-validation-unobtrusive",
+    "copy:fontawesome": "copyfiles -u 4 \"node_modules/@fortawesome/fontawesome-free/css/*.min.css\" wwwroot/lib/fontawesome/css && copyfiles -u 4 \"node_modules/@fortawesome/fontawesome-free/webfonts/*\" wwwroot/lib/fontawesome/webfonts",
+    "copy:swiper": "copyfiles -u 2 \"node_modules/swiper/swiper-bundle.min.css\" wwwroot/lib/swiper && copyfiles -u 2 \"node_modules/swiper/swiper-bundle.min.js\" wwwroot/lib/swiper && copyfiles -u 2 \"node_modules/swiper/swiper-bundle.min.js.map\" wwwroot/lib/swiper",
+    "copy:viewerjs": "copyfiles -u 3 \"node_modules/viewerjs/dist/*\" wwwroot/lib/viewerjs",
+    "copy:three": "copyfiles -f \"node_modules/three/build/three.module.min.js\" \"node_modules/three/build/three.core.min.js\" \"node_modules/three/LICENSE\" wwwroot/lib/three",
+    "copy:zxing": "copyfiles -f \"node_modules/@zxing/library/umd/index.min.js\" \"node_modules/@zxing/library/LICENSE\" wwwroot/lib/zxing",
+    "copy:fonts": "copyfiles -f \"node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2\" \"node_modules/@fontsource/poppins/files/poppins-latin-{400,500,600,700}-normal.woff2\" \"node_modules/@fontsource/poppins/files/poppins-latin-ext-{400,500,600,700}-normal.woff2\" wwwroot/fonts",
+    "copy:libs": "npm run copy:bootstrap && npm run copy:jquery && npm run copy:jquery-validation && npm run copy:fontawesome && npm run copy:swiper && npm run copy:viewerjs && npm run copy:three && npm run copy:zxing && npm run copy:fonts",
+    "build:sass": "sass wwwroot/scss/shop.scss:wwwroot/css/shop.css wwwroot/scss/shop-pages:wwwroot/css wwwroot/scss/admin.scss:wwwroot/css/admin.css --style compressed --no-source-map --quiet-deps --silence-deprecation=import,global-builtin,color-functions,slash-div,if-function",
+    "watch:sass": "sass --watch wwwroot/scss/shop.scss:wwwroot/css/shop.css wwwroot/scss/shop-pages:wwwroot/css wwwroot/scss/admin.scss:wwwroot/css/admin.css --silence-deprecation=import,global-builtin,color-functions,slash-div,if-function",
+    "build": "npm run copy:libs && npm run build:sass",
+    "dev": "npm run watch:sass"
+  },
+  "devDependencies": {
+    "copyfiles": "^2.4.1"
+  },
+  "author": "Kokomija",
+  "license": "UNLICENSED"
+}

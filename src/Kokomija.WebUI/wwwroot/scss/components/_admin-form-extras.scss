@@ -1,0 +1,173 @@
+// ============================================
+// ADMIN UI, continued (components/_admin-ui): small icon buttons, groups of fields and optional folds
+// ============================================
+
+// ---------- Small icon buttons (move, remove) ----------
+.adm-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-pill);
+  background-color: var(--kk-surface);
+  color: var(--kk-ink);
+  cursor: pointer;
+  transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+  &:hover {
+    border-color: var(--kk-primary);
+    color: var(--kk-primary);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &--danger:hover {
+    border-color: var(--kk-danger);
+    color: var(--kk-danger);
+  }
+}
+
+// ---------- Groups of fields ----------
+.adm-fieldset {
+  display: grid;
+  gap: var(--kk-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--kk-space-1);
+    padding: 0;
+    color: var(--kk-ink);
+    font-size: var(--kk-text-lg);
+    font-weight: 650;
+  }
+
+  & + & {
+    padding-top: var(--kk-space-5);
+    border-top: 1px solid var(--kk-line);
+  }
+}
+
+// Optional parts folded away (English text, business prices)
+.adm-fold {
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;  // on a phone the hint beside the title goes under it instead of squeezing it
+    align-items: center;
+    gap: var(--kk-space-1) var(--kk-space-2);
+    min-height: 52px;
+    padding: var(--kk-space-2) var(--kk-space-4);
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-inline-start: auto;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: translateY(-2px) rotate(45deg);
+      transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: -3px;
+      border-radius: var(--kk-radius-md);
+    }
+  }
+
+  &[open] summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--kk-space-4);
+    padding: 0 var(--kk-space-4) var(--kk-space-4);
+  }
+}
+
+.adm-unit--short {
+  max-width: 12rem;
+}
+
+// What the closed fold holds, beside its title, so staff see it is filled without opening it
+.adm-fold__peek {
+  flex: 1 1 0;  // stays on the title's line and is cut short there
+  overflow: hidden;
+  min-width: 0;
+  color: var(--kk-ink-muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A heading inside a fold's body, for a group of fields (the English version under "Więcej opcji")
+.adm-fold__heading {
+  margin: var(--kk-space-2) 0 0;
+  padding-top: var(--kk-space-4);
+  border-top: 1px solid var(--kk-line);
+  font-size: var(--kk-text-base);
+  font-weight: 650;
+}
+
+// "Zaznacz wszystkie" over a list of chips
+.adm-check-all {
+  justify-self: start;
+  min-height: 44px;
+}
+
+// Ready values beside a field (a discount, a period): one press fills it; the one that matches looks pressed
+.adm-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+
+  .adm-btn {
+    min-height: 44px;
+  }
+
+  .adm-btn[aria-pressed='true'] {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+  }
+}
+
+// One plain sentence above Save that says what the form will do (the coupon form)
+.adm-says {
+  margin: 0;
+  padding: var(--kk-space-3) var(--kk-space-4);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+  background-color: color-mix(in srgb, var(--kk-primary) 6%, var(--kk-surface));
+  color: var(--kk-ink);
+  font-size: var(--kk-text-base);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 650;
+  }
+}

@@ -1,0 +1,573 @@
+@model Kokomija.Models.ViewModels.ProductPageViewModel
+@using System.Globalization
+@using System.Text.Json
+@using Kokomija.Models.ViewModels
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersion
+
+@*
+    Product page. Built by Services/ProductPageService (no entity in the view). The gallery stays in view while
+    the details scroll (desktop); on phones it swipes and a sticky bar keeps "Add to cart" in reach.
+    Styles: pages/_product-page.scss. Behaviour: js/product-page.js (gallery, size × colour × stock, quantity,
+    add to cart, wishlist, size guide, share, review form, sticky bar).
+*@
+@{
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal value) => value.ToString("C", pl);
+    string Short(decimal value) => value.ToString(value % 1 == 0 ? "C0" : "C2", pl);
+
+    // Polish plural: 1 opinia, 2–4 opinie, 5+ opinii (English: review / reviews)
+    string Plural(int n, string one, string few, string many) =>
+        n == 1 ? one : (n % 10 is >= 2 and <= 4 && n % 100 is < 12 or > 14) ? few : many;
+    string ReviewCount(int n) => string.Format(Plural(n, L["PP_ReviewsOne"], L["PP_ReviewsFew"], L["PP_ReviewsMany"]), n);
+
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var reviewCount = Model.ReviewCount;
+    var minQuantity = Math.Max(1, Model.MinBusinessQuantity);
+    var needsChoice = Model.Sizes.Count > 0 || Model.Colors.Count > 0;
+    var variantsJson = JsonSerializer.Serialize(Model.Variants.Select(v => new object?[] { v.SizeId, v.ColorId, v.PackQuantityId, v.Stock, v.Sku }));
+    var single = Model.Variants.Count(v => v.Stock > 0) == 1 && Model.Sizes.Count <= 1 && Model.Colors.Count <= 1;
+
+    ViewData["Title"] = Model.Name; // the layout appends " - Kokomija"
+    ViewData["MetaDescription"] = Model.MetaDescription;
+    ViewData["MetaKeywords"] = Model.MetaKeywords;
+    ViewData["CanonicalUrl"] = Model.CanonicalUrl;
+    ViewData["OgTitle"] = Model.Name;
+    ViewData["OgDescription"] = Model.MetaDescription;
+    ViewData["OgImage"] = Model.ShareImageUrl;
+    ViewData["OgType"] = "product";
+
+    var crumbs = new List<(string Name, string? Url)> { (L["Home"], LocalizedUrl.GetHomeUrl()), (L["Products"], LocalizedUrl.GetProductsUrl()) };
+    if (Model.CategoryName != null) crumbs.Add((Model.CategoryName, Model.CategoryUrl));
+    crumbs.Add((Model.Name, null));
+    var breadcrumbLd = new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = crumbs.Select((c, i) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["name"] = c.Name,
+            ["item"] = c.Url != null ? origin + c.Url : null
+        }).ToArray()
+    };
+    var deliveryFact = Model.CheapestShipping.HasValue
+        ? string.Format(L["PP_FactDelivery"], Short(Model.CheapestShipping.Value))
+          + (Model.FreeShipping != null ? ", " + string.Format(L["PP_FactFreeFrom"], Short(Model.FreeShipping.Threshold), Model.FreeShipping.MethodName) : "")
+        : null;
+}
+
+@section Meta {
+    <meta property="product:price:amount" content="@Model.PublicPrice.ToString("F2", CultureInfo.InvariantCulture)" />
+    <meta property="product:price:currency" content="PLN" />
+    <meta property="product:availability" content="@(Model.HasStock ? "in stock" : "out of stock")" />
+    @* Google's product data (ShopStructuredData.Product, built in ProductPageService) and the breadcrumbs *@
+    @JsonLd.Script(Model.StructuredData)
+    @JsonLd.Script(breadcrumbLd)
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-product.css" asp-append-version="true" />
+}
+
+<div class="pp" data-pp data-product-id="@Model.Id" data-variants="@variantsJson">
+    <nav class="site-container pp-crumbs" aria-label="@L["PP_Breadcrumb"]">
+        <ol>
+            @foreach (var crumb in crumbs)
+            {
+                <li>
+                    @if (crumb.Url != null)
+                    {
+                        <a href="@crumb.Url">@crumb.Name</a>
+                    }
+                    else
+                    {
+                        <span aria-current="page">@crumb.Name</span>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+
+    <div class="site-container pp-layout">
+        @* ---------- Gallery ---------- *@
+        <section class="pp-gallery" aria-label="@L["PP_Photos"]" data-pp-gallery>
+            @if (Model.Images.Count > 0)
+            {
+                <div class="pp-gallery__stage">
+                    <div class="pp-gallery__track" data-pp-track>
+                        @for (var i = 0; i < Model.Images.Count; i++)
+                        {
+                            var image = Model.Images[i];
+                            <figure class="pp-gallery__slide" data-color-id="@image.ColorId" aria-label="@string.Format(L["PP_PhotoOf"], i + 1, Model.Images.Count)">
+                                <button type="button" class="pp-gallery__zoom" data-pp-zoom="@i" aria-label="@L["PP_Zoom"]">
+                                    <img kk-photo="@image.Url" sizes="@PhotoLayouts.Gallery" alt="@image.Alt" width="1000" height="1250"
+                                         loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" decoding="async" />
+                                </button>
+                            </figure>
+                        }
+                    </div>
+                    @if (Model.Images.Count > 1)
+                    {
+                        <button type="button" class="pp-gallery__nav pp-gallery__nav--prev" data-pp-prev aria-label="@L["PP_Prev"]">
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="pp-gallery__nav pp-gallery__nav--next" data-pp-next aria-label="@L["PP_Next"]">
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                        <span class="pp-gallery__count" aria-hidden="true"><span data-pp-current>1</span> / @Model.Images.Count</span>
+                    }
+                </div>
+                @if (Model.Images.Count > 1)
+                {
+                    <div class="pp-gallery__thumbs">
+                        @for (var i = 0; i < Model.Images.Count; i++)
+                        {
+                            <button type="button" class="pp-gallery__thumb" data-pp-thumb="@i" aria-current="@(i == 0 ? "true" : "false")"
+                                    aria-label="@string.Format(L["PP_PhotoOf"], i + 1, Model.Images.Count)">
+                                <img kk-photo="@Model.Images[i].Url" sizes="@PhotoLayouts.Thumb" alt="" width="200" height="250" loading="lazy" decoding="async" />
+                            </button>
+                        }
+                    </div>
+                }
+                @* The full-screen viewer (viewerjs) reads its photos from here. It and its photos load on the first zoom
+                   (product-page.js), so nobody downloads them who never opens it. *@
+                <div class="pp-gallery__viewer" data-pp-viewer hidden
+                     data-viewer-js="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/lib/viewerjs/viewer.min.js")"
+                     data-viewer-css="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, "/lib/viewerjs/viewer.min.css")">
+                    @foreach (var image in Model.Images)
+                    {
+                        <img data-src="@image.Url" alt="@image.Alt" />
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="pp-gallery__empty" role="img" aria-label="@Model.Name"></div>
+            }
+        </section>
+
+        @* ---------- Details and buying ---------- *@
+        <section class="pp-info" aria-labelledby="ppTitle">
+            <h1 class="pp-title" id="ppTitle">@Model.Name</h1>
+
+            @if (reviewCount > 0)
+            {
+                <a class="pp-rating" href="#reviews">
+                    <span class="pp-stars" aria-hidden="true">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <i class="fa-@(i <= Math.Round(Model.AverageRating) ? "solid" : "regular") fa-star"></i>
+                        }
+                    </span>
+                    <span class="visually-hidden">@string.Format(L["PP_RatingLabel"], Model.AverageRating.ToString("0.0", CultureInfo.CurrentCulture))</span>
+                    <span>@Model.AverageRating.ToString("0.0", CultureInfo.CurrentCulture) · @ReviewCount(reviewCount)</span>
+                </a>
+            }
+
+            <div class="pp-price">
+                <p class="pp-price__line">
+                    <span class="pp-price__now @(Model.WasPrice.HasValue ? "is-reduced" : null)">@Money(Model.Price)</span>
+                    @if (Model.WasPrice.HasValue)
+                    {
+                        <s class="pp-price__was"><span class="visually-hidden">@L[Model.PriceKind == ProductCardPriceKind.Sale ? "Card_LowestBefore" : "Card_RegularPrice"] </span>@Money(Model.WasPrice.Value)</s>
+                    }
+                    @if (Model.PricePerPiece.HasValue)
+                    {
+                        <span class="pp-price__per">@string.Format(L["Card_PerPiece"], Money(Model.PricePerPiece.Value))</span>
+                    }
+                </p>
+                @switch (Model.PriceKind)
+                {
+                    case ProductCardPriceKind.WelcomeCode:
+                        <p class="pp-price__note pp-price__note--deal">@Html.Raw(string.Format(Html.Encode(L["PP_WelcomePrice"]), $"<b>{Html.Encode(Model.WelcomeCode)}</b>"))</p>
+                        break;
+                    case ProductCardPriceKind.Business:
+                        <p class="pp-price__note pp-price__note--business"><i class="fa-solid fa-building" aria-hidden="true"></i>@L["Card_BusinessPrice"]</p>
+                        break;
+                    case ProductCardPriceKind.Sale:
+                        @* A Promocja: until when, and the lowest price of the 30 days before it (the Polish price act asks for it beside every
+                           announced reduction); with no reduction from that price, only the date *@
+                        var lastDay = Kokomija.Services.PromotionRules.LastDay(Model.SaleEndsAt!.Value).ToDateTime(TimeOnly.MinValue).ToString(L["PP_SaleDate"], CultureInfo.CurrentCulture);
+                        <p class="pp-price__note pp-price__note--deal"><i class="fa-solid fa-tag" aria-hidden="true"></i>@(Model.SalePercent.HasValue
+                            ? string.Format(L["PP_SaleUntil"], Model.SalePercent.Value, lastDay) : string.Format(L["PP_PriceUntil"], lastDay))</p>
+                        if (Model.WasPrice.HasValue)
+                        {
+                            <p class="pp-price__lowest">@string.Format(L["PP_LowestBefore"], Money(Model.WasPrice.Value))</p>
+                        }
+                        break;
+                }
+                <p class="pp-price__vat">@L["PP_VatIncluded"]</p>
+            </div>
+
+            @if (Model.Packs.Count > 1)
+            {
+                <nav class="pp-packs" aria-labelledby="ppPacksLabel">
+                    <p class="pp-label" id="ppPacksLabel">@L["PP_Pack"]</p>
+                    <ul class="pp-packs__list">
+                        @foreach (var pack in Model.Packs)
+                        {
+                            <li>
+                                <a class="pp-pack @(pack.IsCurrent ? "is-current" : null)" href="@pack.Url" aria-current="@(pack.IsCurrent ? "page" : null)">
+                                    <span class="pp-pack__count">@pack.Label</span>
+                                    <span class="pp-pack__price">@Short(pack.Price)</span>
+                                    @if (pack.PackSize > 1 && pack.PricePerPiece.HasValue)
+                                    {
+                                        <span class="pp-pack__per">@string.Format(L["Card_PerPiece"], Short(pack.PricePerPiece.Value))</span>
+                                    }
+                                    @if (pack.IsCheapestPerPiece)
+                                    {
+                                        <span class="pp-pack__flag">@L["PP_CheapestPerPiece"]</span>
+                                    }
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+
+            <form class="pp-buy" data-pp-buy novalidate
+                  data-pick-both="@L["PP_PickBoth"]" data-pick-size="@L["Card_PickSize"]" data-pick-color="@L["Card_PickColor"]"
+                  data-in-stock="@L["PP_InStock"]" data-low-stock="@L["Card_LowStock"]" data-sold-out="@L["PP_SoldOutVariant"]"
+                  data-added="@L["Card_Added"]" data-error="@L["Card_AddError"]" data-max-stock="@L["PP_MaxStock"]"
+                  data-wish-add="@L["PP_WishlistAdd"]" data-wish-remove="@L["PP_WishlistRemove"]"
+                  data-wish-added="@L["Card_WishlistAdded"]" data-wish-removed="@L["Card_WishlistRemoved"]" data-wish-error="@L["Card_WishlistError"]">
+                @if (Model.Colors.Count > 0)
+                {
+                    <fieldset class="pp-group" data-pp-group="color">
+                        <legend class="pp-label">@L["Card_Color"]<span class="pp-label__value" data-pp-color-name></span></legend>
+                        <div class="pp-options">
+                            @foreach (var colour in Model.Colors)
+                            {
+                                @* The swatch colour is product data from the database (validated #hex), so it rides in a custom property *@
+                                <label class="pp-swatch @(colour.IsLight ? "is-light" : null)" title="@colour.Name"
+                                       style="@(colour.Hex != null ? $"--swatch: {colour.Hex}" : null)">
+                                    <input type="radio" name="color" value="@colour.Id" data-name="@colour.Name" checked="@(Model.Colors.Count == 1)" />
+                                    <span class="pp-swatch__dot" aria-hidden="true"></span>
+                                    <span class="visually-hidden">@colour.Name</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                @if (Model.Sizes.Count > 0)
+                {
+                    <fieldset class="pp-group" data-pp-group="size">
+                        <legend class="pp-label">
+                            @L["Card_Size"]
+                            @if (Model.SizeGuide != null)
+                            {
+                                <button type="button" class="pp-guide-link" data-pp-guide-open>
+                                    <i class="fa-solid fa-ruler-horizontal" aria-hidden="true"></i>@L["PP_SizeGuide"]
+                                </button>
+                            }
+                        </legend>
+                        <div class="pp-options">
+                            @foreach (var size in Model.Sizes)
+                            {
+                                <label class="pp-size">
+                                    <input type="radio" name="size" value="@size.Id" checked="@(Model.Sizes.Count == 1)" />
+                                    <span>@size.Name</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                <p class="pp-stock" data-pp-stock aria-live="polite">
+                    @(Model.HasStock ? (needsChoice && !single ? L["PP_PickBoth"] : L["PP_InStock"]) : L["Card_SoldOut"])
+                </p>
+
+                <div class="pp-buy__row">
+                    <div class="pp-qty" role="group" aria-label="@L["PP_Quantity"]">
+                        <button type="button" class="pp-qty__btn" data-pp-qty="-1" aria-label="@L["PP_Less"]"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                        <input class="pp-qty__input" type="number" inputmode="numeric" name="quantity" value="@minQuantity" min="@minQuantity" max="99"
+                               aria-label="@L["PP_Quantity"]" data-pp-qty-input />
+                        <button type="button" class="pp-qty__btn" data-pp-qty="1" aria-label="@L["PP_More"]"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                    </div>
+                    <button type="submit" class="kk-btn kk-btn--primary pp-add" data-pp-add disabled="@(!Model.HasStock)">
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        <span data-pp-add-label>@(Model.HasStock ? L["Card_AddToCart"] : L["Card_SoldOut"])</span>
+                    </button>
+                    @if (Model.IsAuthenticated)
+                    {
+                        <button type="button" class="pp-wish" data-pp-wish aria-pressed="@(Model.InWishlist ? "true" : "false")"
+                                aria-label="@(Model.InWishlist ? L["PP_WishlistRemove"] : L["PP_WishlistAdd"])">
+                            <i class="fa-regular fa-heart pp-wish__icon" aria-hidden="true"></i>
+                            <i class="fa-solid fa-heart pp-wish__icon pp-wish__icon--on" aria-hidden="true"></i>
+                        </button>
+                    }
+                    else
+                    {
+                        <a class="pp-wish" href="@Model.LoginUrl" aria-label="@L["Card_WishlistSignIn"]" title="@L["Card_WishlistSignIn"]">
+                            <i class="fa-regular fa-heart pp-wish__icon" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+                @if (Model.MinBusinessQuantity > 0)
+                {
+                    <p class="pp-note">@string.Format(L["PP_MinBusiness"], Model.MinBusinessQuantity)</p>
+                }
+                <p class="pp-msg" data-pp-msg role="alert"></p>
+            </form>
+
+            <ul class="pp-facts">
+                @if (Model.CheapestShipping.HasValue)
+                {
+                    <li>
+                        <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+                        <span>@deliveryFact</span>
+                    </li>
+                }
+                <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>@string.Format(L["PP_FactReturns"], Model.ReturnDays)</span></li>
+                <li><i class="fa-solid fa-lock" aria-hidden="true"></i><span>@L["PP_FactPayment"]</span></li>
+            </ul>
+
+            @if (Model.Coupons.Count > 0)
+            {
+                <section class="pp-coupons" aria-labelledby="ppCouponsTitle">
+                    <h2 class="pp-subtitle" id="ppCouponsTitle">@L["PP_Coupons"]</h2>
+                    <div class="coupon-list">
+                        @foreach (var coupon in Model.Coupons)
+                        {
+                            <partial name="_CouponCard" model="coupon" />
+                        }
+                    </div>
+                    <p class="pp-note">@L["PP_CouponsHint"]</p>
+                </section>
+            }
+
+            <div class="pp-more">
+                <details class="pp-acc" open>
+                    <summary>@L["PP_Description"]</summary>
+                    <div class="pp-acc__body pp-description">@Model.Description</div>
+                </details>
+                <details class="pp-acc">
+                    <summary>@L["PP_Details"]</summary>
+                    <div class="pp-acc__body">
+                        <dl class="pp-specs">
+                            <div><dt>@L["PP_DetailPack"]</dt><dd>@string.Format(L["Card_PackPieces"], Model.PackSize)</dd></div>
+                            @if (Model.CategoryName != null)
+                            {
+                                <div><dt>@L["PP_DetailCategory"]</dt><dd><a href="@Model.CategoryUrl">@Model.CategoryName</a></dd></div>
+                            }
+                            <div><dt>SKU</dt><dd data-pp-sku data-empty="@L["PP_DetailSkuPick"]">@L["PP_DetailSkuPick"]</dd></div>
+                            @if (!string.IsNullOrEmpty(Model.Ean))
+                            {
+                                <div><dt>EAN</dt><dd>@Model.Ean</dd></div>
+                            }
+                        </dl>
+                    </div>
+                </details>
+                <details class="pp-acc">
+                    <summary>@L["PP_Shipping"]</summary>
+                    <div class="pp-acc__body">
+                        @if (Model.ShippingRates.Count > 0)
+                        {
+                            <ul class="pp-rates">
+                                @foreach (var rate in Model.ShippingRates)
+                                {
+                                    <li>
+                                        <span>@(rate.Name + (rate.PolandOnly ? L["Assistant_A_PolandOnly"] : ""))</span>
+                                        <span class="pp-rates__price">
+                                            @Short(rate.Price)
+                                            @if (rate.FreeFrom.HasValue)
+                                            {
+                                                <small>@string.Format(L["PP_RateFreeFrom"], Short(rate.FreeFrom.Value))</small>
+                                            }
+                                        </span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        <p>@L["Assistant_A_DeliveryWhere"]</p>
+                        <p>@L["Assistant_A_Return"]</p>
+                        <p>@L["Assistant_A_Refund"]</p>
+                    </div>
+                </details>
+            </div>
+
+            <button type="button" class="pp-share" data-pp-share data-copied="@L["PP_LinkCopied"]" data-url="@Model.CanonicalUrl" data-title="@Model.Name">
+                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>@L["PP_Share"]
+            </button>
+        </section>
+    </div>
+
+    @* ---------- Reviews ---------- *@
+    <section class="site-container pp-reviews" id="reviews" aria-labelledby="ppReviewsTitle">
+        <div class="pp-reviews__head">
+            <h2 class="pp-section-title" id="ppReviewsTitle">@L["PP_Reviews"]</h2>
+            @if (reviewCount > 0)
+            {
+                <p class="pp-reviews__summary">
+                    <span class="pp-reviews__score">@Model.AverageRating.ToString("0.0", CultureInfo.CurrentCulture)</span>
+                    <span class="pp-stars" aria-hidden="true">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <i class="fa-@(i <= Math.Round(Model.AverageRating) ? "solid" : "regular") fa-star"></i>
+                        }
+                    </span>
+                    <span>@ReviewCount(reviewCount)</span>
+                </p>
+            }
+        </div>
+
+        @if (reviewCount > 0)
+        {
+            <ul class="pp-reviews__list">
+                @foreach (var review in Model.Reviews)
+                {
+                    <li class="pp-review">
+                        <p class="pp-review__meta">
+                            <span class="pp-stars" role="img" aria-label="@string.Format(L["PP_StarLabel"], review.Rating)">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <i class="fa-@(i <= review.Rating ? "solid" : "regular") fa-star" aria-hidden="true"></i>
+                                }
+                            </span>
+                            <strong>@review.Author</strong>
+                            <time datetime="@review.CreatedAt.ToString("yyyy-MM-dd")">@review.CreatedAt.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</time>
+                            @if (review.IsVerifiedPurchase)
+                            {
+                                <span class="pp-review__verified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>@L["PP_Verified"]</span>
+                            }
+                        </p>
+                        @* Plain text, encoded; line breaks kept by CSS *@
+                        <p class="pp-review__text">@review.Text</p>
+                        @if (review.ShopReply != null)
+                        {
+                            <div class="pp-review__reply">
+                                <strong>@L["PP_ShopReply"]</strong>
+                                <p>@review.ShopReply</p>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+            @* The newest reviews show first; a plain link brings the page with every one *@
+            @if (Model.AllReviewsUrl != null)
+            {
+                <p class="pp-reviews__all"><a href="@Model.AllReviewsUrl">@string.Format(L["PP_ReviewsAll"], Model.ReviewCount)</a></p>
+            }
+        }
+        else
+        {
+            <div class="pp-reviews__empty">
+                <p class="pp-reviews__empty-title">@L["PP_ReviewsEmpty"]</p>
+                <p>@L["PP_ReviewsEmptyHint"]</p>
+            </div>
+        }
+
+        <p class="pp-note">@L["PP_ReviewsHowChecked"]</p>
+
+        @if (Model.MyReviewStatus == Kokomija.Entity.ReviewStatus.Pending)
+        {
+            <p class="pp-note" role="status"><i class="fa-regular fa-clock" aria-hidden="true"></i> @L["PP_ReviewPending"]</p>
+        }
+        else if (Model.MyReviewStatus == Kokomija.Entity.ReviewStatus.Approved)
+        {
+        }
+        else if (Model.IsAuthenticated)
+        {
+            @if (Model.MyReviewStatus == Kokomija.Entity.ReviewStatus.Rejected)
+            {
+                <p class="pp-note" role="status">@(string.IsNullOrEmpty(Model.MyReviewReason) ? L["PP_ReviewRejected"] : string.Format(L["PP_ReviewRejectedWhy"], L[$"Review_Reason_{Model.MyReviewReason}"]))</p>
+            }
+            <details class="pp-review-form-wrap">
+                <summary class="kk-btn kk-btn--ghost">@L["PP_WriteReview"]</summary>
+                <form class="pp-review-form" data-pp-review novalidate data-pick-rating="@L["Review_PickRating"]" data-write-something="@L["Review_WriteSomething"]" data-error="@L["Card_AddError"]">
+                    <fieldset class="pp-rate">
+                        <legend class="pp-label">@L["PP_YourRating"]</legend>
+                        <div class="pp-rate__stars">
+                            @for (var i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" id="ppRate@(i)" name="rating" value="@i" />
+                                <label for="ppRate@(i)" title="@string.Format(L["PP_StarLabel"], i)">
+                                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                    <span class="visually-hidden">@string.Format(L["PP_StarLabel"], i)</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                    <label class="pp-label" for="ppReviewText">@L["PP_YourReview"]</label>
+                    <textarea id="ppReviewText" name="comment" class="pp-review-form__text" rows="4" maxlength="2000"
+                              placeholder="@L["PP_ReviewPlaceholder"]"></textarea>
+                    <p class="pp-note">@L["PP_ReviewPurchase"]</p>
+                    <p class="pp-note">@L["PP_ReviewRules"]</p>
+                    <button type="submit" class="kk-btn kk-btn--primary" data-pp-review-submit>@L["PP_ReviewSubmit"]</button>
+                    <p class="pp-msg" data-pp-review-msg role="status"></p>
+                </form>
+            </details>
+        }
+        else
+        {
+            <p class="pp-reviews__login"><a href="@Model.LoginUrl">@L["PP_ReviewLogin"]</a></p>
+        }
+    </section>
+
+    @if (Model.RelatedProductIds.Count > 0)
+    {
+        <section class="site-container pp-related" aria-labelledby="ppRelatedTitle">
+            <h2 class="pp-section-title" id="ppRelatedTitle">@L["PP_Related"]</h2>
+            <div class="pp-related__grid">
+                @foreach (var id in Model.RelatedProductIds)
+                {
+                    <div class="pp-related__item">@await Component.InvokeAsync("ProductCard", new { productId = id })</div>
+                }
+            </div>
+        </section>
+    }
+
+    @* Phones: keeps the price and "Add to cart" in reach once the main button scrolls away *@
+    @if (Model.HasStock)
+    {
+        <div class="pp-sticky" data-pp-sticky aria-hidden="true">
+            <span class="pp-sticky__price">@Money(Model.Price)</span>
+            <button type="button" class="kk-btn kk-btn--primary pp-sticky__btn" data-pp-sticky-add tabindex="-1">
+                <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>@L["Card_AddToCart"]
+            </button>
+        </div>
+    }
+
+    @if (Model.SizeGuide != null)
+    {
+        <dialog class="pp-guide" data-pp-guide aria-labelledby="ppGuideTitle">
+            <div class="pp-guide__head">
+                <h2 class="pp-subtitle" id="ppGuideTitle">@L["PP_SizeGuide"]</h2>
+                <button type="button" class="pp-guide__close" data-pp-guide-close aria-label="@L["Card_Close"]">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            @if (Model.SizeGuide.ChartImageUrl != null)
+            {
+                <img class="pp-guide__chart" src="@Model.SizeGuide.ChartImageUrl" alt="@L["PP_SizeGuide"]" loading="lazy" />
+            }
+            @if (Model.SizeGuide.Table.Count > 1)
+            {
+                <div class="pp-guide__table-wrap">
+                    <table class="pp-guide__table">
+                        <thead><tr>@foreach (var cell in Model.SizeGuide.Table[0]) { <th scope="col">@cell</th> }</tr></thead>
+                        <tbody>
+                            @foreach (var row in Model.SizeGuide.Table.Skip(1))
+                            {
+                                <tr>@for (var c = 0; c < row.Count; c++) { if (c == 0) { <th scope="row">@row[c]</th> } else { <td>@row[c]</td> } }</tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.SizeGuide.Instructions))
+            {
+                <p class="pp-guide__text">@Model.SizeGuide.Instructions</p>
+            }
+        </dialog>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/product-card.js" asp-append-version="true"></script>
+    <script src="~/js/product-page.js" asp-append-version="true"></script>
+}

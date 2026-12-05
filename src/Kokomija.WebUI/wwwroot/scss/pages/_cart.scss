@@ -1,0 +1,854 @@
+// ============================================
+// CART
+// Lines on the left, the summary beside them that stays in view from 992 px; below the lines on phones, with the
+// total and the checkout button in a bar at the bottom of the screen. Markup: Views/Cart/Index.cshtml, _CartBody.
+// Behaviour: js/cart-page.js.
+// ============================================
+
+.cart {
+  padding-block: var(--kk-space-5) clamp(var(--kk-space-7), 6vw, var(--kk-space-8));
+
+  section {
+    padding: 0; // the legacy global `section` padding
+  }
+
+  &__title {
+    margin: 0 0 var(--kk-space-5);
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.875rem, 4vw, var(--kk-text-display));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+  }
+
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-6);
+
+    @include from(lg) {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      align-items: start;
+    }
+  }
+
+  [data-cart-body] {
+    transition: opacity var(--kk-dur) var(--kk-ease-out);
+
+    &.is-busy {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+  }
+
+  // ---------- Lines ----------
+  &__lines ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__continue {
+    @include stitch(currentColor, -0.15em);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: var(--kk-touch);
+    margin-top: var(--kk-space-4);
+    color: var(--kk-link);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kk-link-hover);
+      @include stitch-on;
+    }
+  }
+
+  // ---------- Summary ----------
+  &__summary {
+    display: grid;
+    gap: var(--kk-space-4);
+    padding: var(--kk-space-5);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface);
+    box-shadow: var(--kk-shadow-sm);
+
+    @include from(lg) {
+      position: sticky;
+      top: 6rem;
+    }
+  }
+
+  &__summary-title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-xl);
+    font-weight: 600;
+  }
+
+  // Free-delivery progress, sewn like the seam: a stitched bar that fills
+  &__free {
+    display: grid;
+    gap: var(--kk-space-2);
+    color: var(--kk-ink);
+    font-size: var(--kk-text-sm);
+
+    p {
+      display: flex;
+      align-items: center;
+      gap: var(--kk-space-2);
+      margin: 0;
+    }
+
+    &.is-reached {
+      color: var(--kk-success);
+      font-weight: 600;
+    }
+  }
+
+  &__free-bar {
+    height: 8px;
+    overflow: hidden;
+    border-radius: var(--kk-radius-pill);
+    background:
+      repeating-linear-gradient(90deg, var(--kk-line-strong) 0 8px, transparent 8px 12px),
+      var(--kk-surface-sunken);
+
+    span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background-color: var(--kk-accent);
+      transform: scaleX(var(--progress, 0));
+      transform-origin: left center;
+      transition: transform var(--kk-dur-slow) var(--kk-ease-out);
+
+      .is-reached & {
+        background-color: var(--kk-success);
+      }
+    }
+  }
+
+  &__rows {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+
+    > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--kk-space-3);
+    }
+
+    dt {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--kk-space-1);
+      color: var(--kk-ink-muted);
+      font-weight: 400;
+    }
+
+    dd {
+      margin: 0;
+      color: var(--kk-ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  &__row--saving dd {
+    color: var(--kk-success);
+  }
+
+  &__coupon-remove {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background: transparent;
+    color: var(--kk-ink-muted);
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    // 44 px tap area around the small cross
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    &:hover {
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-danger);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  // Delivery options as rows of radios
+  &__delivery {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: var(--kk-space-4) 0 0;
+    border: 0;
+    border-top: 1px dashed var(--kk-line-strong);
+
+    legend {
+      float: left;
+      width: 100%;
+      margin-bottom: var(--kk-space-2);
+      color: var(--kk-ink);
+      font-size: var(--kk-text-base);
+      font-weight: 600;
+
+      + * {
+        clear: both;
+      }
+    }
+  }
+
+  &__delivery-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--kk-space-3);
+    min-height: 52px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    cursor: pointer;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--kk-primary);
+
+      &:focus-visible {
+        outline: 2px solid var(--kk-focus);
+        outline-offset: 2px;
+      }
+    }
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+    }
+
+    &:has(input:checked) {
+      border-color: var(--kk-primary);
+      background-color: color-mix(in srgb, var(--kk-primary) 6%, var(--kk-surface));
+    }
+  }
+
+  &__delivery-name {
+    display: grid;
+    color: var(--kk-ink);
+    overflow-wrap: anywhere;
+
+    small {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+
+  &__delivery-cost {
+    display: grid;
+    justify-items: end;
+    color: var(--kk-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    s {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+
+    strong {
+      color: var(--kk-success);
+    }
+  }
+
+  &__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    padding-top: var(--kk-space-4);
+    border-top: 1px solid var(--kk-line);
+    color: var(--kk-ink);
+    font-weight: 600;
+
+    strong {
+      font-family: var(--kk-font-display);
+      font-size: var(--kk-text-2xl);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__vat {
+    margin: calc(-1 * var(--kk-space-3)) 0 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    text-align: end;
+  }
+
+  // ---------- Coupon ----------
+  &__coupon {
+    display: grid;
+    gap: var(--kk-space-2);
+
+    label {
+      color: var(--kk-ink);
+      font-weight: 600;
+    }
+  }
+
+  // Coupon codes don't count on sale items: said under the field, and beside an applied code
+  &__coupon-note {
+    display: block;
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 400;
+  }
+
+  &__coupon-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--kk-space-2);
+
+    input {
+      min-width: 0;
+      min-height: var(--kk-touch);
+      padding-inline: var(--kk-space-3);
+      border: 1px solid var(--kk-line-strong);
+      border-radius: var(--kk-radius-md);
+      background-color: var(--kk-surface);
+      color: var(--kk-ink);
+      font-size: var(--kk-text-base);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+
+      &::placeholder {
+        letter-spacing: normal;
+        text-transform: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--kk-focus);
+        outline-offset: 1px;
+      }
+
+      &[aria-invalid='true'] {
+        border-color: var(--kk-danger);
+      }
+    }
+  }
+
+  &__coupons {
+    display: grid;
+    gap: var(--kk-space-2);
+
+    > p {
+      margin: 0;
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+
+  &__error {
+    overflow-wrap: anywhere;
+    margin: 0;
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    text-align: center;
+  }
+
+  // ---------- Buttons ----------
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-2);
+    min-height: var(--kk-touch);
+    padding-inline: var(--kk-space-4);
+    border: 1px solid var(--kk-primary);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-primary);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &--primary {
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+
+      &:hover {
+        background-color: var(--kk-primary-hover);
+      }
+    }
+  }
+
+  &__checkout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-3);
+    width: 100%;
+    min-height: 54px;
+    padding-inline: var(--kk-space-5);
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur) var(--kk-ease-out), transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover:not(:disabled) {
+      background-color: var(--kk-primary-hover);
+      box-shadow: var(--kk-shadow-md);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 3px;
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    &.is-busy {
+      cursor: progress;
+
+      i {
+        display: none;
+      }
+    }
+  }
+
+  &__spinner {
+    display: none;
+    width: 1.1em;
+    height: 1.1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+
+    .is-busy & {
+      display: inline-block;
+      animation: kk-cart-spin 0.7s linear infinite;
+    }
+  }
+
+  // Phones: total + checkout pinned to the bottom of the screen
+  &__bar {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--kk-z-sticky-bar);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    margin: var(--kk-space-6) calc(-1 * var(--kk-gutter)) calc(-1 * clamp(var(--kk-space-7), 6vw, var(--kk-space-8)));
+    padding: var(--kk-space-3) var(--kk-gutter) calc(var(--kk-space-3) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--kk-line);
+    background-color: var(--kk-surface);
+    box-shadow: var(--kk-shadow-lg);
+    color: var(--kk-ink-muted);
+
+    strong {
+      display: block;
+      color: var(--kk-ink);
+      font-size: var(--kk-text-lg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @include from(lg) {
+      display: none;
+    }
+  }
+
+  &__checkout--bar {
+    width: auto;
+    min-height: 48px;
+  }
+
+  // ---------- Empty ----------
+  &__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-8) var(--kk-space-4);
+    border: 1px dashed var(--kk-line-strong);
+    border-radius: var(--kk-radius-lg);
+    text-align: center;
+
+    > i {
+      color: var(--kk-primary);
+      font-size: 2.25rem;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--kk-ink);
+      font-family: var(--kk-font-display);
+      font-size: var(--kk-text-2xl);
+      font-weight: 600;
+    }
+
+    p {
+      max-width: 42ch;
+      margin: 0;
+      color: var(--kk-ink-muted);
+    }
+  }
+
+  &__empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--kk-space-3);
+    margin-top: var(--kk-space-2);
+  }
+
+  // ---------- Undo toast ----------
+  &__toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--kk-space-5) + 72px);
+    z-index: var(--kk-z-toast);
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-4);
+    max-width: calc(100% - 2 * var(--kk-gutter));
+    padding: var(--kk-space-2) var(--kk-space-2) var(--kk-space-2) var(--kk-space-4);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-navy-900);
+    color: var(--kk-door-ink);
+    box-shadow: var(--kk-shadow-lg);
+    transform: translateX(-50%);
+
+    @include from(lg) {
+      bottom: var(--kk-space-6);
+    }
+
+    @include motion {
+      animation: kk-cart-toast var(--kk-dur-slow) var(--kk-ease-out);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__toast-undo {
+    flex: none;
+    min-height: 40px;
+    padding-inline: var(--kk-space-4);
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-stitch);
+    color: var(--kk-navy-950);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-door-ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// ---------- One line ----------
+.cart-line {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-areas:
+    'media info'
+    'media actions';
+  gap: var(--kk-space-2) var(--kk-space-4);
+  padding-block: var(--kk-space-4);
+  border-bottom: 1px solid var(--kk-line);
+
+  @include from(md) {
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    grid-template-areas: 'media info actions';
+    align-items: start;
+  }
+
+  &--problem {
+    background-color: color-mix(in srgb, var(--kk-danger) 4%, transparent);
+  }
+
+  &__media {
+    grid-area: media;
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+    aspect-ratio: 4 / 5;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    // No photo, or one that failed to load (js/cart-page.js): the shop's sewn placeholder
+    &--empty {
+      @include kk-sewn-placeholder(62%, 4.5rem);
+
+      &::after {
+        inset: var(--kk-space-1);
+      }
+    }
+  }
+
+  &__info {
+    grid-area: info;
+    display: grid;
+    align-content: start;
+    gap: var(--kk-space-1);
+    min-width: 0;
+  }
+
+  &__name {
+    @include stitch(currentColor, -0.15em);
+    justify-self: start;
+    color: var(--kk-ink);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      @include stitch-on;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-1) var(--kk-space-3);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__colour {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-1);
+  }
+
+  &__swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--swatch);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kk-ink) 20%, transparent);
+  }
+
+  &__unit {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+
+    s {
+      margin-left: var(--kk-space-1);
+    }
+  }
+
+  // A line at a Promocja's price
+  &__sale {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-left: var(--kk-space-2);
+    color: var(--kk-accent);
+    font-weight: 600;
+  }
+
+  &__note {
+    margin: 0;
+    color: var(--kk-accent);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+
+  &__problem {
+    display: flex;
+    align-items: baseline;
+    gap: var(--kk-space-2);
+    margin: var(--kk-space-1) 0 0;
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+
+  &__actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-3);
+
+    @include from(md) {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+  }
+
+  &__stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+
+    button {
+      display: grid;
+      place-items: center;
+      width: var(--kk-touch);
+      height: var(--kk-touch);
+      border: 0;
+      border-radius: var(--kk-radius-pill);
+      background: transparent;
+      color: var(--kk-ink);
+      cursor: pointer;
+      transition: background-color var(--kk-dur-fast) ease;
+
+      &:hover:not(:disabled) {
+        background-color: var(--kk-surface-hover);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--kk-focus);
+        outline-offset: -2px;
+      }
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.35;
+      }
+    }
+
+    output {
+      min-width: 2ch;
+      color: var(--kk-ink);
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__total {
+    margin: 0 0 0 auto;
+    color: var(--kk-ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    @include from(md) {
+      margin: 0;
+      font-size: var(--kk-text-lg);
+    }
+  }
+
+  &__remove {
+    display: grid;
+    place-items: center;
+    width: var(--kk-touch);
+    height: var(--kk-touch);
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background: transparent;
+    color: var(--kk-ink-muted);
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--kk-danger) 10%, transparent);
+      color: var(--kk-danger);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 1px;
+    }
+  }
+}
+
+// Phones: the assistant's launcher rides above the checkout bar (as above the product page's sticky bar)
+body:has(.cart__bar) .assistant {
+  @include until(lg) {
+    bottom: calc(var(--assistant-gap) + 4.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes kk-cart-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kk-cart-toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}

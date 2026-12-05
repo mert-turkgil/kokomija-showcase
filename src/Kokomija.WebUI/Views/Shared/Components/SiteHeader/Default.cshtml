@@ -1,0 +1,356 @@
+@model Kokomija.Models.ViewModels.Layout.SiteHeaderViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    var isSignedIn = User?.Identity?.IsAuthenticated == true;
+    // Staff go between the shop and the panel from the account menu (the panel's "Zobacz sklep" is the way back)
+    var isStaff = Kokomija.Services.StaffRoles.IsStaff(User);
+    var searchUrl = Url.Action("Search", "Product");
+    var logoSrc = Url.Content("~/img/brand/kokomija-logo.png");
+    string? offer = Model.FreeShipping == null
+        ? null
+        : string.Format(L["Nav_FreeShippingFrom"],
+            Model.FreeShipping.Threshold.ToString("0.##", CultureInfo.CurrentCulture),
+            Model.FreeShipping.MethodName);
+}
+
+@{
+    // One category in the desktop bar: the name links to the category page, the chevron button opens its
+    // subcategories (hover opens it too, see site-header.js).
+    async Task CategoryItemAsync(Kokomija.Models.ViewModels.Layout.NavCategoryViewModel category)
+    {
+        var menuId = "cat-menu-" + System.Text.RegularExpressions.Regex.Replace(category.Slug.ToLowerInvariant(), "[^a-z0-9-]", "-");
+        var isActive = category.Slug == Model.ActiveSlug || category.Children.Any(c => c.Slug == Model.ActiveSlug);
+        var href = LocalizedUrl.GetCategoryUrl(category.Slug);
+        <li class="cat-nav__item" data-cat-item>
+            <a class="cat-nav__link" href="@href" aria-current="@(isActive ? "page" : null)">@category.Name</a>
+            @if (category.Children.Count > 0)
+            {
+                <button type="button" class="cat-nav__toggle" data-cat-toggle aria-expanded="false" aria-controls="@menuId"
+                        aria-label="@string.Format(L["Nav_ShowSubcategories"], category.Name)">
+                    <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="cat-menu" id="@menuId" data-cat-menu>
+                    <a class="cat-menu__all" href="@href">
+                        <span>@string.Format(L["Nav_AllInCategory"], category.Name)</span>
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <ul class="cat-menu__list">
+                        @foreach (var child in category.Children)
+                        {
+                            <li>
+                                <a class="cat-menu__link" href="@LocalizedUrl.GetCategoryUrl(child.Slug)"
+                                   aria-current="@(child.Slug == Model.ActiveSlug ? "page" : null)">
+                                    @if (child.PhotoUrl != null)
+                                    {
+                                        <img class="cat-menu__icon cat-menu__icon--photo" kk-photo="@child.PhotoUrl" sizes="28px" alt="" width="28" height="28" loading="lazy" decoding="async" />
+                                    }
+                                    else if (!string.IsNullOrEmpty(child.IconImagePath))
+                                    {
+                                        <img class="cat-menu__icon" src="@child.IconImagePath" alt="" width="28" height="28" loading="lazy" />
+                                    }
+                                    else if (!string.IsNullOrEmpty(child.IconCssClass))
+                                    {
+                                        <i class="cat-menu__icon @child.IconCssClass" aria-hidden="true"></i>
+                                    }
+                                    <span>@child.Name</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </li>
+    }
+}
+
+<header class="site-header" data-site-header>
+    @* Utility bar: shop information and preferences. It scrolls away; the category bar stays. *@
+    <div class="utility-bar">
+        <div class="site-container utility-bar__inner">
+            @if (offer != null)
+            {
+                <p class="utility-bar__offer">
+                    <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+                    <span>@offer</span>
+                </p>
+            }
+
+            <nav class="utility-bar__links" aria-label="@L["Nav_UtilityLabel"]">
+                <a class="utility-link" href="@LocalizedUrl.GetBlogUrl()">@L["Nav_Blog"]</a>
+                <a class="utility-link" href="@LocalizedUrl.GetFaqUrl()">@L["Nav_FAQ"]</a>
+                <a class="utility-link" href="@LocalizedUrl.GetContactUrl()">@L["Nav_Contact"]</a>
+                <a class="utility-link utility-link--mail" href="mailto:kontakt@kokomija.com">
+                    <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                    <span>kontakt@kokomija.com</span>
+                </a>
+            </nav>
+
+            <div class="utility-bar__prefs">
+                @await Component.InvokeAsync("BusinessMode")
+                @await Component.InvokeAsync("LanguageSelector")
+                <button type="button" class="theme-btn" data-theme-toggle
+                        data-label-dark="@L["Theme_ToDark"]" data-label-light="@L["Theme_ToLight"]"
+                        aria-label="@L["Theme_ToDark"]" title="@L["Theme_ToDark"]">
+                    <i class="fa-solid fa-sun theme-btn__icon theme-btn__icon--sun" aria-hidden="true"></i>
+                    <i class="fa-solid fa-moon theme-btn__icon theme-btn__icon--moon" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @* Category bar: categories split around the centred logo; search at the start, account and cart at the end. *@
+    <nav class="main-bar" aria-label="@L["Nav_MainLabel"]">
+        <div class="site-container main-bar__inner">
+            <div class="main-bar__side main-bar__side--start">
+                <button type="button" class="icon-btn main-bar__menu" data-bs-toggle="offcanvas" data-bs-target="#siteDrawer"
+                        aria-controls="siteDrawer" aria-label="@L["Nav_OpenMenu"]">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                </button>
+                <a class="icon-btn search-trigger" href="@searchUrl" data-search-open aria-controls="siteSearch" aria-expanded="false"
+                   aria-label="@L["Nav_Search"]">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <span class="search-trigger__label">@L["Nav_Search"]</span>
+                </a>
+                @if (Model.LeftCategories.Count > 0)
+                {
+                    <ul class="cat-nav cat-nav--start">
+                        @foreach (var category in Model.LeftCategories)
+                        {
+                            await CategoryItemAsync(category);
+                        }
+                    </ul>
+                }
+            </div>
+
+            <a class="site-logo" href="@LocalizedUrl.GetHomeUrl()" aria-label="@L["Nav_HomeLabel"]">
+                <img class="site-logo__img" src="@logoSrc" alt="Kokomija" width="322" height="192" asp-append-version="true" />
+            </a>
+
+            <div class="main-bar__side main-bar__side--end">
+                @if (Model.RightCategories.Count > 0 || Model.SaleRunning)
+                {
+                    <ul class="cat-nav cat-nav--end">
+                        @foreach (var category in Model.RightCategories)
+                        {
+                            await CategoryItemAsync(category);
+                        }
+                        @if (Model.SaleRunning)
+                        {
+                            @* Only while a promotion runs: everything it makes cheaper *@
+                            <li class="cat-nav__item">
+                                <a class="cat-nav__link cat-nav__link--sale" href="@LocalizedUrl.GetSaleUrl()" aria-current="@(Model.OnSalePage ? "page" : null)"><i class="fa-solid fa-tag" aria-hidden="true"></i>@L["Nav_Sale"]</a>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="main-bar__actions">
+                    <div class="dropdown">
+                        <button type="button" class="icon-btn" data-bs-toggle="dropdown" data-bs-offset="0,12" aria-expanded="false"
+                                aria-label="@L["Nav_Account"]" title="@L["Nav_Account"]">
+                            <i class="fa-regular fa-user" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end kk-menu">
+                            @if (isSignedIn)
+                            {
+                                @if (isStaff)
+                                {
+                                    <li><a class="dropdown-item dropdown-item--panel" href="/Admin"><i class="fa-solid fa-gauge" aria-hidden="true"></i>@L["AccountPage_Admin"]</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                }
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Index"><i class="fa-regular fa-user" aria-hidden="true"></i>@L["Account_MyAccount"]</a></li>
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Index" asp-fragment="orders"><i class="fa-solid fa-box" aria-hidden="true"></i>@L["Account_Orders"]</a></li>
+                                <li><a class="dropdown-item" asp-controller="Wishlist" asp-action="Index"><i class="fa-regular fa-heart" aria-hidden="true"></i>@L["Nav_Wishlist"]</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post">
+                                        <button type="submit" class="dropdown-item"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>@L["Account_Logout"]</button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li><a class="dropdown-item" href="@LocalizedUrl.GetLoginUrl()"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>@L["Account_Login"]</a></li>
+                                <li><a class="dropdown-item" href="@LocalizedUrl.GetRegisterUrl()"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>@L["Account_Register"]</a></li>
+                            }
+                        </ul>
+                    </div>
+
+                    <a class="icon-btn main-bar__wishlist" asp-controller="Wishlist" asp-action="Index"
+                       aria-label="@L["Nav_Wishlist"]" title="@L["Nav_Wishlist"]">
+                        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                    </a>
+
+                    <div class="dropdown">
+                        <button type="button" class="icon-btn cart-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-offset="0,12"
+                                aria-expanded="false" aria-label="@L["Cart_ShoppingCart"]" title="@L["Cart_ShoppingCart"]">
+                            <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                            <span class="cart-badge" hidden>0</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end mini-cart">
+                            <p class="mini-cart__title">@L["Nav_CartItems"]</p>
+                            <div class="mini-cart__items" id="cartPreviewItems" data-remove-text="@L["Cart_RemoveItem"]">
+                                <p class="mini-cart__empty">
+                                    <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                                    <span>@L["Cart_Empty"]</span>
+                                </p>
+                            </div>
+                            <a class="kk-btn kk-btn--primary mini-cart__cta" asp-controller="Cart" asp-action="Index">
+                                @L["Cart_ViewCart"]
+                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    @* Search panel: drops down under the bars; without JavaScript the trigger simply opens the search page. *@
+    <div class="site-search" id="siteSearch" hidden data-search-panel>
+        <div class="site-container">
+            <form class="site-search__form" role="search" action="@searchUrl" method="get">
+                <label class="visually-hidden" for="siteSearchInput">@L["Nav_SearchLabel"]</label>
+                <i class="fa-solid fa-magnifying-glass site-search__icon" aria-hidden="true"></i>
+                <input class="site-search__input" id="siteSearchInput" type="search" name="q" autocomplete="off"
+                       enterkeyhint="search" placeholder="@L["Nav_SearchPlaceholder"]" required minlength="2" />
+                <button type="submit" class="kk-btn kk-btn--primary site-search__submit">@L["Nav_Search"]</button>
+                <button type="button" class="icon-btn site-search__close" data-search-close aria-label="@L["Nav_CloseSearch"]">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+@* Mobile and tablet drawer (Bootstrap offcanvas: focus trap, Esc, backdrop). *@
+<div class="offcanvas offcanvas-start site-drawer" tabindex="-1" id="siteDrawer" aria-labelledby="siteDrawerTitle">
+    <div class="site-drawer__head">
+        <a class="site-logo site-logo--drawer" href="@LocalizedUrl.GetHomeUrl()" aria-label="@L["Nav_HomeLabel"]">
+            <img class="site-logo__img" src="@logoSrc" alt="Kokomija" width="322" height="192" asp-append-version="true" />
+        </a>
+        <h2 class="visually-hidden" id="siteDrawerTitle">@L["Nav_Menu"]</h2>
+        <button type="button" class="icon-btn" data-bs-dismiss="offcanvas" aria-label="@L["Nav_CloseMenu"]">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="site-drawer__body">
+        <form class="drawer-search" role="search" action="@searchUrl" method="get">
+            <label class="visually-hidden" for="drawerSearchInput">@L["Nav_SearchLabel"]</label>
+            <input class="drawer-search__input" id="drawerSearchInput" type="search" name="q" autocomplete="off"
+                   enterkeyhint="search" placeholder="@L["Nav_SearchPlaceholder"]" required minlength="2" />
+            <button type="submit" class="icon-btn drawer-search__submit" aria-label="@L["Nav_Search"]">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
+        </form>
+
+        <ul class="drawer-cats">
+            @if (Model.SaleRunning)
+            {
+                <li>
+                    <a class="drawer-cat__summary drawer-cat__summary--sale" href="@LocalizedUrl.GetSaleUrl()" aria-current="@(Model.OnSalePage ? "page" : null)">
+                        <span><i class="fa-solid fa-tag" aria-hidden="true"></i> @L["Nav_Sale"]</span>
+                    </a>
+                </li>
+            }
+            @* The phone menu has room for every category, not only the top bar's *@
+            @foreach (var category in Model.AllCategories)
+            {
+                <li>
+                    @if (category.Children.Count > 0)
+                    {
+                        <details class="drawer-cat" open="@(category.Slug == Model.ActiveSlug)">
+                            <summary class="drawer-cat__summary">
+                                <span>@category.Name</span>
+                                <i class="fa-solid fa-chevron-down drawer-cat__chevron" aria-hidden="true"></i>
+                            </summary>
+                            <ul class="drawer-cat__list">
+                                <li>
+                                    <a class="drawer-cat__link drawer-cat__link--all" href="@LocalizedUrl.GetCategoryUrl(category.Slug)">
+                                        @string.Format(L["Nav_AllInCategory"], category.Name)
+                                    </a>
+                                </li>
+                                @foreach (var child in category.Children)
+                                {
+                                    <li>
+                                        <a class="drawer-cat__link" href="@LocalizedUrl.GetCategoryUrl(child.Slug)">
+                                            @if (child.PhotoUrl != null)
+                                            {
+                                                <img class="drawer-cat__photo" kk-photo="@child.PhotoUrl" sizes="28px" alt="" width="28" height="28" loading="lazy" decoding="async" />
+                                            }
+                                            <span>@child.Name</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </details>
+                    }
+                    else
+                    {
+                        <a class="drawer-cat__summary" href="@LocalizedUrl.GetCategoryUrl(category.Slug)"
+                           aria-current="@(category.Slug == Model.ActiveSlug ? "page" : null)">@category.Name</a>
+                    }
+                </li>
+            }
+            <li>
+                <a class="drawer-cat__summary drawer-cat__summary--all" href="@LocalizedUrl.GetProductsUrl()">
+                    <span>@L.GetString("AllProducts", "Footer")</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </li>
+        </ul>
+
+        <ul class="drawer-links">
+            <li><a class="drawer-link" asp-controller="Wishlist" asp-action="Index"><i class="fa-regular fa-heart" aria-hidden="true"></i>@L["Nav_Wishlist"]</a></li>
+            <li><a class="drawer-link" href="@LocalizedUrl.GetBlogUrl()"><i class="fa-regular fa-newspaper" aria-hidden="true"></i>@L["Nav_Blog"]</a></li>
+            <li><a class="drawer-link" href="@LocalizedUrl.GetFaqUrl()"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>@L["Nav_FAQ"]</a></li>
+            <li><a class="drawer-link" href="@LocalizedUrl.GetContactUrl()"><i class="fa-regular fa-envelope" aria-hidden="true"></i>@L["Nav_Contact"]</a></li>
+        </ul>
+
+        <div class="drawer-account">
+            @if (isSignedIn)
+            {
+                @if (isStaff)
+                {
+                    <a class="drawer-link" href="/Admin"><i class="fa-solid fa-gauge" aria-hidden="true"></i>@L["AccountPage_Admin"]</a>
+                }
+                <a class="drawer-link" asp-controller="Account" asp-action="Index"><i class="fa-regular fa-user" aria-hidden="true"></i>@L["Account_MyAccount"]</a>
+                <a class="drawer-link" asp-controller="Account" asp-action="Index" asp-fragment="orders"><i class="fa-solid fa-box" aria-hidden="true"></i>@L["Account_Orders"]</a>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="drawer-link"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>@L["Account_Logout"]</button>
+                </form>
+            }
+            else
+            {
+                <a class="kk-btn kk-btn--primary" href="@LocalizedUrl.GetLoginUrl()">@L["Account_Login"]</a>
+                <a class="kk-btn kk-btn--ghost" href="@LocalizedUrl.GetRegisterUrl()">@L["Account_Register"]</a>
+            }
+        </div>
+    </div>
+
+    <div class="site-drawer__foot">
+        @await Component.InvokeAsync("BusinessMode")
+        @await Component.InvokeAsync("LanguageSelector", new { variant = "inline" })
+        <button type="button" class="theme-btn theme-btn--labelled" data-theme-toggle
+                data-label-dark="@L["Theme_ToDark"]" data-label-light="@L["Theme_ToLight"]" aria-label="@L["Theme_ToDark"]">
+            <i class="fa-solid fa-sun theme-btn__icon theme-btn__icon--sun" aria-hidden="true"></i>
+            <i class="fa-solid fa-moon theme-btn__icon theme-btn__icon--moon" aria-hidden="true"></i>
+            <span class="theme-btn__text">@L["Theme_ToDark"]</span>
+        </button>
+        @if (offer != null)
+        {
+            <p class="site-drawer__offer"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> @offer</p>
+        }
+    </div>
+</div>
+
+<template id="cartPreviewEmptyTemplate">
+    <p class="mini-cart__empty">
+        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+        <span>@L["Cart_Empty"]</span>
+    </p>
+</template>

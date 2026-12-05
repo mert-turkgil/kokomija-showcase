@@ -1,0 +1,38 @@
+@model Kokomija.Models.ViewModels.Account.AuthBrandViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersion
+
+@{
+    string Number(decimal value) => value.ToString("0.##", CultureInfo.CurrentCulture);
+    string ListOf(IReadOnlyList<int> values) => values.Count < 2
+        ? string.Join("", values)
+        : $"{string.Join(", ", values.Take(values.Count - 1))} {L["SignIn_And"]} {values[^1]}";
+}
+
+@* The woven navy fabric of the home doors (js/fabric-scene.js, "panel" mode) behind the shop's real benefits *@
+<aside class="signin__brand" data-fabric-scene="panel" data-three-src="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/lib/three/three.module.min.js"))"
+       data-rail-src="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/fabric-rail.js"))">
+    <a class="site-logo signin__logo" href="@LocalizedUrl.GetHomeUrl()" aria-label="@L["Nav_HomeLabel"]">
+        <img class="site-logo__img" src="~/img/brand/kokomija-logo.png" alt="Kokomija" width="322" height="192" asp-append-version="true" />
+    </a>
+
+    <div class="signin__brand-copy">
+        <p class="signin__brand-title">@L["SignIn_BrandTitle"]</p>
+        <p class="signin__brand-lead">@L["SignIn_BrandLead"]</p>
+
+        <ul class="signin__benefits">
+            @if (Model.FreeShippingFrom.HasValue)
+            {
+                <li><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>@string.Format(L.GetString("FreeDeliveryFrom", "Home"), Number(Model.FreeShippingFrom.Value))</li>
+            }
+            @if (Model.PackSizes.Count > 0)
+            {
+                <li><i class="fa-solid fa-layer-group" aria-hidden="true"></i>@string.Format(L["SignIn_BenefitPacks"], ListOf(Model.PackSizes))</li>
+            }
+            <li><i class="fa-solid fa-ticket" aria-hidden="true"></i>@string.Format(L["SignIn_BenefitVip"], Number(Model.VipMinDiscount), Number(Model.VipMaxDiscount))</li>
+            <li><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>@L["SignIn_BenefitReturns"]</li>
+        </ul>
+    </div>
+</aside>

@@ -1,0 +1,7 @@
+// The product page, and the not-found, unavailable and business-only pages (Views/Product).
+// After the base stylesheet (shop.css), so its rules win where both style an element.
+
+@import '../page-kit';
+
+@import '../pages/product-page';
+@import '../pages/product-states';

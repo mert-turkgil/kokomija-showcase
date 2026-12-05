@@ -1,0 +1,34 @@
+@model List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    var current = Model.FirstOrDefault(c => c.Selected) ?? Model.FirstOrDefault();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string Code(string culture) => culture.Split('-')[0].ToUpperInvariant();
+}
+
+@* Compact language menu for the utility bar: shows the current language code, lists full names. *@
+<div class="dropdown lang-switch">
+    <button class="lang-switch__btn" type="button" data-bs-toggle="dropdown" data-bs-offset="0,10" aria-expanded="false"
+            aria-label="@L.GetString("Language", "Common"): @current?.Text (@Code(current?.Value ?? "pl-PL"))">
+        <i class="fa-solid fa-globe" aria-hidden="true"></i>
+        <span>@Code(current?.Value ?? "pl-PL")</span>
+        <i class="fa-solid fa-chevron-down lang-switch__chevron" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end kk-menu">
+        @foreach (var culture in Model)
+        {
+            <li>
+                <a class="dropdown-item" lang="@culture.Value" aria-current="@(culture.Selected ? "true" : null)"
+                   href="@Url.Action("SetLanguage", "Home", new { culture = culture.Value, returnUrl })">
+                    <span class="kk-menu__code" aria-hidden="true">@Code(culture.Value)</span>
+                    @culture.Text
+                    @if (culture.Selected)
+                    {
+                        <i class="fa-solid fa-check kk-menu__check" aria-hidden="true"></i>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</div>

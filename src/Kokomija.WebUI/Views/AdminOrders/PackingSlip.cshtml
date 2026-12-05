@@ -1,0 +1,93 @@
+@model Kokomija.Models.ViewModels.Admin.PackingSlipViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* The packing list for one order (AdminOrdersController.PackingSlip): what goes in the parcel and where it goes, with a
+   box to tick per line. No prices: it travels with the goods. Its own page, always light. On paper an A4 table with empty boxes;
+   on a screen each box can be ticked (the line fades), and on a phone each line is a card with its count large, for packing with
+   the phone in one hand. Styles: pages/_admin-print. *@
+@{
+    Layout = null;
+    string When(DateTime utc) => Kokomija.Services.ShopClock.ToShopTime(utc).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@string.Format(L["AdminPacking_Title"], Model.OrderNumber)</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="kk-print">
+    <div class="kk-print__bar">
+        <button type="button" class="adm-btn adm-btn--primary" data-print>@L["AdminPacking_Print"]</button>
+        <p>@L["AdminPacking_PrintHint"]</p>
+    </div>
+
+    <section class="kk-slip">
+        <header class="kk-slip__head">
+            <div>
+                <p class="kk-slip__shop">@Model.ShopName</p>
+                @if (!string.IsNullOrWhiteSpace(Model.ShopAddress))
+                {
+                    <p class="kk-slip__address">@Model.ShopAddress</p>
+                }
+            </div>
+            <div class="kk-slip__order">
+                <h1>@L["AdminPacking_Heading"]</h1>
+                <p>@string.Format(L["AdminPacking_Order"], Model.OrderNumber)</p>
+                <p>@When(Model.PlacedAt)</p>
+                <div class="kk-slip__barcode">@Html.Raw(Model.OrderBarcodeSvg)</div>
+            </div>
+        </header>
+
+        <div class="kk-slip__to">
+            <h2>@L["AdminPacking_ShipTo"]</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerName)) { <p><strong>@Model.CustomerName</strong></p> }
+            @foreach (var line in Model.ShipTo) { <p>@line</p> }
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerPhone)) { <p>@Model.CustomerPhone</p> }
+            @if (!string.IsNullOrWhiteSpace(Model.DeliveryMethod)) { <p class="kk-slip__method">@string.Format(L["AdminPacking_Method"], Model.DeliveryMethod)</p> }
+        </div>
+
+        <table class="kk-slip__items">
+            <thead>
+                <tr>
+                    <th scope="col" class="kk-slip__tick"><span class="visually-hidden">@L["AdminPacking_Packed"]</span></th>
+                    <th scope="col">@L["AdminPacking_Product"]</th>
+                    <th scope="col">SKU</th>
+                    <th scope="col" class="kk-slip__qty">@L["AdminPacking_Qty"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td class="kk-slip__tick">
+                            <label class="kk-slip__check">
+                                <input type="checkbox" class="kk-slip__input" aria-label="@string.Format(L["AdminPacking_TickLine"], line.Product)" />
+                                <span class="kk-slip__box" aria-hidden="true"></span>
+                            </label>
+                        </td>
+                        <td class="kk-slip__name"><strong>@line.Product</strong>@if (!string.IsNullOrWhiteSpace(line.Details)) {<br /><span>@line.Details</span>}</td>
+                        <td class="kk-slip__sku">@line.Sku</td>
+                        <td class="kk-slip__qty"><span class="kk-slip__times" aria-hidden="true">×</span>@line.Quantity</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td></td>
+                    <td colspan="2">@L["AdminPacking_Total"]</td>
+                    <td class="kk-slip__qty">@Model.Pieces</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p class="kk-slip__note">@L["AdminPacking_Note"]</p>
+        <p class="kk-slip__sign">@L["AdminPacking_PackedBy"] ______________________</p>
+    </section>
+
+    <script src="~/js/admin/print.js" asp-append-version="true"></script>
+</body>
+</html>

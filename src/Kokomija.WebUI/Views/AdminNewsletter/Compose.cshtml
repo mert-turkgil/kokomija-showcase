@@ -1,0 +1,165 @@
+@model Kokomija.Models.ViewModels.Admin.AdminNewsletterForm
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One announcement (AdminNewsletterController.Compose): what it is about, then its words. Choosing an item reloads the
+   page with the item's own words, address and photo filled in; staff can change the words. *@
+@{
+    ViewData["Title"] = L["AdminNewsletter_ComposeTitle"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var message) ? message : null;
+    var kinds = new[] { NewsletterKind.Coupon, NewsletterKind.Promotion, NewsletterKind.Product, NewsletterKind.Article, NewsletterKind.Message };
+    var needsItem = Model.Kind != NewsletterKind.Message;
+    var ready = !needsItem || Model.ItemId.HasValue;
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNewsletter_ComposeTitle"]</h1>
+            <p class="adm-head__lead">@L["AdminNewsletter_ComposeLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Newsletter"]</a>
+        </div>
+    </header>
+
+    @if (Model.IssueId == null)
+    {
+        <nav class="adm-order-tabs" aria-label="@L["AdminNewsletter_Kind"]">
+            @foreach (var kind in kinds)
+            {
+                <a class="adm-order-tabs__link" href="@Url.Action("Compose", new { kind })" aria-current="@(Model.Kind == kind ? "page" : null)">@L["AdminNewsletter_Kind_" + kind]</a>
+            }
+        </nav>
+    }
+
+    @if (needsItem && Model.IssueId == null)
+    {
+        <section class="adm-panel" aria-labelledby="news-what">
+            <h2 class="adm-panel__title" id="news-what">@L["AdminNewsletter_Step1_" + Model.Kind]</h2>
+            @if (Error("ItemId") is string itemError)
+            {
+                <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@itemError</span></p>
+            }
+            <form class="adm-form adm-form--full" method="get" asp-action="Compose">
+                <input type="hidden" name="kind" value="@Model.Kind" />
+                @if (Model.Kind == NewsletterKind.Product)
+                {
+                    <div class="adm-field">
+                        <label for="news-product">@L["AdminNewsletter_Product"]</label>
+                        <partial name="_AdminProductPicker" model="@(new Kokomija.Models.ViewModels.Admin.AdminProductPicker("id", "news-product", Model.ItemId, Model.ProductName))" />
+                    </div>
+                }
+                else
+                {
+                    var options = Model.Choices;
+                    @if (options.Count == 0)
+                    {
+                        <p class="adm-field__hint">@L["AdminNewsletter_None_" + Model.Kind]</p>
+                    }
+                    else
+                    {
+                        <div class="adm-field">
+                            <label for="news-item">@L["AdminNewsletter_Choose_" + Model.Kind]</label>
+                            <select class="adm-select" id="news-item" name="id" required>
+                                <option value="">@L["AdminNewsletter_ChoosePlaceholder"]</option>
+                                @foreach (var option in options)
+                                {
+                                    <option value="@option.Value" selected="@(option.Value == Model.ItemId?.ToString() ? "selected" : null)">@option.Label</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                }
+                @if (Model.Kind == NewsletterKind.Product || Model.Choices.Count > 0)
+                {
+                    <div>
+                        <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminNewsletter_FillIn"]</button>
+                    </div>
+                }
+            </form>
+        </section>
+    }
+
+    @if (ready)
+    {
+        <form class="adm-panel adm-form adm-form--full" method="post" asp-action="Compose" aria-labelledby="news-words">
+            <h2 class="adm-panel__title" id="news-words">@L["AdminNewsletter_Words"]</h2>
+            <input type="hidden" name="Kind" value="@Model.Kind" />
+            <input type="hidden" name="ItemId" value="@Model.ItemId" />
+            <input type="hidden" name="IssueId" value="@Model.IssueId" />
+
+            <p class="adm-field__hint">@string.Format(L["AdminNewsletter_WillReach"], Model.Audience.For(Model.TopicOfKind), L["Notice_Topic" + Model.TopicOfKind])</p>
+
+            @if (Model.Kind == NewsletterKind.Message)
+            {
+                <fieldset class="adm-fieldset">
+                    <legend>@L["AdminNewsletter_TopicLabel"]</legend>
+                    <div class="adm-chips">
+                        @foreach (var topic in new[] { NewsletterTopic.Discounts, NewsletterTopic.Products, NewsletterTopic.Articles })
+                        {
+                            <label class="adm-chip"><input type="radio" name="Topic" value="@topic" checked="@(Model.Topic == topic ? "checked" : null)" /><span>@L["Notice_Topic" + topic] (@Model.Audience.For(topic))</span></label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="adm-field">
+                    <label for="LinkTarget">@L["AdminNewsletter_LinkLabel"]</label>
+                    <select class="adm-select" id="LinkTarget" name="LinkTarget">
+                        <option value="products" selected="@(Model.LinkTarget == "products" ? "selected" : null)">@L["AdminNewsletter_LinkProducts"]</option>
+                        <option value="home" selected="@(Model.LinkTarget == "home" ? "selected" : null)">@L["AdminNewsletter_LinkHome"]</option>
+                        <option value="blog" selected="@(Model.LinkTarget == "blog" ? "selected" : null)">@L["AdminNewsletter_LinkBlog"]</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Value" selected="@(Model.LinkTarget == category.Value ? "selected" : null)">@category.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            <div class="adm-field">
+                <label for="TitlePl">@L["AdminNewsletter_TitleLabel"]</label>
+                <p class="adm-field__hint">@L["AdminNewsletter_TitleHint"]</p>
+                <input class="adm-input" id="TitlePl" name="TitlePl" value="@Model.TitlePl" maxlength="200" required autocomplete="off"
+                       aria-invalid="@(Error("TitlePl") != null ? "true" : null)" />
+                @if (Error("TitlePl") is string titleError) { <p class="adm-field__error">@titleError</p> }
+            </div>
+            <div class="adm-field">
+                <label for="TextPl">@L["AdminNewsletter_TextLabel"]</label>
+                <p class="adm-field__hint">@L["AdminNewsletter_TextHint"]</p>
+                <textarea class="adm-textarea" id="TextPl" name="TextPl" rows="5" maxlength="2000" required
+                          aria-invalid="@(Error("TextPl") != null ? "true" : null)">@Model.TextPl</textarea>
+                @if (Error("TextPl") is string textError) { <p class="adm-field__error">@textError</p> }
+            </div>
+
+            <details class="adm-fold" open="@(!string.IsNullOrWhiteSpace(Model.TitleEn) ? "open" : null)">
+                <summary>@L["Draft_EnglishTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+                <div class="adm-fold__body">
+                    <p class="adm-field__hint">@L["AdminCategory_EnglishHint"]</p>
+                    <div class="adm-field">
+                        <label for="TitleEn">@L["AdminNewsletter_TitleEn"]</label>
+                        <input class="adm-input" id="TitleEn" name="TitleEn" value="@Model.TitleEn" maxlength="200" lang="en" autocomplete="off" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="TextEn">@L["AdminNewsletter_TextEn"]</label>
+                        <textarea class="adm-textarea" id="TextEn" name="TextEn" rows="5" maxlength="2000" lang="en">@Model.TextEn</textarea>
+                    </div>
+                </div>
+            </details>
+
+            <div class="adm-actionbar">
+                <div class="adm-actionbar__end">
+                    <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                    <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-regular fa-eye" aria-hidden="true"></i>@L["AdminNewsletter_SeeMail"]</button>
+                </div>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    @if (Model.Kind == NewsletterKind.Product)
+    {
+        <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+    }
+}

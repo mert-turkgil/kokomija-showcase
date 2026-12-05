@@ -1,0 +1,115 @@
+@model Kokomija.Models.ViewModels.Admin.AdminStripeEventsViewModel
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Zdarzenia Stripe (AdminStripeEventsController, the developer only): the newest 30 of what Stripe's webhook delivered and how each event ended.
+   Styles: components/_admin-ui, pages/_admin-catalogue (adm-mail). *@
+@{
+    ViewData["Title"] = L["AdminNav_StripeEvents"];
+    string When(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMM yyyy, HH:mm:ss", CultureInfo.CurrentCulture);
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_StripeEvents"]</h1>
+            <p class="adm-head__lead">@L["AdminStripeEvents_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("stripeevents")" />
+
+    @if (TempData["StripeEventsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["StripeEventsError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "all" })" aria-current="@(Model.Tab == "all" ? "page" : null)">@L["AdminStripeEvents_TabAll"] <span>@Model.All</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "failed" })" aria-current="@(Model.Tab == "failed" ? "page" : null)">@L["AdminStripeEvents_TabFailed"] <span>@Model.Failed</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "ignored" })" aria-current="@(Model.Tab == "ignored" ? "page" : null)">@L["AdminStripeEvents_TabIgnored"] <span>@Model.Ignored</span></a>
+    </nav>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_StripeEvents"]">
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(Model.Tab == "all" ? L["AdminStripeEvents_Empty"] : L["AdminStripeEvents_EmptyTab"])</p>
+                <p>@L["AdminStripeEvents_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack adm-mail">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminStripeEvents_Event"]</th>
+                            <th scope="col">@L["AdminStripeEvents_Received"]</th>
+                            <th scope="col">@L["AdminStripeEvents_State"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            var dashboard = $"https://dashboard.stripe.com/{(row.LiveMode ? "" : "test/")}events/{Uri.EscapeDataString(row.EventId)}";
+                            <tr>
+                                <th scope="row" class="adm-mail__subject">
+                                    <a class="adm-cat__name" href="@dashboard" target="_blank" rel="noopener noreferrer">@row.Type</a>
+                                    <span class="adm-mail__note adm-mail__id">@row.EventId@(row.ObjectId != null ? " · " + row.ObjectId : null)@(row.LiveMode ? null : " · " + L["AdminStripeEvents_Test"])</span>
+                                </th>
+                                <td data-label="@L["AdminStripeEvents_Received"]" class="is-muted">@When(row.ReceivedAt)</td>
+                                <td data-label="@L["AdminStripeEvents_State"]">
+                                    @switch (row.Status)
+                                    {
+                                        case StripeEventStatus.Processed:
+                                            <span class="adm-pill adm-pill--ok">@L["AdminStripeEvents_StateProcessed"]</span>
+                                            break;
+                                        case StripeEventStatus.Ignored:
+                                            <span class="adm-pill">@L["AdminStripeEvents_StateIgnored"]</span>
+                                            break;
+                                        case StripeEventStatus.Failed:
+                                            <span class="adm-pill adm-pill--danger">@L["AdminStripeEvents_StateFailed"]</span>
+                                            break;
+                                        default:
+                                            <span class="adm-pill adm-pill--info">@L["AdminStripeEvents_StateRunning"]</span>
+                                            break;
+                                    }
+                                    @if (row.Attempts > 1)
+                                    {
+                                        <span class="adm-mail__note">@string.Format(L["AdminStripeEvents_Attempts"], row.Attempts)</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(row.LastError))
+                                    {
+                                        <p class="adm-mail__error">@row.LastError</p>
+                                    }
+                                    @if (row.CanRerun)
+                                    {
+                                        <form asp-action="Rerun" method="post"
+                                              data-confirm="@string.Format(L["AdminStripeEvents_RerunConfirm"], row.Type)" data-confirm-ok="@L["AdminStripeEvents_Rerun"]" data-confirm-tone="primary">
+                                            <input type="hidden" name="id" value="@row.EventId" />
+                                            <input type="hidden" name="tab" value="@Model.Tab" />
+                                            <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>@L["AdminStripeEvents_Rerun"]</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @* Only the newest 30 are listed and kept 30 days; Stripe's Dashboard has every event *@
+    <p class="adm-panel__hint adm-events__more">
+        @string.Format(L["AdminStripeEvents_Shown"], StripeEventRules.Shown)
+        <a class="adm-link" href="@Model.StripeEventsUrl" target="_blank" rel="noopener">@L["AdminStripeEvents_OpenStripe"]<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+    </p>
+</div>

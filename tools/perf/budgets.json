@@ -1,0 +1,12 @@
+{
+  "about": "Size limits for what shop pages download, in KiB of the file as built (before compression). Checked in CI after the build by tools/perf/budgets.mjs; the build fails when a file grows past its limit. Raise a limit only on purpose, with the reason beside it. Phase 9.7, 2026-11-18.",
+  "limits": [
+    { "files": "src/Kokomija.WebUI/wwwroot/css/shop.css", "kib": 160, "why": "The base every shop page loads before it can paint: 142 KiB at 9.7 (536 before 9.3). A page's own styles go in its shop-*.css." },
+    { "files": "src/Kokomija.WebUI/wwwroot/css/shop-*.css", "kib": 40, "why": "One page group's styles (account 34, info 29, product 23, blog 22 at 9.7)." },
+    { "files": "src/Kokomija.WebUI/wwwroot/js/*.js", "kib": 24, "why": "Each shop script (product page 17, assistant 20 at 9.7). A larger feature loads its script when it is used." },
+    { "files": "src/Kokomija.WebUI/wwwroot/js/fabric-scene.js", "kib": 40, "why": "The home doors' 3D scene (33 at 9.7); loads after the page, on phones after a touch." },
+    { "files": "src/Kokomija.WebUI/wwwroot/js/fabric-rail.js", "kib": 60, "why": "The 3D clothes rail (49 at 9.7); imported by the scene only." },
+    { "files": "src/Kokomija.WebUI/wwwroot/lib/fontawesome/css/fa-site.min.css", "kib": 32, "why": "Font Awesome trimmed to the icons in use (28 at 9.7; the full set is 88)." },
+    { "files": "src/Kokomija.WebUI/wwwroot/lib/fontawesome/webfonts/*-site.woff2", "kib": 16, "why": "The icon fonts subset to the icons in use (12, 5 and 1 at 9.7; 116, 19 and 112 in full)." }
+  ]
+}

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ApplicationDbContext, Unit of Work + repositories, EF configurations and migrations.
+       New migration: see "Stack and commands" in CLAUDE.md (project = this one, startup project = Kokomija.WebUI). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Types keep their original namespaces (Kokomija.Data.*): migrations reference them by name. -->
+    <RootNamespace>Kokomija</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <!-- Pinned above the version Microsoft.Data.SqlClient pulls in (9.0.x has GHSA-846f-f764-76mx). Remove once SqlClient brings a fixed one. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+  </ItemGroup>
+
+  <!-- The same implicit usings the Web SDK gives the site, so code moved out of it compiles unchanged -->
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kokomija.Entities\Kokomija.Entities.csproj" />
+  </ItemGroup>
+
+</Project>

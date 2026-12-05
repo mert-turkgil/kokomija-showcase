@@ -1,0 +1,35 @@
+@model string?
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<Kokomija.Entity.ApplicationUser> SignInManager
+@inject Kokomija.Services.ILocalizationService L
+
+@* Social sign-in: only the providers configured in Program.cs (Authentication:*), all in one button style.
+   Each opens in a small window (js/signin.js); without JS the form posts in the page. Model: the return URL. *@
+@{
+    var providers = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+    string Icon(string name) => name switch
+    {
+        "Google" => "fa-google",
+        "Facebook" => "fa-facebook-f",
+        "Apple" => "fa-apple",
+        _ => "fa-right-to-bracket"
+    };
+}
+
+@if (providers.Count > 0)
+{
+    <div class="signin__social">
+        @foreach (var provider in providers)
+        {
+            <form asp-controller="Account" asp-action="ExternalLogin" asp-route-returnUrl="@Model" method="post" data-signin-popup>
+                <input type="hidden" name="popupMode" value="false" data-signin-popup-mode />
+                <button type="submit" name="provider" value="@provider.Name" class="signin__provider">
+                    <i class="@(Icon(provider.Name) == "fa-right-to-bracket" ? "fa-solid" : "fa-brands") @Icon(provider.Name)" aria-hidden="true"></i>
+                    <span>@string.Format(L["SignIn_ContinueWith"], provider.DisplayName ?? provider.Name)</span>
+                </button>
+            </form>
+        }
+    </div>
+    <p class="signin__error" role="alert" data-signin-popup-blocked hidden>@L["SignIn_PopupBlocked"]</p>
+    <div class="signin__or"><span>@L["SignIn_Or"]</span></div>
+}

@@ -1,0 +1,44 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Returns"];
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Returns"]</h1>
+    <p class="acct-head__lead">@L["AccountPage_ReturnsLead"]</p>
+</header>
+
+@if (Model.RecentReturnRequests.Any())
+{
+    <section class="acct-card">
+        <ul class="acct-orders">
+            @foreach (var request in Model.RecentReturnRequests)
+            {
+                var key = "AccountPage_ReturnStatus_" + request.Status;
+                <li>
+                    <a class="acct-order" asp-action="ReturnRequestDetails" asp-route-id="@request.Id">
+                        <span class="acct-order__main">
+                            <strong>@request.ProductName</strong>
+                            <small>@string.Format(L["AccountPage_OrderNo"], request.OrderNumber) · @request.RequestedAt.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</small>
+                        </span>
+                        <span class="acct-status acct-status--@(request.Status is "Completed" or "Approved" ? "ok" : request.Status is "Rejected" or "Cancelled" ? "muted" : "progress")">@(L[key] == key ? request.Status : L[key])</span>
+                        <span class="acct-order__total">@request.RequestedAmount.ToString("N2", CultureInfo.CurrentCulture) zł</span>
+                        <i class="fa-solid fa-chevron-right acct-order__go" aria-hidden="true"></i>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+else
+{
+    <div class="acct-empty acct-card">
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        <p>@L["AccountPage_NoReturns"]</p>
+        <a class="acct-button" asp-action="Orders">@L["AccountPage_Orders"]</a>
+    </div>
+}

@@ -1,0 +1,100 @@
+// ============================================
+// KOKOMIJA - Only the Bootstrap the storefront uses (shop.scss). The full Bootstrap was half of shop.css (263 KB) while the
+// shop wrote 76 of its 2,765 classes (2026-11-18 scan of shop views and scripts), most of them on four older pages:
+// not found, unavailable, business-only and privacy. Those pages keep their look; nothing else is compiled.
+// A Bootstrap class newly written in a shop view must have its part imported here (the admin keeps the full set).
+// ============================================
+
+// Configuration (no CSS output)
+@import '../lib/bootstrap/scss/functions';
+@import '../lib/bootstrap/scss/variables';
+@import '../lib/bootstrap/scss/variables-dark';
+@import '../lib/bootstrap/scss/maps';
+@import '../lib/bootstrap/scss/mixins';
+@import '../lib/bootstrap/scss/utilities';
+
+// Layout and the components in use
+@import '../lib/bootstrap/scss/root';
+@import '../lib/bootstrap/scss/reboot';
+@import '../lib/bootstrap/scss/type';            // lead, display-*, list-unstyled, mark
+@import '../lib/bootstrap/scss/containers';      // container
+@import '../lib/bootstrap/scss/forms/form-control';
+@import '../lib/bootstrap/scss/forms/input-group';
+
+// Buttons in the three colours the older pages use (btn-primary, btn-info, btn-outline-primary/-secondary), not all eight
+$kk-all-theme-colors: $theme-colors;
+$theme-colors: (
+  'primary': map-get($kk-all-theme-colors, 'primary'),
+  'secondary': map-get($kk-all-theme-colors, 'secondary'),
+  'info': map-get($kk-all-theme-colors, 'info')
+);
+@import '../lib/bootstrap/scss/buttons';
+$theme-colors: $kk-all-theme-colors;
+
+@import '../lib/bootstrap/scss/transitions';     // fade, the state classes Bootstrap's script sets
+
+// The header's menus and the phone drawer at every width, without a copy per breakpoint (dropdown-menu-md-end,
+// offcanvas-lg…) that nothing writes
+$kk-all-breakpoints: $grid-breakpoints;
+$grid-breakpoints: ('xs': 0);
+@import '../lib/bootstrap/scss/dropdown';
+@import '../lib/bootstrap/scss/offcanvas';
+$grid-breakpoints: $kk-all-breakpoints;
+
+@import '../lib/bootstrap/scss/card';
+@import '../lib/bootstrap/scss/badge';
+@import '../lib/bootstrap/scss/alert';
+@import '../lib/bootstrap/scss/progress';
+@import '../lib/bootstrap/scss/helpers/visually-hidden';
+
+// The grid: only the classes the shop writes (row, col, col-md-6, col-lg-3/8/10, g-4), not all 300 of them
+.row {
+  @include make-row();
+
+  > * {
+    @include make-col-ready();
+  }
+}
+
+.col {
+  flex: 1 0 0%;
+}
+
+.g-4 {
+  --#{$prefix}gutter-x: #{map-get($spacers, 4)};
+  --#{$prefix}gutter-y: #{map-get($spacers, 4)};
+}
+
+@include media-breakpoint-up(md) {
+  .col-md-6 {
+    @include make-col(6);
+  }
+}
+
+@include media-breakpoint-up(lg) {
+  .col-lg-3 {
+    @include make-col(3);
+  }
+
+  .col-lg-8 {
+    @include make-col(8);
+  }
+
+  .col-lg-10 {
+    @include make-col(10);
+  }
+}
+
+// Utilities: only the families in use, without the per-breakpoint and print copies the shop never writes
+$kk-shop-utilities: (
+  'display', 'flex-direction', 'flex-wrap', 'justify-content', 'gap', 'margin-top', 'margin-end', 'margin-bottom',
+  'padding-y', 'font-weight', 'text-align', 'text-decoration', 'color', 'background-color', 'border-color', 'width', 'height'
+);
+$kk-kept-utilities: ();
+@each $key, $utility in $utilities {
+  @if index($kk-shop-utilities, $key) {
+    $kk-kept-utilities: map-merge($kk-kept-utilities, ($key: map-merge($utility, ('responsive': false, 'print': false))));
+  }
+}
+$utilities: $kk-kept-utilities;
+@import '../lib/bootstrap/scss/utilities/api';

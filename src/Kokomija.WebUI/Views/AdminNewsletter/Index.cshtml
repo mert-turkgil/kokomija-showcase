@@ -1,0 +1,121 @@
+@model Kokomija.Models.ViewModels.Admin.AdminNewsletterViewModel
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Newsletter (AdminNewsletterController): who listens, four ways to tell them something, what went out.
+   Styles: pages/_admin-catalogue (adm-money, adm-news). *@
+@{
+    ViewData["Title"] = L["AdminNav_Newsletter"];
+    string When(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    var choices = new[]
+    {
+        (Kind: NewsletterKind.Coupon, Icon: "fa-ticket"),
+        (Kind: NewsletterKind.Promotion, Icon: "fa-tag"),
+        (Kind: NewsletterKind.Product, Icon: "fa-shirt"),
+        (Kind: NewsletterKind.Article, Icon: "fa-newspaper"),
+        (Kind: NewsletterKind.Message, Icon: "fa-pen")
+    };
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Newsletter"]</h1>
+            <p class="adm-head__lead">@L["AdminNewsletter_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("newsletter")" />
+
+    @if (TempData["NewsletterNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["NewsletterError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <ul class="adm-money" aria-label="@L["AdminNewsletter_Who"]">
+        <li class="adm-money__main"><span>@L["AdminNewsletter_Subscribers"]</span><strong>@Model.Audience.Confirmed</strong><small>@L["AdminNewsletter_SubscribersHint"]</small></li>
+        <li><span>@L["Notice_TopicDiscounts"]</span><strong>@Model.Audience.Discounts</strong></li>
+        <li><span>@L["Notice_TopicProducts"]</span><strong>@Model.Audience.Products</strong></li>
+        <li><span>@L["Notice_TopicArticles"]</span><strong>@Model.Audience.Articles</strong></li>
+        <li><span>@L["AdminNewsletter_WishlistAlerts"]</span><strong>@Model.Audience.WishlistAlerts</strong><small>@L["AdminNewsletter_WishlistAlertsHint"]</small></li>
+    </ul>
+
+    <section class="adm-panel" aria-labelledby="news-new">
+        <h2 class="adm-panel__title" id="news-new">@L["AdminNewsletter_NewTitle"]</h2>
+        <ul class="adm-news__choices">
+            @foreach (var choice in choices)
+            {
+                <li>
+                    <a class="adm-news__choice" href="@Url.Action("Compose", new { kind = choice.Kind })">
+                        <i class="fa-solid @choice.Icon" aria-hidden="true"></i>
+                        <span><strong>@L["AdminNewsletter_Kind_" + choice.Kind]</strong><small>@L["AdminNewsletter_KindHint_" + choice.Kind]</small></span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="adm-panel adm-panel--flush" aria-labelledby="news-history">
+        <h2 class="adm-panel__title adm-news__title" id="news-history">@L["AdminNewsletter_History"]</h2>
+        @if (Model.Issues.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-regular fa-paper-plane" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminNewsletter_Empty"]</p>
+                <p>@L["AdminNewsletter_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack adm-mail">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminNewsletter_TitleCol"]</th>
+                            <th scope="col">@L["AdminNewsletter_Kind"]</th>
+                            <th scope="col">@L["AdminEmailLog_When"]</th>
+                            <th scope="col">@L["AdminEmailLog_State"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var issue in Model.Issues)
+                        {
+                            <tr>
+                                <th scope="row" class="adm-mail__subject">
+                                    <a class="adm-cat__name" href="@Url.Action("Preview", new { id = issue.Id })">@issue.Title</a>
+                                </th>
+                                <td data-label="@L["AdminNewsletter_Kind"]">@L["AdminNewsletter_Kind_" + issue.Kind]</td>
+                                <td data-label="@L["AdminEmailLog_When"]" class="is-muted">@When(issue.QueuedAt ?? issue.CreatedAt)</td>
+                                <td data-label="@L["AdminEmailLog_State"]">
+                                    @switch (issue.Status)
+                                    {
+                                        case NewsletterIssueStatus.Draft:
+                                            <span class="adm-pill">@L["AdminNewsletter_StateDraft"]</span>
+                                            break;
+                                        case NewsletterIssueStatus.Sending:
+                                            <span class="adm-pill adm-pill--info">@L["AdminNewsletter_StateSending"]</span>
+                                            <span class="adm-mail__note">@string.Format(L["AdminNewsletter_Progress"], issue.Sent + issue.Failed, issue.Recipients)</span>
+                                            break;
+                                        case NewsletterIssueStatus.Sent:
+                                            <span class="adm-pill adm-pill--ok">@L["AdminNewsletter_StateSent"]</span>
+                                            <span class="adm-mail__note">@string.Format(L["AdminNewsletter_Done"], issue.Sent, issue.Failed)</span>
+                                            break;
+                                        default:
+                                            <span class="adm-pill adm-pill--warn">@L["AdminNewsletter_StateStopped"]</span>
+                                            <span class="adm-mail__note">@string.Format(L["AdminNewsletter_Done"], issue.Sent, issue.Failed)</span>
+                                            break;
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

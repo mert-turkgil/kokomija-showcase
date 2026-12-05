@@ -1,0 +1,368 @@
+// ============================================
+// ORDERS AND RETURNS (Views/AdminOrders, Views/AdminReturns)
+// The lists: tabs by what to do next, one row per order. One order or return: what happened on the left, the money
+// and the next step on the right (above it on phones, so the action is never at the bottom of a long page).
+// ============================================
+
+.adm-order-tabs {
+  display: flex;
+  gap: var(--kk-space-1);
+  margin-bottom: var(--kk-space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &__link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-4);
+    border-bottom: 3px solid var(--kk-line);
+    color: var(--kk-ink-muted);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+    span {
+      min-width: 1.5rem;
+      padding-inline: 0.4rem;
+      border-radius: var(--kk-radius-pill);
+      background-color: var(--kk-surface);
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-xs);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    &:hover {
+      color: var(--kk-ink);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: -3px;
+    }
+
+    &[aria-current='page'] {
+      border-color: var(--kk-primary);
+      color: var(--kk-primary);
+
+      span {
+        background-color: var(--kk-primary);
+        color: var(--kk-primary-ink);
+      }
+    }
+  }
+}
+
+.adm-order-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  margin-bottom: var(--kk-space-4);
+
+  .adm-input {
+    flex: 1 1 16rem;
+    width: auto;
+  }
+}
+
+.adm-orders__table th[scope='row'] {
+  white-space: nowrap;
+}
+
+.adm-orders__customer {
+  span,
+  small {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-xs);
+  }
+
+  @include until(md) {
+    span,
+    small {
+      text-align: end;
+    }
+
+    > span {
+      flex: 1;
+    }
+  }
+}
+
+.adm-orders__refunded {
+  display: block;
+  color: var(--kk-warning);
+  font-size: var(--kk-text-xs);
+}
+
+// ---------- One order or return ----------
+.adm-order__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2);
+}
+
+.adm-order__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(nav) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    align-items: start;
+  }
+}
+
+.adm-order__main,
+.adm-order__side {
+  display: grid;
+  gap: var(--kk-space-4);
+  min-width: 0;
+}
+
+.adm-order__side {
+  @include until(nav) {
+    grid-row: 1;
+  }
+}
+
+.adm-order__next {
+  display: grid;
+  gap: var(--kk-space-3);
+  border-color: color-mix(in srgb, var(--kk-primary) 45%, var(--kk-line));
+}
+
+.adm-order__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--kk-space-4);
+
+  .adm-panel {
+    display: grid;
+    align-content: start;
+    gap: var(--kk-space-2);
+  }
+}
+
+.adm-order__method {
+  display: flex;
+  gap: var(--kk-space-2);
+  margin: 0;
+  font-weight: 650;
+
+  i {
+    margin-top: 0.2em;
+    color: var(--kk-primary);
+  }
+}
+
+.adm-order__address {
+  margin: 0;
+  color: var(--kk-ink-muted);
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.adm-order__contact {
+  display: grid;
+  gap: var(--kk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.adm-order-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-3) var(--kk-space-5);
+
+    img,
+    .adm-new__draft-photo {
+      width: 56px;
+      height: 70px;
+      border-radius: var(--kk-radius-sm);
+      background-color: var(--kk-surface-sunken);
+      object-fit: cover;
+    }
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+
+  &__money {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+}
+
+.adm-return__item {
+  padding-inline: 0;
+}
+
+.adm-order__facts {
+  display: grid;
+  gap: var(--kk-space-2);
+  margin: var(--kk-space-3) 0 0;
+
+  // Label above value on a phone: side by side, the value is left a few letters wide
+  > div {
+    display: grid;
+
+    @include from(sm) {
+      grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+      gap: var(--kk-space-3);
+    }
+  }
+
+  dt {
+    color: var(--kk-ink-muted);
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.adm-order__tracking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--kk-space-2);
+  margin: var(--kk-space-4) 0 0;
+
+  .adm-field {
+    flex: 1 1 14rem;
+  }
+}
+
+.adm-order__totals {
+  display: grid;
+  gap: var(--kk-space-2);
+  margin: var(--kk-space-3) 0 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+  }
+
+  dt {
+    color: var(--kk-ink-muted);
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.adm-order__total {
+  padding-top: var(--kk-space-2);
+  border-top: 1px solid var(--kk-line);
+
+  dt,
+  dd {
+    color: var(--kk-ink);
+    font-weight: 700;
+  }
+}
+
+.adm-order__tax {
+  dt,
+  dd {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+}
+
+.adm-order__refunded {
+  dt,
+  dd {
+    color: var(--kk-warning);
+    font-weight: 600;
+  }
+}
+
+.adm-order__cancel {
+  margin: 0;
+}
+
+.adm-return__text {
+  margin-top: var(--kk-space-3);
+  overflow-wrap: anywhere;
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  // The stored text repeats the photos as tiny links; the photos are shown properly below it
+  &--photos-below p:has(img) {
+    display: none;
+  }
+}
+
+.adm-return__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: var(--kk-space-2);
+  margin: var(--kk-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--kk-radius-md);
+    object-fit: cover;
+  }
+}

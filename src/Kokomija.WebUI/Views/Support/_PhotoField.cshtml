@@ -1,0 +1,15 @@
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The same control as a return request; account.js shows the choice and enforces the count. *@
+<div class="acct-field">
+    <span class="acct-field__label" id="photos-label">@L["Support_Photos"]</span>
+    <label class="acct-upload">
+        <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple aria-labelledby="photos-label" aria-describedby="photos-hint"
+               data-account-photos data-max="@SupportService.MaxPhotos" data-chosen="@L["AccountPage_ReturnPhotosChosen"]" />
+        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+        <span data-account-photos-label>@L["AccountPage_AddPhotos"]</span>
+    </label>
+    <p class="acct-field__hint" id="photos-hint">@L["Support_PhotosHint"]</p>
+    <ul class="acct-previews" data-account-previews></ul>
+</div>

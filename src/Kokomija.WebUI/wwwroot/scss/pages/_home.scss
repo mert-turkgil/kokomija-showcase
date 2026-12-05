@@ -1,0 +1,770 @@
+// ============================================
+// HOME PAGE
+// Two doors (the first two categories) split by the amber running-stitch seam, a navy band with the
+// other categories and the delivery threshold, then coupon, new arrivals, campaign, facts and B2B.
+// Markup: Views/Home/Index.cshtml. Direction: .impeccable/surfaces (home brief).
+// ============================================
+
+// site.scss pads every <section>; home sections set their own rhythm
+.home-doors,
+.home-coupon,
+.home-b2b {
+  padding: 0;
+}
+
+.home-section {
+  padding-block: clamp(3rem, 6vw, 5rem);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kk-space-2) var(--kk-space-5);
+    margin-bottom: var(--kk-space-6);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  &__more {
+    @include stitch(currentColor, 0.1em);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: var(--kk-touch);
+    color: var(--kk-primary);
+    font-weight: 600;
+    text-decoration: none;
+    transition: color var(--kk-dur-fast) ease;
+
+    i {
+      font-size: 0.8125rem;
+      transition: transform var(--kk-dur) var(--kk-ease-out);
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kk-primary-hover);
+      @include stitch-on;
+
+      i {
+        transform: translateX(3px);
+      }
+    }
+  }
+}
+
+// ---------- Doors ----------
+// Each door is a wardrobe bay over its words. js/fabric-scene.js draws one Three.js canvas behind both doors: woven cloth in each
+// door's --kk-door-fabric, sewn together at the seam, and in the bays an oak wardrobe with garments and the owner's framed photo
+// on its rail. Until it is ready the fields show the same weave in CSS; the canvas fades in over identical colours, so nothing
+// moves. Without WebGL or with Save-Data (.no-fabric-scene) a bay holds the photo as a framed image, or closes up.
+.home-doors__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  @include from(md) {
+    grid-template-columns: minmax(0, 1fr) 6px minmax(0, 1fr);
+    // The bays share the first row and the words the second: both wardrobes end on one line however long a door's words run.
+    // The doors fill the first screen under the header (≈160px), leaving the top of the band below in sight.
+    grid-template-rows: minmax(14rem, 1fr) auto;
+    min-height: clamp(30rem, calc(100svh - 13rem), 44rem);
+  }
+
+  &--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Nothing to hang: the bays close up and the doors are as tall as their words
+  &.no-fabric-scene {
+    @include from(md) {
+      grid-template-rows: auto auto;
+      min-height: 0;
+    }
+  }
+}
+
+// The 3D scene's canvas (.fabric-scene) is in components/_fabric-scene.scss: the sign-in panel uses it too
+
+// The seam: the same running stitch as the hover underline, sewn once when the page opens (the 3D cloth sews its
+// own, so the band goes clear over it)
+.has-fabric-scene .home-doors__seam {
+  background: transparent;
+}
+
+.home-doors__seam {
+  min-height: 6px;
+  background:
+    repeating-linear-gradient(90deg, var(--kk-stitch) 0 12px, transparent 12px 20px),
+    var(--kk-surface);
+  transform-origin: left center;
+
+  @include from(md) {
+    grid-row: 1 / -1;
+    background:
+      repeating-linear-gradient(180deg, var(--kk-stitch) 0 12px, transparent 12px 20px),
+      var(--kk-surface);
+    transform-origin: center top;
+  }
+
+  @include motion {
+    animation: kk-seam-sew-x 1.1s var(--kk-ease-out) both;
+
+    @include from(md) {
+      animation-name: kk-seam-sew-y;
+    }
+  }
+}
+
+@keyframes kk-seam-sew-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes kk-seam-sew-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.door {
+  // The wood of the wardrobe, for the framed photo where the scene can't draw it (the scene mixes the same oak)
+  --kk-door-oak: color-mix(in srgb, var(--kk-amber-400) 58%, var(--kk-linen));
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  row-gap: var(--kk-space-5);
+  padding: var(--kk-space-4) var(--kk-gutter) var(--kk-space-6);
+  overflow: hidden;
+  color: var(--kk-door-ink);
+
+  @include from(md) {
+    grid-row: 1 / -1;
+    grid-template-rows: minmax(14rem, 1fr) auto;
+    padding: var(--kk-space-5) clamp(1.5rem, 3vw, 3rem) var(--kk-space-6);
+
+    @supports (grid-template-rows: subgrid) {
+      grid-template-rows: subgrid;
+    }
+  }
+
+  &--start {
+    --kk-door-fabric: var(--kk-navy-800);
+  }
+
+  &--end {
+    --kk-door-fabric: var(--kk-terracotta-700);
+  }
+
+  // One woven field per door
+  &--field {
+    background-color: var(--kk-door-fabric);
+    background-image:
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--kk-door-ink) 5%, transparent) 0 2px, transparent 2px 4px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--kk-navy-950) 14%, transparent) 0 2px, transparent 2px 4px);
+    transition: background-color var(--kk-dur-slow) var(--kk-ease-out);
+  }
+
+  .has-fabric-scene &--field {
+    background-color: transparent;
+    background-image: none;
+  }
+
+  // The wardrobe's place. The scene measures this box; nothing in it takes a click.
+  &__bay {
+    position: relative;
+    grid-row: 1;
+    min-width: 0;
+    min-height: clamp(14rem, 38svh, 19rem);
+    pointer-events: none;
+
+    @include from(md) {
+      min-height: 0;
+    }
+  }
+
+  .no-fabric-scene & {
+    @include from(md) {
+      grid-template-rows: auto auto;
+    }
+  }
+
+  .no-fabric-scene &__bay {
+    min-height: 0;
+  }
+
+  .no-fabric-scene &--has-photo &__bay {
+    min-height: 17rem;
+  }
+
+  .no-fabric-scene &:not(.door--has-photo) {
+    row-gap: 0;
+  }
+
+  // The photo normally hangs framed on the rail. As an image, in the same frame, it only shows where the scene can't draw it.
+  &__media {
+    display: none;
+    position: absolute;
+    inset: var(--kk-space-3);
+    width: auto;
+    height: auto;
+    max-width: calc(100% - var(--kk-space-3) * 2);
+    max-height: calc(100% - var(--kk-space-3) * 2);
+    margin: auto;
+    border: 0.5rem solid var(--kk-door-oak);
+    border-radius: var(--kk-radius-sm);
+    box-shadow: var(--kk-shadow-lg);
+    // Unseen until its pixels are in (fabric-scene.js adds .is-loaded): the frame takes its size from the photo, and an
+    // empty frame growing as the photo lands would push the page (a layout shift)
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--kk-dur-slow) var(--kk-ease-out);
+
+    &.is-loaded {
+      visibility: visible;
+      opacity: 1;
+    }
+  }
+
+  .no-fabric-scene &--has-photo &__media,
+  .fabric-waiting &--has-photo &__media,
+  &--photo-visible &__media {
+    display: block;
+  }
+
+  // Quiets this door while the visitor points at the other one
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--kk-door-quiet);
+    opacity: 0;
+    transition: opacity var(--kk-dur-slow) var(--kk-ease-out);
+    pointer-events: none;
+  }
+
+  &__body {
+    display: grid;
+    grid-row: 2;
+    align-self: start;
+    justify-items: start;
+    gap: var(--kk-space-3);
+    min-width: 0;
+    max-width: 40rem;
+  }
+
+  &--end &__body {
+    @include from(md) {
+      justify-self: end;
+      justify-items: end;
+      text-align: end;
+    }
+  }
+
+  &__title {
+    @include stitch(var(--kk-stitch), -0.12em);
+    margin: 0;
+    color: inherit;
+    font-family: var(--kk-font-display);
+    font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  &__lead {
+    max-width: 40ch;
+    margin: 0;
+    color: var(--kk-door-ink-muted);
+    font-size: var(--kk-text-lg);
+    line-height: 1.5;
+  }
+
+  // The main action first, then the subcategories beside it
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+    margin-top: var(--kk-space-2);
+  }
+
+  &--end &__actions {
+    @include from(md) {
+      flex-direction: row-reverse;
+    }
+  }
+
+  &__subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &--end &__subs {
+    @include from(md) {
+      flex-direction: row-reverse;
+    }
+  }
+
+  // Subcategory pills sit above the door-wide link
+  &__sub {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--kk-touch);
+    padding: 0 var(--kk-space-4);
+    border: 1px solid color-mix(in srgb, var(--kk-door-ink) 55%, transparent);
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-door-ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--kk-door-ink);
+      background-color: var(--kk-door-ink);
+      color: var(--kk-navy-900);
+    }
+
+    &:focus-visible {
+      outline-color: var(--kk-door-ink);
+    }
+  }
+
+  // The main action; its ::after stretches over the whole door so a tap anywhere, the wardrobe included, opens the category
+  &__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-3);
+    min-height: 48px;
+    padding: 0 var(--kk-space-5);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-door-ink);
+    color: var(--kk-navy-900);
+    font-weight: 600;
+    text-decoration: none;
+    transition: box-shadow var(--kk-dur) var(--kk-ease-out), background-color var(--kk-dur-fast) ease;
+
+    // Never transform this anchor or its wrappers: that would make them the containing block of the door-wide ::after
+    // and a click that started on the door would land nowhere
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    i {
+      font-size: 0.875rem;
+      transition: transform var(--kk-dur) var(--kk-ease-out);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-stitch);
+      outline-offset: 3px;
+    }
+
+    &:active {
+      background-color: var(--kk-door-ink-muted);
+    }
+  }
+
+  &--end &__title::after {
+    transform-origin: right center;
+  }
+
+  &:hover &__title::after,
+  &:focus-within &__title::after {
+    transform: scaleX(1);
+  }
+
+  &:hover &__cta {
+    box-shadow: var(--kk-shadow-lg);
+
+    i {
+      transform: translateX(4px);
+    }
+  }
+}
+
+.home-doors__grid:has(.door:hover) .door:not(:hover)::after {
+  opacity: 1;
+}
+
+// ---------- Band under the doors ----------
+.home-band {
+  background-color: var(--kk-footer);
+  color: var(--kk-footer-ink);
+
+  &__inner {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'start end'
+      'offer offer';
+    align-items: center;
+    gap: var(--kk-space-4) var(--kk-space-5);
+    padding-block: var(--kk-space-5);
+
+    @include from(md) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-areas: 'start offer end';
+      min-height: 140px;
+    }
+  }
+
+  &__cats {
+    grid-area: start;
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &--end {
+      grid-area: end;
+      justify-items: end;
+      text-align: end;
+    }
+  }
+
+  &__cat {
+    display: grid;
+    gap: 2px;
+    padding-block: var(--kk-space-2);
+    color: var(--kk-footer-ink);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kk-footer-ink);
+
+      .home-band__name::after {
+        transform: scaleX(1);
+      }
+
+      .home-band__go i {
+        transform: translateX(3px);
+      }
+    }
+  }
+
+  &__name {
+    @include stitch(var(--kk-stitch), -0.15em);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.125rem, 2vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &__go {
+    color: var(--kk-footer-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    i {
+      font-size: 0.75rem;
+      transition: transform var(--kk-dur) var(--kk-ease-out);
+    }
+  }
+
+  &__offer {
+    grid-area: offer;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    margin: 0;
+    padding-top: var(--kk-space-4);
+    border-top: 1px solid var(--kk-footer-line);
+    text-align: center;
+
+    @include from(md) {
+      padding: 0 var(--kk-space-6);
+      border-top: 0;
+    }
+  }
+
+  &__note {
+    color: var(--kk-footer-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+}
+
+// ---------- Coupon strip ----------
+.home-coupon {
+  border-bottom: 1px solid var(--kk-line);
+  background-color: var(--kk-surface-sunken);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-3) var(--kk-space-5);
+    padding-block: var(--kk-space-4);
+  }
+
+  &__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--kk-space-1) var(--kk-space-3);
+    margin: 0;
+    color: var(--kk-ink);
+  }
+
+  &__value {
+    color: var(--kk-accent);
+    font-family: var(--kk-font-display);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__meta {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__code {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-3);
+
+    code {
+      padding: var(--kk-space-2) var(--kk-space-4);
+      border: 2px dashed var(--kk-amber-400);
+      border-radius: var(--kk-radius-md);
+      background-color: var(--kk-surface);
+      color: var(--kk-ink);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .is-copied i {
+      color: var(--kk-success);
+    }
+  }
+}
+
+// ---------- Every category ----------
+// The top bar has room for four; this shelf holds them all, each with its photo (or the sewn placeholder).
+// Two a row on phones, three on tablets, four from desktop: the same shelf as the new arrivals below.
+.home-cats__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kk-space-5) var(--kk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include from(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--kk-space-6) var(--kk-space-5);
+  }
+
+  @include from(lg) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.home-cat {
+  display: grid;
+  gap: var(--kk-space-2);
+  min-width: 0;
+  color: var(--kk-ink);
+  text-decoration: none;
+
+  &__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    margin-bottom: var(--kk-space-1);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface-sunken);
+
+    picture {
+      display: block;
+      height: 100%;
+    }
+
+    &--empty {
+      @include kk-sewn-placeholder;
+    }
+  }
+
+  &__photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+
+    @include motion {
+      transition: transform var(--kk-dur-slow) var(--kk-ease-out);
+    }
+  }
+
+  // Inline, so on a phone a two-line name keeps its arrow after the last word
+  &__name {
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    @include from(md) {
+      font-size: var(--kk-text-lg);
+    }
+
+    i {
+      display: inline-block;
+      margin-left: 0.35em;
+      color: var(--kk-primary);
+      font-size: 0.8125rem;
+      vertical-align: 0.05em;
+
+      @include motion {
+        transition: transform var(--kk-dur) var(--kk-ease-out);
+      }
+    }
+  }
+
+  &__subs {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  &:hover &__photo,
+  &:focus-visible &__photo {
+    transform: scale(1.04);
+  }
+
+  &:hover &__name i,
+  &:focus-visible &__name i {
+    transform: translateX(3px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 4px;
+    border-radius: var(--kk-radius-lg);
+  }
+}
+
+// ---------- New arrivals ----------
+// Two cards a row on phones (a shop shelf, not a feed), three on tablets, four from desktop
+.home-new__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kk-space-6) var(--kk-space-3);
+
+  @include from(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--kk-space-7) var(--kk-space-5);
+  }
+
+  @include from(lg) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.home-new__item {
+  min-width: 0;
+}
+
+// ---------- Facts ----------
+.home-facts {
+  background-color: var(--kk-surface-sunken);
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--kk-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // Each fact hangs from a stitched rule, so the row reads as one seam at any width
+  &__item {
+    display: grid;
+    align-content: start;
+    gap: var(--kk-space-1);
+    padding-top: var(--kk-space-4);
+    border-top: 2px dashed var(--kk-line-strong);
+    color: var(--kk-ink-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+
+    i {
+      margin-bottom: var(--kk-space-2);
+      color: var(--kk-primary);
+      font-size: 1.25rem;
+    }
+
+    strong {
+      color: var(--kk-ink);
+      font-size: var(--kk-text-base);
+    }
+  }
+}
+
+// ---------- Business buyers ----------
+.home-b2b {
+  border-top: 1px solid var(--kk-line);
+  background-color: var(--kk-surface);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-5);
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  &__copy {
+    display: grid;
+    gap: var(--kk-space-2);
+    max-width: 60ch;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 600;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-lg);
+    line-height: 1.55;
+  }
+}

@@ -1,0 +1,254 @@
+@model Kokomija.Models.ViewModels.Admin.AdminDashboardViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The admin start page (AdminController.Index). It opens with "what would you like to do?": the jobs staff come for, as
+   big buttons, the waiting ones with their count. Then the shop's first steps (until done), what else needs a look,
+   today's sales, the latest orders and the stock running out. Every number is read from the database.
+   Styles: pages/_admin-dashboard.scss. *@
+@{
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString(v % 1 == 0 ? "C0" : "C2", pl);
+    string Count(string baseKey, int n) => string.Format(L[Plurals.Key(baseKey, n, lang)], n);
+    var hello = Model.ShopNow.Hour >= 18 ? "AdminHome_HelloEvening" : "AdminHome_Hello";
+    ViewData["Title"] = L["AdminNav_Dashboard"];
+
+    // The jobs staff come for, in the order they come: what customers wait for first, then the shop's own work
+    var tasks = new (string Key, string Icon, string Url, int Waiting)[]
+    {
+        ("Ship", "fa-box", Url.Action("Index", "AdminOrders", new { tab = "toship" })!, Model.Work.OrdersToShip),
+        ("Messages", "fa-comments", Url.Action("Index", "AdminSupport")!, Model.Work.SupportWaiting),
+        ("Returns", "fa-rotate-left", Url.Action("Index", "AdminReturns")!, Model.Work.ReturnsWaiting),
+        ("AddProduct", "fa-circle-plus", Url.Action("Index", "AdminNewProduct")!, 0),
+        ("ChangeProduct", "fa-pen-to-square", Url.Action("Index", "AdminProduct")!, 0),
+        ("HomePhotos", "fa-images", Url.Action("Index", "AdminBanner")!, 0),
+        ("Promotion", "fa-percent", Url.Action("Create", "AdminCoupons")!, 0),
+        ("Article", "fa-newspaper", Url.Action("Create", "AdminBlog")!, 0)
+    };
+
+    // What else needs a look; orders, messages and returns already carry their count on the buttons above
+    var todo = new List<(int Count, string Key, string Hint, string Icon, string Tone, string Url)>();
+    if (Model.Work.ReviewsWaiting > 0) todo.Add((Model.Work.ReviewsWaiting, "AdminTodo_Reviews", "AdminTodo_ReviewsHint", "fa-star", "warn", Url.Action("Index", "AdminReviews")!));
+    if (Model.Work.OutOfStock > 0) todo.Add((Model.Work.OutOfStock, "AdminTodo_OutOfStock", "AdminTodo_OutOfStockHint", "fa-circle-exclamation", "danger", Url.Action("Index", "AdminProduct", new { stock = "out" })!));
+    if (Model.Work.LowStock > 0) todo.Add((Model.Work.LowStock, "AdminTodo_LowStock", "AdminTodo_LowStockHint", "fa-layer-group", "info", Url.Action("Index", "AdminProduct", new { stock = "low" })!));
+}
+
+<div class="adm-dash">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@(string.IsNullOrWhiteSpace(Model.FirstName) ? L[hello + "NoName"] : string.Format(L[hello], Model.FirstName))</h1>
+            <p class="adm-head__lead">@Model.ShopNow.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture). @L["AdminHome_Lead"]</p>
+        </div>
+    </header>
+
+    @if (Model.LoadFailed)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminHome_LoadFailed"]</span></p>
+    }
+
+    <section class="adm-tasks" aria-labelledby="dash-tasks">
+        <h2 class="adm-tasks__title" id="dash-tasks">@L["AdminTask_Title"]</h2>
+        <ul class="adm-tasks__list">
+            @foreach (var task in tasks)
+            {
+                <li>
+                    <a class="adm-task @(task.Waiting > 0 ? "adm-task--waiting" : null)" href="@task.Url">
+                        <span class="adm-task__icon" aria-hidden="true"><i class="fa-solid @task.Icon"></i></span>
+                        <span class="adm-task__text">
+                            <strong>@L["AdminTask_" + task.Key]</strong>
+                            <span>@L["AdminTask_" + task.Key + "_Hint"]</span>
+                        </span>
+                        @if (task.Waiting > 0)
+                        {
+                            <span class="adm-task__count">@Count("AdminTask_Waiting", task.Waiting)</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (Model.Setup is { Finished: false } setup)
+    {
+        <section class="adm-panel adm-setup" aria-labelledby="dash-setup">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-setup">@L["AdminSetup_Title"]</h2>
+                <span class="adm-setup__count">@string.Format(L["AdminSetup_Count"], setup.Done, setup.Required)</span>
+            </div>
+            <p class="adm-panel__hint">@L["AdminSetup_Lead"]</p>
+            <div class="adm-setup__track" role="progressbar" aria-label="@L["AdminSetup_Title"]" aria-valuemin="0" aria-valuemax="@setup.Required" aria-valuenow="@setup.Done">
+                <span style="--done: @((setup.Done / (double)setup.Required).ToString("0.###", CultureInfo.InvariantCulture))"></span>
+            </div>
+            <ul class="adm-todo adm-setup__list">
+                @foreach (var step in setup.Steps)
+                {
+                    <li>
+                        <a class="adm-todo__item @(step.Done ? "adm-todo__item--done" : step.Optional ? null : "adm-todo__item--warn")" href="@Url.Action(step.Action, step.Controller)">
+                            <span class="adm-todo__mark" aria-hidden="true"><i class="fa-solid @(step.Done ? "fa-check" : "fa-arrow-right")"></i></span>
+                            <span class="adm-todo__text">
+                                <strong>@L[$"AdminSetup_{step.Key}_Title"]@if (step.Optional) {<small class="adm-setup__optional"> @L["Draft_Optional"]</small>}</strong>
+                                <span>@(step.Done ? L[$"AdminSetup_{step.Key}_Done"] : string.Format(L[$"AdminSetup_{step.Key}_Hint"], step.Count))</span>
+                            </span>
+                            <span class="visually-hidden">@(step.Done ? L["AdminSetup_StepDone"] : L["AdminSetup_StepOpen"])</span>
+                            <i class="fa-solid fa-chevron-right adm-todo__go" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <div class="adm-dash__grid">
+        <section class="adm-panel adm-dash__todo" aria-labelledby="dash-todo">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-todo">@L["AdminHome_TodoTitle"]</h2>
+            </div>
+            @if (todo.Count == 0)
+            {
+                <div class="adm-empty">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <p class="adm-empty__title">@L["AdminHome_TodoDone"]</p>
+                    <p>@L["AdminHome_TodoDoneHint"]</p>
+                </div>
+            }
+            else
+            {
+                <ul class="adm-todo">
+                    @foreach (var item in todo)
+                    {
+                        <li>
+                            <a class="adm-todo__item adm-todo__item--@item.Tone" href="@item.Url">
+                                <span class="adm-todo__mark" aria-hidden="true"><i class="fa-solid @item.Icon"></i></span>
+                                <span class="adm-todo__text">
+                                    <strong>@Count(item.Key, item.Count)</strong>
+                                    <span>@L[item.Hint]</span>
+                                </span>
+                                <i class="fa-solid fa-chevron-right adm-todo__go" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="adm-panel adm-dash__sales" aria-labelledby="dash-sales">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-sales">@L["AdminHome_SalesTitle"]</h2>
+                <a class="adm-link" href="@Url.Action("Index", "AdminMoney")">@L["AdminHome_SalesMore"]</a>
+            </div>
+            <dl class="adm-figures">
+                <div>
+                    <dt>@L["AdminHome_Today"]</dt>
+                    <dd><span class="adm-figures__value">@Money(Model.SalesToday)</span><span class="adm-figures__meta">@Count("AdminHome_Orders", Model.OrdersToday)</span></dd>
+                </div>
+                <div>
+                    <dt>@Model.ShopNow.ToString("MMMM yyyy", CultureInfo.CurrentCulture)</dt>
+                    <dd><span class="adm-figures__value">@Money(Model.SalesThisMonth)</span><span class="adm-figures__meta">@Count("AdminHome_Orders", Model.OrdersThisMonth)</span></dd>
+                </div>
+            </dl>
+            <p class="adm-panel__hint">@L["AdminHome_SalesHint"]</p>
+        </section>
+
+        <section class="adm-panel adm-panel--flush adm-dash__orders" aria-labelledby="dash-orders">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-orders">@L["AdminHome_RecentOrders"]</h2>
+                <a class="adm-link" href="@Url.Action("Index", "AdminOrders")">@L["AdminHome_AllOrders"]</a>
+            </div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <div class="adm-empty">
+                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                    <p class="adm-empty__title">@L["AdminHome_NoOrders"]</p>
+                    <p>@L["AdminHome_NoOrdersHint"]</p>
+                </div>
+            }
+            else
+            {
+                <div class="adm-table-wrap">
+                    <table class="adm-table adm-table--stack">
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["AdminOrders_Number"]</th>
+                                <th scope="col">@L["AdminOrders_Customer"]</th>
+                                <th scope="col">@L["AdminOrders_Placed"]</th>
+                                <th scope="col" class="is-num">@L["AdminOrders_Total"]</th>
+                                <th scope="col">@L["AdminOrders_State"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <th scope="row"><a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = order.Id })">@order.OrderNumber</a></th>
+                                    <td class="adm-dash__customer" data-label="@L["AdminOrders_Customer"]">@order.Customer</td>
+                                    <td class="is-muted" data-label="@L["AdminOrders_Placed"]">@order.PlacedAt.ToString("d MMM, HH:mm", CultureInfo.CurrentCulture)</td>
+                                    <td class="is-num" data-label="@L["AdminOrders_Total"]">@Money(order.Total)</td>
+                                    <td data-label="@L["AdminOrders_State"]"><partial name="_AdminOrderStatus" model="(order.OrderStatus, order.PaymentStatus)" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="adm-panel adm-dash__stock" aria-labelledby="dash-stock">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-stock">@L["AdminHome_StockTitle"]</h2>
+                <a class="adm-link" href="@Url.Action("Index", "AdminProduct", new { stock = "low" })">@L["AdminHome_StockMore"]</a>
+            </div>
+            @if (Model.LowStock.Count == 0)
+            {
+                <div class="adm-empty">
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                    <p class="adm-empty__title">@L["AdminHome_StockOk"]</p>
+                    <p>@string.Format(L["AdminHome_StockOkHint"], AdminWorkService.LowStockLimit)</p>
+                </div>
+            }
+            else
+            {
+                <ul class="adm-stock">
+                    @foreach (var product in Model.LowStock)
+                    {
+                        <li>
+                            <a class="adm-stock__item" href="@Url.Action("Index", "AdminProductEdit", new { id = product.Id })">
+                                @if (product.ImageUrl != null)
+                                {
+                                    <img src="@product.ImageUrl" alt="" width="44" height="55" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="adm-stock__photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                                }
+                                <span class="adm-stock__name">@product.Name</span>
+                                @if (product.Pieces == 0)
+                                {
+                                    <span class="adm-pill adm-pill--danger">@L["AdminHome_SoldOut"]</span>
+                                }
+                                else
+                                {
+                                    <span class="adm-pill adm-pill--warn">@AdminStock.Label(L, product.Pieces, product.PackSize, lang)</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="adm-panel adm-dash__shop" aria-labelledby="dash-shop">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="dash-shop">@L["AdminHome_ShopTitle"]</h2>
+            </div>
+            <ul class="adm-facts">
+                <li><a href="@Url.Action("Index", "AdminProduct")"><span>@L["AdminHome_ProductsOnSale"]</span><strong>@Model.ProductsOnSale <small>/ @Model.ProductsTotal</small></strong></a></li>
+                <li><a href="@Url.Action("Index", "AdminUser")"><span>@L["AdminHome_Customers"]</span><strong>@Model.Customers</strong></a></li>
+                <li><a href="@Url.Action("Index", "AdminCoupons")"><span>@L["AdminHome_ActiveCoupons"]</span><strong>@Model.ActiveCoupons</strong></a></li>
+                <li><span><span>@L["AdminHome_Newsletter"]</span><strong>@Model.NewsletterSubscribers</strong></span></li>
+                <li><a href="@Url.Action("Index", "AdminReviews")"><span>@L["AdminHome_Reviews"]</span><strong>@Model.ReviewsLast30Days</strong></a></li>
+            </ul>
+        </section>
+    </div>
+</div>

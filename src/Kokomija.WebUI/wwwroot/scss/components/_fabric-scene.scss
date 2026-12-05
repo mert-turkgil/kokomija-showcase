@@ -1,0 +1,18 @@
+// ============================================
+// The 3D cloth's canvas (js/fabric-scene.js), for every surface that draws it: the home doors (shop-home) and the
+// sign-in brand panel (shop-account). It sits under the content and never takes a click.
+// ============================================
+
+.fabric-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--kk-dur-slow) var(--kk-ease-out);
+
+  .has-fabric-scene > & {
+    opacity: 1;
+  }
+}

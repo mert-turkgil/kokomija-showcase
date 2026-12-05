@@ -1,0 +1,17 @@
+@model Kokomija.Models.ViewModels.Listing.ProductListingViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The cards from FirstIndex on: the whole list in the page, one more page for "Pokaż więcej" (js/listing.js reads
+   the trailing meta item for the next link and the "showing x of y" line, then removes it). *@
+@foreach (var productId in Model.ProductIds.Skip(Model.FirstIndex))
+{
+    <li class="listing__item">
+        @await Component.InvokeAsync("ProductCard", new { productId })
+    </li>
+}
+@if (Model.FirstIndex > 0)
+{
+    <li hidden data-listing-meta
+        data-next="@(Model.HasMore ? Model.Url(Context.Request.Path, page: Model.Query.Page + 1) : "")"
+        data-shown="@string.Format(L["Listing_Shown"], Model.Shown, Model.Total)"></li>
+}

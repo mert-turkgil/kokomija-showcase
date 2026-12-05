@@ -1,0 +1,75 @@
+@model Kokomija.Models.ViewModels.Admin.AdminShippingViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* Delivery options shoppers pick from (AdminShippingController.Index). Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Delivery"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Delivery"]</h1>
+            <p class="adm-head__lead">@L["AdminShipping_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("CreateRate")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminRate_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("shipping")" />
+
+    @if (TempData["ShippingNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["ShippingError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Delivery"]">
+        @if (Model.Rates.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-truck" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminShipping_Empty"]</p>
+                <p>@L["AdminShipping_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var rate in Model.Rates)
+                {
+                    <li class="adm-cat @(rate.IsActive && rate.CarrierActive ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            <span class="adm-coupon-value">@rate.Price.ToString("C2", pl)</span>
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("EditRate", new { id = rate.Id })">@rate.Name</a>
+                                <span>
+                                    @string.Format(L["AdminRate_Days"], rate.DaysMin, rate.DaysMax) · @(rate.Country == "PL" ? L["AdminRate_Poland"] : L["AdminRate_AllCountries"])
+                                    @if (rate.FreeFrom != null) { <text> · @string.Format(L["AdminRate_FreeFrom"], rate.FreeFrom.Value.ToString("C2", pl))</text> }
+                                </span>
+                            </div>
+                            <span class="adm-pill @(rate.IsActive && rate.CarrierActive ? "adm-pill--ok" : rate.IsActive ? "adm-pill--warn" : "")">@(!rate.IsActive ? L["AdminCoupon_State_off"] : rate.CarrierActive ? L["AdminRate_Offered"] : L["AdminRate_CarrierOff"])</span>
+                            <div class="adm-cat__actions">
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("EditRate", new { id = rate.Id })">@L["Draft_EditProduct"]</a>
+                                <form asp-action="ToggleRate" asp-route-id="@rate.Id" method="post">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(rate.IsActive ? L["AdminCoupon_TurnOff"] : L["AdminCoupon_TurnOn"])</button>
+                                </form>
+                                <form asp-action="DeleteRate" asp-route-id="@rate.Id" method="post"
+                                      data-confirm="@string.Format(L["AdminRate_DeleteConfirm"], rate.Name)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                                    <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], rate.Name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <p class="adm-field__hint adm-catalogue__total">@L["AdminShipping_CountriesHint"]</p>
+</div>

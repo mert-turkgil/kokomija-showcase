@@ -1,0 +1,173 @@
+// ---------- "Skanuj kod" (Views/Shared/_AdminScan, js/admin/scan.js) ----------
+// A window like the confirm dialog: the camera's picture with a frame to aim at, what is happening in words, and the choices.
+
+.adm-scan {
+  display: contents;
+
+  &__dialog {
+    width: min(32rem, calc(100% - 2 * var(--kk-gutter)));
+    margin: auto;   // the global reset removes the browser's centring of modal dialogs
+    padding: 0;
+    border: 0;
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface-raised);
+    color: var(--kk-ink);
+    box-shadow: var(--kk-shadow-lg);
+
+    &::backdrop {
+      background-color: var(--kk-scrim);
+    }
+
+    &[open] {
+      @include motion {
+        animation: kk-adm-dialog var(--kk-dur) var(--kk-ease-out);
+      }
+    }
+  }
+
+  &__box {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-5);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-lg);
+    font-weight: 650;
+  }
+
+  &__lead {
+    margin: 0;
+    color: var(--kk-ink-muted);
+  }
+
+  // The camera's picture, cut to a steady shape so the window doesn't jump when it starts
+  &__view {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+  }
+
+  &__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // Where to hold the code
+  &__frame {
+    position: absolute;
+    inset: 22% 12%;
+    border: 2px dashed var(--kk-surface);
+    border-radius: var(--kk-radius-md);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--kk-ink) 28%, transparent);
+    pointer-events: none;
+  }
+
+  &__status {
+    margin: 0;
+    min-height: 1.5em;
+    overflow-wrap: anywhere;
+
+    &:empty {
+      display: none;
+    }
+
+    &[data-tone='warn'] {
+      color: var(--kk-danger);
+    }
+  }
+
+  &__results {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__result {
+    display: grid;
+    gap: 0.125rem;
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    color: var(--kk-ink);
+    text-decoration: none;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+
+    &:hover {
+      border-color: var(--kk-primary);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__text {
+    justify-self: start;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin-top: var(--kk-space-2);
+  }
+
+  // The photo button is a label around a hidden file field: its focus shows on the label
+  &__photo {
+    cursor: pointer;
+
+    &:has(input:focus-visible) {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// In a product picker (_AdminProductPicker, the sale by QR): the button beside the field, gone once a product is chosen
+.adm-lookup:has(.adm-scan__pick) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--kk-space-2);
+
+  > .adm-lookup__chosen {
+    grid-column: 1 / -1;
+  }
+}
+
+.adm-lookup:has([data-lookup-input][hidden]) .adm-scan__pick {
+  display: none;
+}
+
+// On a phone the picker's button keeps only its icon, so the field keeps its room; the word stays for screen readers
+.adm-scan__pick {
+  @include until(sm) {
+    min-width: 44px;
+    padding-inline: var(--kk-space-3);
+
+    .adm-scan__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

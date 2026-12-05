@@ -1,0 +1,181 @@
+// ============================================
+// MAINTENANCE (Views/Home/Maintenance.cshtml)
+// The standalone page while Root has closed the site: logo, the stitched mark, the reason, a seam sewn in under
+// the title (the one entrance besides the mark), the facts, PL | EN, and a folded sign-in for the shop staff.
+// Reuses .result__mark / __title / __lead (pages/_checkout-result) and the acct-* form controls.
+// ============================================
+
+.maint-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background-color: var(--kk-surface-sunken);
+  overflow-x: clip;
+}
+
+.maint {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: clamp(var(--kk-space-6), 6vw, var(--kk-space-8));
+
+  &__shell {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--kk-space-5);
+    width: min(100% - 2 * var(--kk-gutter), 34rem);
+    margin-inline: auto;
+  }
+
+  &__logo {
+    width: 150px;
+    height: auto;
+    filter: var(--kk-logo-filter);
+  }
+
+  &__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--kk-space-3);
+    text-align: center;
+  }
+
+  // The running stitch, sewn in from the left once the page is up
+  &__seam {
+    display: block;
+    width: min(12rem, 60%);
+    height: 0;
+    border-top: 2px dashed var(--kk-stitch);
+    transform-origin: left center;
+
+    @include motion {
+      animation: kk-maint-sew var(--kk-dur-slow) var(--kk-ease-out) 240ms both;
+    }
+  }
+
+  &__facts {
+    display: grid;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block: 1px solid var(--kk-line);
+
+    li {
+      display: grid;
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+      gap: var(--kk-space-3);
+      align-items: baseline;
+      padding-block: var(--kk-space-3);
+      color: var(--kk-ink);
+      overflow-wrap: anywhere;
+
+      & + li {
+        border-top: 1px solid var(--kk-line);
+      }
+    }
+
+    i {
+      color: var(--kk-primary);
+      text-align: center;
+    }
+  }
+
+  &__langs {
+    display: flex;
+    gap: var(--kk-space-2);
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding-inline: var(--kk-space-4);
+      border: 1px solid var(--kk-line);
+      border-radius: var(--kk-radius-pill);
+      color: var(--kk-ink-muted);
+      font-weight: 600;
+      text-decoration: none;
+      transition: color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+      &:hover {
+        border-color: var(--kk-primary);
+        color: var(--kk-primary);
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--kk-focus);
+        outline-offset: 2px;
+      }
+
+      &[aria-current='true'] {
+        border-color: var(--kk-primary);
+        background-color: var(--kk-primary);
+        color: var(--kk-primary-ink);
+      }
+    }
+  }
+
+  // Folded away: shoppers don't need it, staff know where it is
+  &__staff {
+    width: 100%;
+    border-top: 1px solid var(--kk-line);
+
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--kk-space-2);
+      min-height: 44px;
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      cursor: pointer;
+      list-style: none;
+      transition: color var(--kk-dur-fast) ease;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+      }
+
+      &:hover {
+        color: var(--kk-ink);
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--kk-focus);
+        outline-offset: 2px;
+        border-radius: var(--kk-radius-sm);
+      }
+    }
+
+    &[open] summary::after {
+      transform: translateY(2px) rotate(-135deg);
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: var(--kk-space-4);
+    padding-block: var(--kk-space-3) var(--kk-space-2);
+
+    .acct-button {
+      justify-self: stretch;
+    }
+  }
+}
+
+@keyframes kk-maint-sew {
+  from {
+    transform: scaleX(0);
+  }
+}

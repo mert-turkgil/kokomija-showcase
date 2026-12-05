@@ -1,0 +1,150 @@
+@model Kokomija.Models.ViewModels.Account.OrderViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountSection"] = "orders";
+    ViewData["Title"] = string.Format(L["AccountPage_OrderNo"], Model.OrderNumber);
+    string Money(decimal v) => v.ToString("N2", CultureInfo.CurrentCulture) + " zł";
+    string Date(DateTime? d) => d.HasValue ? d.Value.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture) : "";
+    var status = (Model.OrderStatus ?? "").ToLowerInvariant();
+    var cancelled = status is "cancelled" or "refunded";
+    var reached = status switch { "delivered" or "completed" => 3, "shipped" => 2, "processing" or "paid" => 1, _ => 0 };
+    var steps = new (string Label, DateTime? When)[]
+    {
+        (L["AccountPage_StepOrdered"], Model.OrderDate),
+        (L["AccountPage_StepPrepared"], Model.PaidAt),
+        (L["AccountPage_StepShipped"], Model.ShippedAt),
+        (L["AccountPage_StepDelivered"], Model.DeliveredAt),
+    };
+    var address = new[] { Model.ShippingAddress, string.Join(" ", new[] { Model.ShippingPostalCode, Model.ShippingCity }.Where(v => !string.IsNullOrWhiteSpace(v))), Model.ShippingCountry }
+        .Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+}
+
+<a class="acct-back" asp-action="Orders"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AccountPage_BackToOrders"]</a>
+
+<header class="acct-head acct-head--row">
+    <div>
+        <h1 class="acct-head__title">@string.Format(L["AccountPage_OrderNo"], Model.OrderNumber)</h1>
+        <p class="acct-head__lead">@string.Format(L["AccountPage_OrderPlaced"], Date(Model.OrderDate))</p>
+    </div>
+    <partial name="_OrderStatus" model="Model.OrderStatus" />
+</header>
+
+@if (!cancelled)
+{
+    <ol class="acct-timeline" aria-label="@L["AccountPage_Orders"]">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            <li class="@(i <= reached ? "is-done" : null) @(i == reached ? "is-current" : null)" aria-current="@(i == reached ? "step" : null)">
+                <span class="acct-timeline__mark" aria-hidden="true">@if (i <= reached) {<i class="fa-solid fa-check"></i>} else {@(i + 1)}</span>
+                <span class="acct-timeline__label">@steps[i].Label</span>
+                @if (i <= reached && steps[i].When.HasValue)
+                {
+                    <small>@Date(steps[i].When)</small>
+                }
+            </li>
+        }
+    </ol>
+}
+
+<div class="acct-actions">
+    @if (Configuration.GetValue("Invoices:Enabled", false))
+    {
+        <a class="acct-button" asp-action="DownloadInvoice" asp-route-id="@Model.Id"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i>@L["AccountPage_Invoice"]</a>
+    }
+    @if (Model.CanRequestReturn)
+    {
+        <a class="acct-button acct-button--primary" asp-action="ReturnRequest" asp-route-orderId="@Model.Id"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>@L["AccountPage_ReturnStart"]</a>
+    }
+    @if (Model.CanCancel)
+    {
+        <button type="button" class="acct-button acct-button--danger" data-account-cancel="@Model.Id"><i class="fa-solid fa-ban" aria-hidden="true"></i>@L["AccountPage_Cancel"]</button>
+    }
+</div>
+@if (Model.ReturnDeadlineNote != null)
+{
+    <p class="acct-note">@Model.ReturnDeadlineNote</p>
+}
+@if (Model.HasReturnRequest && Model.ReturnRequestId.HasValue)
+{
+    var key = "AccountPage_ReturnStatus_" + Model.ReturnRequestStatus;
+    <p class="acct-note"><a class="acct-link" asp-action="ReturnRequestDetails" asp-route-id="@Model.ReturnRequestId">@string.Format(L["AccountPage_ReturnOpen"], L[key] == key ? Model.ReturnRequestStatus : L[key])</a></p>
+}
+
+<section class="acct-card" aria-labelledby="order-items">
+    <h2 class="acct-card__title" id="order-items">@L["Result_Items"]</h2>
+    <ul class="acct-items">
+        @foreach (var item in Model.Items)
+        {
+            <li>
+                <span class="acct-thumb" data-account-photo>
+                    @if (!string.IsNullOrEmpty(item.ProductImage))
+                    {
+                        <img kk-photo="@item.ProductImage" sizes="@PhotoLayouts.OrderLine" alt="" width="56" height="70" loading="lazy" />
+                    }
+                </span>
+                <span class="acct-items__name">
+                    @item.ProductName
+                    <small>@string.Join(" · ", new[] { item.SizeName, item.ColorName, string.Format(L["AccountPage_Items"], item.Quantity) }.Where(v => !string.IsNullOrWhiteSpace(v)))</small>
+                </span>
+                <span class="acct-items__total">@Money(item.TotalPrice)</span>
+            </li>
+        }
+    </ul>
+    <dl class="acct-totals">
+        <div><dt>@L["Result_Goods"]</dt><dd>@Money(Model.SubtotalAmount)</dd></div>
+        @if (Model.DiscountAmount > 0)
+        {
+            <div class="is-saving"><dt>@L["Result_Discount"]</dt><dd>−@Money(Model.DiscountAmount)</dd></div>
+        }
+        <div><dt>@L["Result_Delivery"]</dt><dd>@(Model.ShippingCost > 0 ? Money(Model.ShippingCost) : L["Result_Free"])</dd></div>
+        <div class="acct-totals__sum"><dt>@L["Result_Total"]</dt><dd>@Money(Model.TotalAmount)</dd></div>
+        @if (Model.TaxAmount > 0)
+        {
+            <div class="acct-totals__vat"><dt>@L["Result_Vat"]</dt><dd>@Money(Model.TaxAmount)</dd></div>
+        }
+    </dl>
+</section>
+
+<div class="acct-pair">
+    @if (address.Count > 0)
+    {
+        <section class="acct-card" aria-labelledby="order-address">
+            <h2 class="acct-card__title" id="order-address">@L["Result_Address"]</h2>
+            <address class="acct-address">
+                @for (var i = 0; i < address.Count; i++)
+                {
+                    @address[i]
+                    @if (i < address.Count - 1) { <br /> }
+                }
+            </address>
+        </section>
+    }
+    @if (!string.IsNullOrEmpty(Model.TrackingNumber))
+    {
+        <section class="acct-card" aria-labelledby="order-tracking">
+            <h2 class="acct-card__title" id="order-tracking">@L["AccountPage_Tracking"]</h2>
+            <p class="acct-address"><code>@Model.TrackingNumber</code></p>
+        </section>
+    }
+</div>
+
+@if (Model.CanCancel)
+{
+    <dialog class="acct-dialog" data-account-cancel-dialog>
+        <form method="dialog" class="acct-dialog__body">
+            <h2>@L["AccountPage_Cancel"]</h2>
+            <p>@L["AccountPage_CancelConfirm"]</p>
+            <label for="cancel-reason">@L["AccountPage_CancelReason"]</label>
+            <textarea id="cancel-reason" rows="3" maxlength="500" data-account-cancel-reason></textarea>
+            <p class="acct-dialog__error" role="alert" hidden data-account-dialog-error></p>
+            <div class="acct-dialog__actions">
+                <button value="cancel" class="acct-button">@L["AccountPage_Keep"]</button>
+                <button value="confirm" class="acct-button acct-button--danger" data-account-cancel-confirm>@L["AccountPage_CancelYes"]</button>
+            </div>
+        </form>
+    </dialog>
+}

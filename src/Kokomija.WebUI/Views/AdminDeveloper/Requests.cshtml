@@ -1,0 +1,64 @@
+@model Kokomija.Models.ViewModels.Admin.AdminDevRequestsViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Developer only (AdminDeveloperController.Requests): what the shop's staff asked for, today new 3D objects for the home page
+   wardrobes (sent from AdminBanner/Doors). Marking one done shows it as done on their page. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_DevRequests"];
+    var waiting = Model.Requests.Count(r => r.DoneAt == null);
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_DevRequests"]</h1>
+            <p class="adm-head__lead">@L["DevRequest_Lead"]</p>
+        </div>
+    </header>
+
+    @if (TempData["DeveloperNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    <section class="adm-panel" aria-labelledby="dev-requests">
+        <h2 class="adm-panel__title" id="dev-requests">@string.Format(L["DevRequest_Waiting"], waiting)</h2>
+        @if (Model.Requests.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-regular fa-envelope-open" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["DevRequest_Empty"]</p>
+                <p>@L["DevRequest_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-requests">
+                @foreach (var request in Model.Requests)
+                {
+                    <li class="adm-requests__item">
+                        <p class="adm-requests__text">@request.Details</p>
+                        <div class="adm-requests__meta">
+                            <time datetime="@request.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@ShopClock.ToShopTime(request.CreatedAt).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture)</time>
+                            <span>@request.RequestedBy</span>
+                            @if (request.DoneAt is DateTime done)
+                            {
+                                <span class="adm-pill adm-pill--ok">@string.Format(L["DevRequest_DoneOn"], ShopClock.ToShopTime(done).ToString("d MMMM yyyy", CultureInfo.CurrentCulture))</span>
+                            }
+                            else
+                            {
+                                <span class="adm-pill adm-pill--warn">@L["AdminWardrobe_RequestWaiting"]</span>
+                                <form asp-action="RequestDone" method="post" class="adm-requests__done">
+                                    <input type="hidden" name="id" value="@request.Id" />
+                                    <button type="submit" class="adm-btn adm-btn--sm"><i class="fa-solid fa-check" aria-hidden="true"></i>@L["DevRequest_MarkDone"]</button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

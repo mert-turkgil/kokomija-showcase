@@ -1,0 +1,158 @@
+@model Kokomija.Models.ViewModels.Admin.AdminReviewsViewModel
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Customer reviews (AdminReviewsController): the words stay the customer's; staff publish, reject for a listed reason, or reply.
+   Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Reviews"];
+    // A Redaktor reviews words, not products: the product's name is plain text for them
+    var shopStaff = StaffRoles.IsShopStaff(User);
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Reviews"]</h1>
+            <p class="adm-head__lead">@L["AdminReviews_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("reviews")" />
+
+    @if (TempData["ReviewsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["ReviewsError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "waiting" })" aria-current="@(Model.Tab == "waiting" ? "page" : null)">@L["AdminReviews_TabPending"] <span>@Model.Waiting</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "published" })" aria-current="@(Model.Tab == "published" ? "page" : null)">@L["AdminReviews_TabPublished"] <span>@Model.Published</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "rejected" })" aria-current="@(Model.Tab == "rejected" ? "page" : null)">@L["AdminReviews_TabRejected"] <span>@Model.Rejected</span></a>
+    </nav>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Reviews"]">
+        @if (Model.Reviews.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-regular fa-star" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(Model.Tab == "waiting" ? L["AdminReviews_EmptyWaiting"] : L["AdminReviews_Empty"])</p>
+                <p>@L["AdminReviews_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-reviews">
+                @foreach (var review in Model.Reviews)
+                {
+                    var stars = (int)Math.Round(review.Rating, MidpointRounding.AwayFromZero);
+                    <li class="adm-review @(review.Status == ReviewStatus.Rejected ? "is-hidden" : null)">
+                        <div class="adm-review__head">
+                            @if (shopStaff)
+                            {
+                                <a class="adm-cat__name" href="@Url.Action("Index", "AdminProductEdit", new { id = review.ProductId })">@review.Product</a>
+                            }
+                            else
+                            {
+                                <span class="adm-cat__name">@review.Product</span>
+                            }
+                            <span class="adm-review__stars" role="img" aria-label="@string.Format(L["AdminReviews_Stars"], stars)">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <i class="@(i <= stars ? "fa-solid" : "fa-regular") fa-star" aria-hidden="true"></i>
+                                }
+                            </span>
+                        </div>
+                        <p class="adm-review__meta">
+                            @review.Customer · @ShopClock.ToShopTime(review.CreatedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture)
+                            @if (review.Verified) { <text> · @L["AdminReviews_Verified"]</text> }
+                        </p>
+                        <p class="adm-review__text">@review.Comment</p>
+
+                        @if (review.Status == ReviewStatus.Rejected && !string.IsNullOrEmpty(review.RejectReason))
+                        {
+                            <p class="adm-field__hint">@L["AdminReviews_RejectedFor"] @L[$"Review_Reason_{review.RejectReason}"]</p>
+                        }
+
+                        @if (review.Status == ReviewStatus.Approved)
+                        {
+                            <form class="adm-review__reply" asp-action="Reply" asp-route-id="@review.Id" method="post">
+                                <input type="hidden" name="tab" value="@Model.Tab" />
+                                <input type="hidden" name="page" value="@Model.Page" />
+                                <div class="adm-field">
+                                    <label for="reply-@review.Id">@L["AdminReviews_ReplyLabel"]</label>
+                                    <p class="adm-field__hint">@L["AdminReviews_ReplyHint"]</p>
+                                    <textarea class="adm-textarea" id="reply-@review.Id" name="reply" rows="2" maxlength="1000">@review.Reply</textarea>
+                                </div>
+                                <div class="adm-review__actions">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--primary">@(string.IsNullOrWhiteSpace(review.Reply) ? L["AdminReviews_Send"] : L["AdminEdit_Save"])</button>
+                                </div>
+                            </form>
+                        }
+
+                        <div class="adm-review__decide">
+                            @if (review.Status != ReviewStatus.Approved)
+                            {
+                                <form asp-action="Approve" asp-route-id="@review.Id" method="post">
+                                    <input type="hidden" name="tab" value="@Model.Tab" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--primary"><i class="fa-solid fa-check" aria-hidden="true"></i>@L["AdminReviews_Approve"]</button>
+                                </form>
+                            }
+                            @if (review.Status != ReviewStatus.Rejected)
+                            {
+                                <form class="adm-review__reject" asp-action="Reject" asp-route-id="@review.Id" method="post" data-confirm="@L["AdminReviews_RejectConfirm"]" data-confirm-ok="@L["AdminReviews_Reject"]">
+                                    <input type="hidden" name="tab" value="@Model.Tab" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <label class="visually-hidden" for="reason-@review.Id">@L["AdminReviews_ReasonLabel"]</label>
+                                    <select class="adm-input" id="reason-@review.Id" name="reason" required>
+                                        <option value="">@L["AdminReviews_ReasonLabel"]</option>
+                                        @foreach (var reason in ReviewRules.RejectReasons)
+                                        {
+                                            <option value="@reason">@L[$"Review_Reason_{reason}"]</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@L["AdminReviews_Reject"]</button>
+                                </form>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page - 1 })">@L["AdminProducts_Previous"]</a>
+            }
+            <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.Pages)</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page + 1 })">@L["AdminProducts_Next"]</a>
+            }
+        </nav>
+    }
+    <details class="adm-panel">
+        <summary class="adm-panel__title">@L["AdminReviews_WordsTitle"]</summary>
+        <form class="adm-form" asp-action="Words" method="post">
+            <input type="hidden" name="tab" value="@Model.Tab" />
+            <div class="adm-field">
+                <label for="BlockedWords">@L["AdminReviews_WordsLabel"]</label>
+                <p class="adm-field__hint" id="BlockedWordsHint">@L["AdminReviews_WordsHint"]</p>
+                <textarea class="adm-textarea" id="BlockedWords" name="words" rows="4" aria-describedby="BlockedWordsHint">@Model.BlockedWords</textarea>
+            </div>
+            <div class="adm-review__actions">
+                <button type="submit" class="adm-btn adm-btn--sm">@L["AdminEdit_Save"]</button>
+            </div>
+        </form>
+    </details>
+</div>

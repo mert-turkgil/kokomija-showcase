@@ -1,0 +1,27 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Orders"];
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Orders"]</h1>
+</header>
+
+@if (Model.RecentOrders.Any())
+{
+    <section class="acct-card">
+        <partial name="_OrderList" model="Model.RecentOrders" />
+    </section>
+}
+else
+{
+    <div class="acct-empty acct-card">
+        <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+        <p>@L["AccountPage_NoOrders"]</p>
+        <a class="acct-button acct-button--primary" href="@LocalizedUrl.GetProductsUrl()">@L["AccountPage_StartShopping"]</a>
+    </div>
+}

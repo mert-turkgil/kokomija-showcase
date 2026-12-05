@@ -1,0 +1,78 @@
+@model Kokomija.Models.ViewModels.Admin.AdminDashboardViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The start page for the rest of the team (AdminController.Index): a Redaktor, packing (StaffRoles.Packer) and customer
+   service (StaffRoles.Support) each get their own jobs as big buttons, the waiting ones counted. No sales figures: those are
+   the shop's own staff's. Styles: pages/_admin-dashboard.scss. *@
+@{
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    string Count(string baseKey, int n) => string.Format(L[Plurals.Key(baseKey, n, lang)], n);
+    var hello = Model.ShopNow.Hour >= 18 ? "AdminHome_HelloEvening" : "AdminHome_Hello";
+    ViewData["Title"] = L["AdminNav_Dashboard"];
+
+    var packs = StaffRoles.Allows(User, StaffRoles.Packing);
+    var tasks = new List<(string Key, string Icon, string Url, int Waiting)>();
+    if (packs)
+    {
+        tasks.Add(("Ship", "fa-box", Url.Action("Index", "AdminOrders", new { tab = "toship" })!, Model.Work.OrdersToShip));
+    }
+    if (StaffRoles.Allows(User, StaffRoles.Service))
+    {
+        tasks.Add(("Messages", "fa-comments", Url.Action("Index", "AdminSupport")!, Model.Work.SupportWaiting));
+    }
+    if (StaffRoles.Allows(User, StaffRoles.Orders))
+    {
+        if (!packs)
+        {
+            tasks.Add(("FindOrder", "fa-magnifying-glass", Url.Action("Index", "AdminOrders")!, 0));
+        }
+        tasks.Add(("Returns", "fa-rotate-left", Url.Action("Index", "AdminReturns")!, Model.Work.ReturnsWaiting));
+    }
+    if (StaffRoles.Allows(User, StaffRoles.Content))
+    {
+        tasks.Add(("Article", "fa-newspaper", Url.Action("Create", "AdminBlog")!, 0));
+        tasks.Add(("HomePhotos", "fa-images", Url.Action("Index", "AdminBanner")!, 0));
+        tasks.Add(("Newsletter", "fa-paper-plane", Url.Action("Index", "AdminNewsletter")!, 0));
+        tasks.Add(("Reviews", "fa-star", Url.Action("Index", "AdminReviews")!, Model.Work.ReviewsWaiting));
+    }
+
+    // What this person is here for, and what isn't theirs
+    var (lead, scope) = User.IsInRole(StaffRoles.Support) ? ("AdminRole_Support_Lead", "AdminRole_Support_Scope")
+        : User.IsInRole(StaffRoles.Packer) ? ("AdminRole_Packer_Lead", "AdminRole_Packer_Scope")
+        : ("AdminEditor_Lead", "AdminEditor_Scope");
+}
+
+<div class="adm-dash">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@(string.IsNullOrWhiteSpace(Model.FirstName) ? L[hello + "NoName"] : string.Format(L[hello], Model.FirstName))</h1>
+            <p class="adm-head__lead">@Model.ShopNow.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture). @L[lead]</p>
+        </div>
+    </header>
+
+    <section class="adm-tasks" aria-labelledby="dash-tasks">
+        <h2 class="adm-tasks__title" id="dash-tasks">@L["AdminTask_Title"]</h2>
+        <ul class="adm-tasks__list">
+            @foreach (var task in tasks)
+            {
+                <li>
+                    <a class="adm-task @(task.Waiting > 0 ? "adm-task--waiting" : null)" href="@task.Url">
+                        <span class="adm-task__icon" aria-hidden="true"><i class="fa-solid @task.Icon"></i></span>
+                        <span class="adm-task__text">
+                            <strong>@L["AdminTask_" + task.Key]</strong>
+                            <span>@L["AdminTask_" + task.Key + "_Hint"]</span>
+                        </span>
+                        @if (task.Waiting > 0)
+                        {
+                            <span class="adm-task__count">@Count("AdminTask_Waiting", task.Waiting)</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <p class="adm-alert"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>@L[scope]</span></p>
+</div>

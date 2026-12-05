@@ -1,0 +1,72 @@
+@model Kokomija.Models.ViewModels.Support.AdminSupportTicketViewModel
+@using Kokomija.Entity
+@using Kokomija.Models.ViewModels.Support
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One conversation: read it, answer it, close it. A customer's new message reopens a closed ticket by itself. *@
+@{
+    ViewData["Title"] = Model.Subject;
+}
+
+<div class="adm-order">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@Model.Subject</h1>
+            <p class="adm-head__lead">
+                @L[$"Support_Category_{Model.Category}"] · @Model.Customer
+                @if (!string.IsNullOrEmpty(Model.CustomerEmail))
+                {
+                    <text> · <a class="adm-link" href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a></text>
+                }
+                @if (Model.OrderId is int orderId)
+                {
+                    <text> · <a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = orderId })">@Model.OrderNumber</a></text>
+                }
+            </p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Support"]</a>
+        </div>
+    </header>
+
+    @if (TempData["SupportNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["SupportError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+    @if (Model.DaysLeft is int days)
+    {
+        <p class="adm-alert adm-alert--warn" role="status">
+            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+            <span>@(days >= 0 ? string.Format(L["AdminSupport_ComplaintClock"], days) : L["AdminSupport_ComplaintOverdue"])</span>
+        </p>
+    }
+
+    <section class="adm-panel">
+        <partial name="_SupportMessages" model="new SupportMessagesViewModel(Model.Messages, null)" />
+    </section>
+
+    <form class="adm-panel adm-form" asp-action="Reply" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" data-dirty-guard>
+        <div class="adm-field">
+            <label for="text">@L["AdminSupport_ReplyLabel"]</label>
+            <p class="adm-field__hint" id="textHint">@L["AdminSupport_ReplyHint"]</p>
+            <textarea class="adm-textarea" id="text" name="text" rows="5" maxlength="@SupportService.MaxTextLength" required aria-describedby="textHint"></textarea>
+        </div>
+        <div class="adm-field">
+            <label for="photos">@L["Support_Photos"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <partial name="_AdminFile" model="@(new Kokomija.Models.ViewModels.Admin.AdminFileField("photos", "photos", Multiple: true))" />
+        </div>
+        <div class="adm-review__actions">
+            <button type="submit" class="adm-btn adm-btn--primary">@L["AdminSupport_Send"]</button>
+        </div>
+    </form>
+
+    <form asp-action="Close" asp-route-id="@Model.Id" method="post" data-confirm="@(Model.Status == SupportStatus.Closed ? null : L["AdminSupport_CloseConfirm"])" data-confirm-ok="@L["AdminSupport_Close"]">
+        <input type="hidden" name="closed" value="@(Model.Status == SupportStatus.Closed ? "false" : "true")" />
+        <button type="submit" class="adm-btn adm-btn--ghost">@(Model.Status == SupportStatus.Closed ? L["AdminSupport_Reopen"] : L["AdminSupport_Close"])</button>
+    </form>
+</div>

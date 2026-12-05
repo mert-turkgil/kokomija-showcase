@@ -1,0 +1,45 @@
+@model Kokomija.Models.ViewModels.WithdrawalViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The separate confirm step: nothing is recorded until the buyer presses the button here. *@
+@{
+    ViewData["Title"] = L["Withdrawal_ReviewTitle"];
+}
+
+<div class="contact" data-account>
+    <div class="contact__shell withdrawal">
+        <header class="contact__head">
+            <h1 class="contact__title">@L["Withdrawal_ReviewTitle"]</h1>
+            <p class="contact__lead">@L["Withdrawal_ReviewLead"]</p>
+        </header>
+
+        <form method="post" class="acct-form acct-card" data-account-form>
+            <div asp-validation-summary="ModelOnly" class="acct-alert acct-alert--error" role="alert"></div>
+            <input type="hidden" asp-for="Name" />
+            <input type="hidden" asp-for="OrderNumber" />
+            <input type="hidden" asp-for="Email" />
+            <input type="hidden" asp-for="Items" />
+
+            <dl class="acct-facts acct-facts--stacked">
+                <div><dt>@L["Contact_Form_Name"]</dt><dd>@Model.Name</dd></div>
+                <div><dt>@L["Withdrawal_OrderNumber"]</dt><dd>@Model.OrderNumber</dd></div>
+                <div><dt>@L["Withdrawal_Email"]</dt><dd>@Model.Email</dd></div>
+                <div><dt>@L["Withdrawal_Items"]</dt><dd>@(string.IsNullOrWhiteSpace(Model.Items) ? L["Withdrawal_WholeOrder"] : Model.Items)</dd></div>
+            </dl>
+
+            <partial name="_BotCheck" />
+            <button type="submit" asp-action="Confirm" class="acct-button acct-button--primary acct-button--wide"><span class="acct-spinner" aria-hidden="true"></span>@L["AccountPage_ReturnSubmit"]</button>
+            <button type="submit" asp-action="Edit" class="acct-button acct-button--wide">@L["Withdrawal_Change"]</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

@@ -1,0 +1,150 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Profile"];
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Profile"]</h1>
+    <p class="acct-head__lead">@L["AccountPage_ProfileLead"]</p>
+</header>
+
+<form asp-action="UpdateProfile" method="post" class="acct-form acct-card" data-account-form>
+    <div class="acct-row">
+        <div class="acct-field">
+            <label for="FirstName">@L["Auth_FirstName"]</label>
+            <input id="FirstName" name="FirstName" value="@Model.FirstName" autocomplete="given-name" maxlength="100" required />
+        </div>
+        <div class="acct-field">
+            <label for="LastName">@L["Auth_LastName"]</label>
+            <input id="LastName" name="LastName" value="@Model.LastName" autocomplete="family-name" maxlength="100" required />
+        </div>
+    </div>
+    <div class="acct-row">
+        <div class="acct-field">
+            <label for="Email">@L["AccountPage_Email"]</label>
+            <input id="Email" value="@Model.Email" readonly aria-describedby="email-hint" />
+            <p class="acct-field__hint" id="email-hint">@L["AccountPage_EmailHint"]</p>
+        </div>
+        <div class="acct-field">
+            <label for="Birthday">@L["AccountPage_Birthday"]</label>
+            <input id="Birthday" name="Birthday" type="date" value="@Model.Birthday?.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" autocomplete="bday" aria-describedby="bday-hint" />
+            <p class="acct-field__hint" id="bday-hint">@L["SignIn_BirthdayHint"]</p>
+        </div>
+    </div>
+    <div class="acct-field">
+        <label for="DefaultAddress">@L["AccountPage_Address"]</label>
+        <input id="DefaultAddress" name="DefaultAddress" value="@Model.DefaultAddress" autocomplete="street-address" maxlength="200" />
+    </div>
+    <div class="acct-row acct-row--3">
+        <div class="acct-field">
+            <label for="DefaultPostalCode">@L["AccountPage_Postal"]</label>
+            <input id="DefaultPostalCode" name="DefaultPostalCode" value="@Model.DefaultPostalCode" autocomplete="postal-code" maxlength="20" />
+        </div>
+        <div class="acct-field">
+            <label for="DefaultCity">@L["AccountPage_City"]</label>
+            <input id="DefaultCity" name="DefaultCity" value="@Model.DefaultCity" autocomplete="address-level2" maxlength="100" />
+        </div>
+        <div class="acct-field">
+            <label for="DefaultCountry">@L["AccountPage_Country"]</label>
+            <input id="DefaultCountry" name="DefaultCountry" value="@Model.DefaultCountry" autocomplete="country-name" maxlength="100" />
+        </div>
+    </div>
+    <button type="submit" class="acct-button acct-button--primary"><span class="acct-spinner" aria-hidden="true"></span>@L["AccountPage_Save"]</button>
+</form>
+
+<section class="acct-card" aria-labelledby="password">
+    <h2 class="acct-card__title" id="password">@L["AccountPage_Password"]</h2>
+    @if (Model.HasPassword)
+    {
+        <p class="acct-card__lead">@L["AccountPage_PasswordLead"]</p>
+        <a class="acct-button" asp-action="ChangePassword"><i class="fa-solid fa-key" aria-hidden="true"></i>@L["AccountPage_ChangePassword"]</a>
+    }
+    else
+    {
+        <p class="acct-card__lead">@L["AccountPage_NoPassword"]</p>
+    }
+</section>
+
+<section class="acct-card" aria-labelledby="choices">
+    <h2 class="acct-card__title" id="choices">@L["AccountPage_Choices"]</h2>
+    <p class="acct-card__lead">@L["AccountPage_ChoicesLead"]</p>
+    <form asp-action="SaveChoices" method="post" class="acct-form">
+        <div class="acct-row">
+            <div class="acct-field">
+                <label for="choice-language">@L["AccountPage_Language"]</label>
+                <select id="choice-language" name="language" class="acct-select">
+                    <option value="pl-PL" selected="@(ViewBag.PreferredLanguage == "pl-PL" ? "selected" : null)">Polski</option>
+                    <option value="en-US" selected="@(ViewBag.PreferredLanguage == "en-US" ? "selected" : null)">English</option>
+                </select>
+            </div>
+            <div class="acct-field">
+                <label for="choice-theme">@L["AccountPage_Theme"]</label>
+                <select id="choice-theme" name="theme" class="acct-select">
+                    <option value="light" selected="@(ViewBag.PreferredTheme == "light" ? "selected" : null)">@L["AccountPage_ThemeLight"]</option>
+                    <option value="dark" selected="@(ViewBag.PreferredTheme == "dark" ? "selected" : null)">@L["AccountPage_ThemeDark"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="acct-card__actions">
+            <button type="submit" class="acct-button acct-button--primary">@L["AccountPage_ChoicesSave"]</button>
+            <button type="button" class="acct-button" data-cookie-settings><i class="fa-solid fa-cookie-bite" aria-hidden="true"></i>@L["Cookie_Settings"]</button>
+        </div>
+    </form>
+</section>
+
+<section class="acct-card" aria-labelledby="linked">
+    <h2 class="acct-card__title" id="linked">@L["AccountPage_Linked"]</h2>
+    @if (Model.ExternalLogins.Any())
+    {
+        <ul class="acct-plain">
+            @foreach (var login in Model.ExternalLogins)
+            {
+                <li><i class="fa-brands fa-@login.LoginProvider.ToLowerInvariant()" aria-hidden="true"></i> @login.ProviderDisplayName</li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="acct-card__lead">@L["AccountPage_LinkedNone"]</p>
+    }
+    @if (Model.AvailableProviders.Any())
+    {
+        <div class="acct-card__actions">
+            @foreach (var provider in Model.AvailableProviders)
+            {
+                <form asp-action="LinkLogin" method="post">
+                    <input type="hidden" name="provider" value="@provider" />
+                    <button type="submit" class="acct-button"><i class="fa-brands fa-@provider.ToLowerInvariant()" aria-hidden="true"></i>@string.Format(L["AccountPage_LinkProvider"], provider)</button>
+                </form>
+            }
+        </div>
+    }
+</section>
+
+<section class="acct-card acct-card--danger" aria-labelledby="delete">
+    <h2 class="acct-card__title" id="delete">@L["AccountPage_Delete"]</h2>
+    <p class="acct-card__lead">@L["AccountPage_DeleteLead"]</p>
+    <button type="button" class="acct-button acct-button--danger" data-account-delete><i class="fa-regular fa-trash-can" aria-hidden="true"></i>@L["AccountPage_Delete"]</button>
+</section>
+
+<dialog class="acct-dialog" data-account-delete-dialog>
+    <form method="dialog" class="acct-dialog__body">
+        <h2>@L["AccountPage_Delete"]</h2>
+        <p>@L["AccountPage_DeleteConfirm"]</p>
+        @if (Model.HasPassword)
+        {
+            <div class="acct-field">
+                <label for="DeletePassword">@L["AccountPage_DeletePassword"]</label>
+                <input id="DeletePassword" type="password" autocomplete="current-password" data-account-delete-password />
+            </div>
+        }
+        <p class="acct-dialog__error" role="alert" hidden data-account-dialog-error></p>
+        <div class="acct-dialog__actions">
+            <button value="cancel" class="acct-button">@L["AccountPage_Keep"]</button>
+            <button value="confirm" class="acct-button acct-button--danger" data-account-delete-confirm>@L["AccountPage_DeleteYes"]</button>
+        </div>
+    </form>
+</dialog>

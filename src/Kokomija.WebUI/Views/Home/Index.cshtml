@@ -1,0 +1,282 @@
+@model Kokomija.Models.ViewModels.HomeIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersion
+@inject Kokomija.Services.ICompanyProfileService Company
+@inject Kokomija.Services.IPhotoCatalog Photos
+
+@{
+    ViewData["Title"] = L.GetString("PageTitle", "Home"); // the layout appends " - Kokomija"
+    ViewData["MetaDescription"] = Model.MetaDescription;
+    ViewData["CanonicalUrl"] = Model.CanonicalUrl;
+
+    string Price(decimal value) => value.ToString("0.##", CultureInfo.CurrentCulture);
+    var halfOfMore = (Model.MoreCategories.Count + 1) / 2;
+
+    // Who runs this site, for search engines: only what the owner has filled in (Admin → Dane firmy), with the shop-wide
+    // return and delivery rules every product follows (ShopStructuredData)
+    var siteOrigin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var organisationLd = Kokomija.Services.ShopStructuredData.Organization(siteOrigin, await Company.GetAsync(), Model.ShippingRates);
+    var siteLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "WebSite",
+        ["name"] = "Kokomija",
+        ["url"] = siteOrigin + "/",
+        ["inLanguage"] = new[] { "pl-PL", "en-US" },
+    };
+}
+
+@section Meta {
+    @JsonLd.Script(organisationLd)
+    @JsonLd.Script(siteLd)
+}
+
+@* The doors carry the page; the h1 names it for screen readers and search engines. *@
+<h1 class="visually-hidden">@Model.MetaTitle</h1>
+
+@if (Model.Doors.Count > 0)
+{
+    <section class="home-doors" aria-label="@L.GetString("Departments", "Home")">
+        <div class="home-doors__grid @(Model.Doors.Count == 1 ? "home-doors__grid--single" : null)"
+             data-fabric-scene="doors" data-three-src="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/lib/three/three.module.min.js"))"
+             data-rail-src="@FileVersion.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/fabric-rail.js"))">
+            @for (var i = 0; i < Model.Doors.Count; i++)
+            {
+                var door = Model.Doors[i];
+                var href = LocalizedUrl.GetCategoryUrl(door.Slug);
+                @* Each door is a wardrobe bay over its words. The scene (js/fabric-scene.js) draws the wardrobe in the bay, with the
+                   owner's photo framed on its rail. The image itself shows, framed the same way, only where the scene can't draw it:
+                   no WebGL, Save-Data, no room for the rail, or a photo on another site. *@
+                var onThisSite = door.PhotoUrl?.StartsWith('/') == true;
+                <article class="door door--field @(i == 0 ? "door--start" : "door--end") @(door.PhotoUrl != null ? "door--has-photo" : null) @(door.PhotoUrl != null && !onThisSite ? "door--photo-visible" : null)"
+                         data-photo="@(onThisSite ? Photos.Find(door.PhotoUrl)?.Pick(PhotoLayouts.DoorTexture) : null)" data-items="@door.SceneItems">
+                    <div class="door__bay" aria-hidden="true">
+                        @if (door.PhotoUrl != null)
+                        {
+                            @* The first door's photo is what a phone shows first (the 3D waits for a touch): it loads at once *@
+                            <img class="door__media" kk-photo="@door.PhotoUrl" sizes="@PhotoLayouts.Door" alt="" loading="@(i == 0 ? "eager" : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" decoding="async" />
+                        }
+                    </div>
+                    <div class="door__body">
+                        <h2 class="door__title">@door.Name</h2>
+                        @if (!string.IsNullOrWhiteSpace(door.Description))
+                        {
+                            <p class="door__lead">@door.Description</p>
+                        }
+                        <div class="door__actions">
+                            <a class="door__cta" href="@href">
+                                <span>@string.Format(L.GetString("SeeCategory", "Home"), door.Name)</span>
+                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                            @if (door.Children.Count > 0)
+                            {
+                                <ul class="door__subs">
+                                    @foreach (var child in door.Children)
+                                    {
+                                        <li><a class="door__sub" href="@LocalizedUrl.GetCategoryUrl(child.Slug)">@child.Name</a></li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+                </article>
+                @if (i == 0 && Model.Doors.Count > 1)
+                {
+                    <div class="home-doors__seam" aria-hidden="true"></div>
+                }
+            }
+        </div>
+
+        @if (Model.MoreCategories.Count > 0 || Model.FreeShipping != null)
+        {
+            <div class="home-band">
+                <div class="site-container home-band__inner">
+                    <ul class="home-band__cats">
+                        @foreach (var category in Model.MoreCategories.Take(halfOfMore))
+                        {
+                            <li>
+                                <a class="home-band__cat" href="@LocalizedUrl.GetCategoryUrl(category.Slug)">
+                                    <span class="home-band__name">@category.Name</span>
+                                    <span class="home-band__go">@L.GetString("SeeCategoryShort", "Home") <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    @if (Model.FreeShipping != null)
+                    {
+                        <p class="home-band__offer">
+                            <span class="home-band__name">@string.Format(L.GetString("FreeDeliveryFrom", "Home"), Price(Model.FreeShipping.Threshold))</span>
+                            <span class="home-band__note">@Model.FreeShipping.MethodName</span>
+                        </p>
+                    }
+                    <ul class="home-band__cats home-band__cats--end">
+                        @foreach (var category in Model.MoreCategories.Skip(halfOfMore))
+                        {
+                            <li>
+                                <a class="home-band__cat" href="@LocalizedUrl.GetCategoryUrl(category.Slug)">
+                                    <span class="home-band__name">@category.Name</span>
+                                    <span class="home-band__go">@L.GetString("SeeCategoryShort", "Home") <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+    </section>
+}
+
+@if (Model.Coupon != null)
+{
+    var coupon = Model.Coupon;
+    var discount = coupon.DiscountType == "percentage" ? $"−{Price(coupon.DiscountValue)}%" : $"−{Price(coupon.DiscountValue)} zł";
+    <section class="home-coupon" aria-label="@L.GetString("CouponLabel", "Home")">
+        <div class="site-container home-coupon__inner">
+            <p class="home-coupon__text">
+                <strong class="home-coupon__value">@discount</strong>
+                @if (!string.IsNullOrWhiteSpace(coupon.Description))
+                {
+                    <span>@coupon.Description</span>
+                }
+                <span class="home-coupon__meta">
+                    @string.Format(L.GetString("CouponValidUntil", "Home"), coupon.ValidUntil.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))
+                    @if (coupon.MinimumOrderAmount.HasValue)
+                    {
+                        <text> · @string.Format(L.GetString("CouponMinOrder", "Home"), Price(coupon.MinimumOrderAmount.Value))</text>
+                    }
+                </span>
+            </p>
+            <div class="home-coupon__code">
+                <code>@coupon.Code</code>
+                <button type="button" class="kk-btn kk-btn--ghost" data-copy-code="@coupon.Code"
+                        data-copied-text="@L.GetString("CouponCopied", "Home")">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                    <span data-copy-label>@L.GetString("Copy_Code", "Home")</span>
+                </button>
+            </div>
+        </div>
+    </section>
+}
+
+@* The owner's campaign slides, right under the doors and the coupon strip (admin → Carousel) *@
+@await Component.InvokeAsync("CarouselSlide", new { location = "home" })
+
+@* The categories the owner chose (Menu i kategorie), each card the photo of its favourite product; until chosen, every main one *@
+@if (Model.Categories.Count > 0)
+{
+    <section class="home-section home-cats" aria-labelledby="homeCatsTitle">
+        <div class="site-container">
+            <div class="home-section__head">
+                <h2 class="home-section__title" id="homeCatsTitle">@L["Home_CategoriesTitle"]</h2>
+                <a class="home-section__more" href="@LocalizedUrl.GetProductsUrl()">
+                    @L["Listing_AllProducts"] <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+            <ul class="home-cats__grid">
+                @foreach (var category in Model.Categories)
+                {
+                    <li>
+                        <a class="home-cat" href="@LocalizedUrl.GetCategoryUrl(category.Slug)">
+                            <span class="home-cat__media @(category.PhotoUrl == null ? "home-cat__media--empty" : null)">
+                                @if (category.PhotoUrl != null)
+                                {
+                                    <img class="home-cat__photo" kk-photo="@category.PhotoUrl" sizes="(min-width: 992px) 22vw, (min-width: 768px) 30vw, 46vw" alt="" loading="lazy" decoding="async" />
+                                }
+                            </span>
+                            <span class="home-cat__name">@category.Name <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                            @if (category.Children.Count > 0)
+                            {
+                                <span class="home-cat__subs">@string.Join(" · ", category.Children.Select(c => c.Name))</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@if (Model.NewProductIds.Count > 0)
+{
+    <section class="home-section home-new" aria-labelledby="homeNewTitle">
+        <div class="site-container">
+            <div class="home-section__head">
+                <h2 class="home-section__title" id="homeNewTitle">@L.GetString("NewArrivals", "Home")</h2>
+                <a class="home-section__more" href="@LocalizedUrl.GetProductsUrl()">
+                    @L.GetString("SeeAll", "Home") <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+            <div class="home-new__grid">
+                @foreach (var productId in Model.NewProductIds)
+                {
+                    <div class="home-new__item">
+                        @await Component.InvokeAsync("ProductCard", new { productId })
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="home-section home-facts" aria-labelledby="homeFactsTitle">
+    <div class="site-container">
+        <h2 class="visually-hidden" id="homeFactsTitle">@L.GetString("FactsLabel", "Home")</h2>
+        <ul class="home-facts__list">
+            @if (Model.FreeShipping != null)
+            {
+                <li class="home-facts__item">
+                    <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+                    <strong>@string.Format(L.GetString("FreeDeliveryFrom", "Home"), Price(Model.FreeShipping.Threshold))</strong>
+                    <span>@Model.FreeShipping.MethodName</span>
+                </li>
+            }
+            <li class="home-facts__item">
+                <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                <strong>@L.GetString("FactsPacksTitle", "Home")</strong>
+                <span>@L.GetString("FactsPacksText", "Home")</span>
+            </li>
+            <li class="home-facts__item">
+                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                <strong>@L.GetString("FactsReturnsTitle", "Home")</strong>
+                <span>@L.GetString("FactsReturnsText", "Home")</span>
+            </li>
+            <li class="home-facts__item">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <strong>@L.GetString("FactsPaymentTitle", "Home")</strong>
+                <span>@L.GetString("FactsPaymentText", "Home")</span>
+            </li>
+            <li class="home-facts__item">
+                <i class="fa-solid fa-earth-europe" aria-hidden="true"></i>
+                <strong>@L.GetString("FactsShippingTitle", "Home")</strong>
+                <span>@L.GetString("FactsShippingText", "Home")</span>
+            </li>
+        </ul>
+    </div>
+</section>
+
+@if (Model.ShowBusinessInvite)
+{
+    <section class="home-b2b" aria-labelledby="homeB2bTitle">
+        <div class="site-container home-b2b__inner">
+            <div class="home-b2b__copy">
+                <h2 class="home-b2b__title" id="homeB2bTitle">@L.GetString("B2BTitle", "Home")</h2>
+                <p class="home-b2b__text">@L.GetString("B2BText", "Home")</p>
+            </div>
+            <a class="kk-btn kk-btn--primary home-b2b__cta" asp-controller="Account" asp-action="Index" asp-fragment="business">
+                @L.GetString("B2BCta", "Home") <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/product-card.js" asp-append-version="true"></script>
+    <script src="~/js/fabric-scene.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-home.css" asp-append-version="true" />
+}

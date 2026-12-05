@@ -1,0 +1,186 @@
+// ============================================
+// KOKOMIJA - Design tokens
+// CSS custom properties, light values on :root, dark values under [data-bs-theme="dark"]
+// (set on <html> by theme-init.js before the first paint). Every colour, radius, shadow,
+// duration and ease used by new components comes from here: no hex values elsewhere.
+// Phase 2 (2026-11-01) completed the set: colour roles, type scale, spacing, shape, depth, motion and layers.
+// ============================================
+
+@import 'breakpoints';
+
+:root {
+  // ---------- Brand ----------
+  --kk-navy-950: #0F2533;
+  --kk-navy-900: #163447;
+  --kk-navy-800: #1E4560;
+  --kk-navy-700: #2C5F7E;   // brand navy (logo ink)
+  --kk-navy-500: #4A8BAE;
+  --kk-navy-300: #8FBAD3;
+  --kk-navy-100: #E4EEF4;
+  --kk-terracotta-500: #E07A5F;  // brand terracotta (decorative, 2.95:1 on white)
+  --kk-terracotta-600: #B9563B;  // terracotta for text and state marks (4.7:1 on white)
+  --kk-terracotta-300: #F0957F;
+  --kk-terracotta-700: #9C4530;  // door field behind white text (6.3:1)
+  --kk-amber-400: #F4A261;
+  --kk-sage-500: #81B29A;
+  --kk-linen: #F3ECE1;         // undyed cotton: the light piece in the 3D packs (same in both themes)
+
+  // ---------- Roles ----------
+  --kk-surface: #FFFFFF;
+  --kk-surface-raised: #FFFFFF;
+  --kk-surface-sunken: #F3F6F8;
+  --kk-surface-hover: #EEF3F6;
+  --kk-ink: #15232D;
+  --kk-ink-muted: #52616C;
+  --kk-line: #DCE4E9;
+  --kk-line-strong: #C9D4DB;
+  --kk-accent: var(--kk-terracotta-600);
+  --kk-accent-ink: #FFFFFF;          // text on the accent
+  --kk-primary: var(--kk-navy-700);
+  --kk-primary-hover: var(--kk-navy-800);
+  --kk-primary-ink: #FFFFFF;
+  --kk-focus: var(--kk-navy-700);
+  --kk-link: var(--kk-navy-700);
+  --kk-link-hover: var(--kk-navy-800);
+  --kk-success: #2F6E3A;
+  --kk-qr-paper: #FFFFFF; // behind a QR code in both themes: phones read dark on light
+  --kk-danger: #B42318;
+  --kk-warning: #8A5300;   // "needs attention" text and marks (5.6:1 on white)
+  --kk-scrim: rgb(15 37 51 / 0.45);
+
+  // Shell: the utility bar and the footer carry the brand navy
+  --kk-shell: var(--kk-navy-700);
+  --kk-shell-ink: #FFFFFF;
+  --kk-shell-ink-muted: #D3E3ED;
+  --kk-footer: var(--kk-navy-900);
+  --kk-footer-ink: #EAF2F7;
+  --kk-footer-ink-muted: #A9C3D3;
+  --kk-footer-line: rgb(234 242 247 / 0.14);
+  --kk-footer-field: rgb(234 242 247 / 0.08);
+  --kk-footer-success: #A7E3BD;
+  --kk-footer-danger: #FFB4A8;
+  --kk-stitch: var(--kk-amber-400);  // the running-stitch seam on navy
+
+  // Admin: the side menu is the shop's navy shell (follows the footer tokens in both themes)
+  --kk-admin-nav: var(--kk-footer);
+  --kk-admin-nav-ink: var(--kk-footer-ink);
+  --kk-admin-nav-ink-muted: var(--kk-footer-ink-muted);
+  --kk-admin-nav-hover: var(--kk-footer-field);
+  --kk-admin-nav-current: var(--kk-footer-line);
+  --kk-admin-nav-width: 16.5rem;
+
+  // Home doors: white type on photos (under a navy scrim) or on flat brand fields, in both themes
+  --kk-door-ink: #FFFFFF;
+  --kk-door-ink-muted: #E3ECF2;
+  --kk-door-scrim: rgb(15 37 51 / 0.82);
+  --kk-door-scrim-mid: rgb(15 37 51 / 0.5);
+  --kk-door-quiet: rgb(15 37 51 / 0.6);   // dims the door the visitor is not pointing at
+
+  // Logo: the PNG is navy; dark surfaces turn it light with a filter
+  --kk-logo-filter: none;
+  --kk-logo-filter-on-dark: brightness(0) invert(1);
+
+  // ---------- Type ----------
+  --kk-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --kk-font-display: 'Poppins', var(--kk-font-body);
+  --kk-text-xs: 0.8125rem;
+  --kk-text-sm: 0.875rem;
+  --kk-text-base: 1rem;
+  --kk-text-lg: 1.125rem;
+  --kk-text-xl: 1.375rem;
+  // Fluid steps for headings: they grow with the viewport between a phone and a wide desktop
+  --kk-text-2xl: clamp(1.375rem, 1.1rem + 1.1vw, 1.75rem);   // section titles
+  --kk-text-3xl: clamp(1.5rem, 1.15rem + 1.6vw, 2.25rem);    // page titles, the product name
+  --kk-text-display: clamp(2.5rem, 1.4rem + 5vw, 5.5rem);    // the home doors
+  --kk-leading-tight: 1.15;
+  --kk-leading: 1.5;
+  --kk-leading-relaxed: 1.65;
+  --kk-measure: 70ch;                                         // longest comfortable line of body text
+  --kk-tracking-caps: 0.08em;
+
+  // ---------- Space ----------
+  --kk-space-1: 0.25rem;
+  --kk-space-2: 0.5rem;
+  --kk-space-3: 0.75rem;
+  --kk-space-4: 1rem;
+  --kk-space-5: 1.5rem;
+  --kk-space-6: 2rem;
+  --kk-space-7: 3rem;
+  --kk-space-8: 4rem;
+  --kk-gutter: clamp(1rem, 3vw, 2rem);
+  --kk-container: 1320px;
+  --kk-touch: 44px;
+
+  // ---------- Shape and depth ----------
+  --kk-radius-sm: 6px;
+  --kk-radius-md: 10px;
+  --kk-radius-lg: 16px;
+  --kk-radius-pill: 999px;
+  --kk-shadow-sm: 0 1px 2px rgb(22 52 71 / 0.06), 0 1px 1px rgb(22 52 71 / 0.04);
+  --kk-shadow-md: 0 10px 24px -10px rgb(22 52 71 / 0.22), 0 2px 6px rgb(22 52 71 / 0.06);
+  --kk-shadow-lg: 0 24px 48px -18px rgb(22 52 71 / 0.32), 0 4px 12px rgb(22 52 71 / 0.08);
+
+  // ---------- Motion ----------
+  --kk-dur-fast: 150ms;
+  --kk-dur: 240ms;
+  --kk-dur-slow: 420ms;
+  --kk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);      // exponential ease-out
+  --kk-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  // ---------- Layers ----------
+  // Bootstrap's own: dropdown 1000, sticky 1020, fixed 1030, offcanvas 1045, modal 1055, popover 1070, tooltip 1080
+  --kk-z-header: 1030;
+  --kk-z-menu: 1035;
+  --kk-z-sticky-bar: 1040;     // product page "Add to cart" bar on phones
+  --kk-z-assistant: 1065;      // over the header and offcanvas, under the cookie banner and modals
+  --kk-z-sheet-scrim: 1080;    // bottom sheets on phones (quick add)
+  --kk-z-sheet: 1081;
+  --kk-z-toast: 1090;
+  --kk-z-admin-nav: 1040;      // the admin side menu as a drawer on small screens
+}
+
+[data-bs-theme="dark"] {
+  // Neutrals match the existing dark pages ($dark-bg / $dark-surface / $dark-border)
+  --kk-surface: #1A1D23;
+  --kk-surface-raised: #24272E;
+  --kk-surface-sunken: #15171C;
+  --kk-surface-hover: #2C3038;
+  --kk-ink: #E4E6EB;
+  --kk-ink-muted: #B0B3B8;
+  --kk-line: #3A3D44;
+  --kk-line-strong: #4A4E57;
+  --kk-accent: var(--kk-terracotta-300);
+  --kk-accent-ink: #15232D;
+  --kk-primary: var(--kk-navy-300);
+  --kk-primary-hover: #A9CBDF;
+  --kk-primary-ink: #0F2533;
+  --kk-focus: #7FB3D1;
+  --kk-link: var(--kk-navy-300);
+  --kk-link-hover: #A9CBDF;
+  --kk-success: #6FCF8A;
+  --kk-danger: #FF8A80;
+  --kk-warning: #F2C46D;
+  --kk-scrim: rgb(0 0 0 / 0.6);
+
+  --kk-shell: var(--kk-navy-950);
+  --kk-shell-ink: #DCE8F0;
+  --kk-shell-ink-muted: #9FB8C8;
+  --kk-footer: #101B23;
+  --kk-footer-ink: #DCE8F0;
+  --kk-footer-ink-muted: #9FB4C2;
+
+  --kk-logo-filter: brightness(0) invert(1);
+
+  --kk-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --kk-shadow-md: 0 12px 28px -12px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+  --kk-shadow-lg: 0 28px 56px -20px rgb(0 0 0 / 0.8), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+
+// Visitors who ask for less motion get instant state changes: every transition reads these durations
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kk-dur-fast: 0ms;
+    --kk-dur: 0ms;
+    --kk-dur-slow: 0ms;
+  }
+}

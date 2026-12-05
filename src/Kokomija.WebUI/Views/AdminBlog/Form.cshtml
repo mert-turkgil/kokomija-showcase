@@ -1,0 +1,161 @@
+@model Kokomija.Models.ViewModels.Admin.AdminBlogFormViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* One article (AdminBlogController). Polish first, in the order an article is made: title, photo, text, topic; the rest waits under
+   "Więcej opcji". Whether it goes on the blog is the button pressed at the end, never a box ticked before writing. The text boxes
+   become the editor through js/admin/blog-form.js and stay plain text areas if the editor can't load. Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? L["AdminBlog_EditTitle"] : L["AdminBlog_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var moreOpen = Model.ProductId != null || !string.IsNullOrWhiteSpace(Model.ExcerptPl) || !string.IsNullOrWhiteSpace(Model.TagsPl);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.css" />
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminBlog_FormLead"]</p>
+            @if (editing)
+            {
+                <p class="adm-head__lead"><span class="adm-pill @(Model.IsLive ? "adm-pill--ok" : null)">@L[Model.IsLive ? "AdminBlog_StateLive" : "AdminBlog_StateDraft"]</span></p>
+            }
+        </div>
+        <div class="adm-head__actions">
+            @if (editing)
+            {
+                <a class="adm-btn" href="@Url.Action("Preview", new { id = Model.Id })" target="_blank" rel="noopener"><i class="fa-regular fa-eye" aria-hidden="true"></i>@L["AdminBlog_Preview"]</a>
+            }
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Blog"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@(Error("Form") ?? L["AdminEdit_FixFields"])</span></p>
+    }
+
+    <form class="adm-panel adm-form adm-form--wide" method="post" asp-action="Save" enctype="multipart/form-data" data-dirty-guard novalidate
+          data-blog-form data-upload-url="@Url.Action("UploadCKEditorImage")" data-license="@(string.IsNullOrEmpty(Model.LicenseKey) ? "GPL" : Model.LicenseKey)" data-language="@language">
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="TitlePl">@L["AdminBlog_Title"]</label>
+            <input class="adm-input" id="TitlePl" name="TitlePl" value="@Model.TitlePl" maxlength="200" autocomplete="off" aria-invalid="@(Error("TitlePl") != null ? "true" : null)" />
+            @if (Error("TitlePl") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="blog-photo">@L["AdminBlog_Photo"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint">@L["AdminBlog_PhotoHint"]</p>
+            @if (Model.PhotoUrl != null)
+            {
+                <img class="adm-catalogue__preview" src="@Model.PhotoUrl" alt="" width="480" height="270" />
+            }
+            <partial name="_AdminFile" model="@(new Kokomija.Models.ViewModels.Admin.AdminFileField("blog-photo", "photo", Error("Photo") != null))" />
+            @if (Error("Photo") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="ContentPl">@L["AdminBlog_Content"]</label>
+            <p class="adm-field__hint">@L["AdminBlog_ContentHint"]</p>
+            <textarea class="adm-textarea" id="ContentPl" name="ContentPl" rows="14" data-rich aria-invalid="@(Error("ContentPl") != null ? "true" : null)">@Model.ContentPl</textarea>
+            @if (Error("ContentPl") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <fieldset class="adm-fieldset">
+            <legend>@L["AdminBlog_Category"]</legend>
+            <div class="adm-chips">
+                @foreach (var option in Model.Categories)
+                {
+                    <label class="adm-chip">
+                        <input type="radio" name="CategoryId" value="@option.Value" checked="@(Model.CategoryId.ToString(CultureInfo.InvariantCulture) == option.Value ? "checked" : null)" />
+                        <span>@option.Label</span>
+                    </label>
+                }
+            </div>
+            @if (Error("CategoryId") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+        </fieldset>
+
+        <details class="adm-fold" open="@(moreOpen ? "open" : null)">
+            <summary>@L["AdminForm_More"] <span class="adm-field__optional">@L["AdminBlog_MoreHint"]</span></summary>
+            <div class="adm-fold__body">
+                <div class="adm-field">
+                    <label for="blog-product">@L["AdminBlog_Product"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <partial name="_AdminProductPicker" model="@(new Kokomija.Models.ViewModels.Admin.AdminProductPicker("ProductId", "blog-product", Model.ProductId, Model.ProductName))" />
+                </div>
+
+                <div class="adm-field">
+                    <label for="ExcerptPl">@L["AdminBlog_Excerpt"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <p class="adm-field__hint">@L["AdminBlog_ExcerptHint"]</p>
+                    <textarea class="adm-textarea" id="ExcerptPl" name="ExcerptPl" rows="2" maxlength="500">@Model.ExcerptPl</textarea>
+                </div>
+
+                <div class="adm-field">
+                    <label for="TagsPl">@L["AdminBlog_Tags"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <p class="adm-field__hint" id="TagsPl-hint">@L["AdminBlog_TagsHint"]</p>
+                    <input class="adm-input" id="TagsPl" name="TagsPl" value="@Model.TagsPl" maxlength="500" autocomplete="off" aria-describedby="TagsPl-hint" />
+                </div>
+
+                <h2 class="adm-fold__heading">@L["Draft_EnglishTitle"]</h2>
+                <p class="adm-field__hint">@L["AdminCategory_EnglishHint"]</p>
+                <div class="adm-field">
+                    <label for="TitleEn">@L["AdminBlog_TitleEn"]</label>
+                    <input class="adm-input" id="TitleEn" name="TitleEn" value="@Model.TitleEn" maxlength="200" lang="en" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="ContentEn">@L["AdminBlog_ContentEn"]</label>
+                    <textarea class="adm-textarea" id="ContentEn" name="ContentEn" rows="8" lang="en" data-rich>@Model.ContentEn</textarea>
+                </div>
+                <div class="adm-field">
+                    <label for="ExcerptEn">@L["AdminBlog_ExcerptEn"]</label>
+                    <textarea class="adm-textarea" id="ExcerptEn" name="ExcerptEn" rows="2" maxlength="500" lang="en">@Model.ExcerptEn</textarea>
+                </div>
+                <div class="adm-field">
+                    <label for="TagsEn">@L["AdminBlog_TagsEn"]</label>
+                    <input class="adm-input" id="TagsEn" name="TagsEn" value="@Model.TagsEn" maxlength="500" lang="en" autocomplete="off" />
+                </div>
+            </div>
+        </details>
+
+        @* The button decides: a draft stays for staff, "Opublikuj" puts it on the blog. A published article keeps its place;
+           taking it off is "Ukryj" on the list. Enter in a field presses the first button, the one that changes nothing. *@
+        <div class="adm-actionbar">
+            <p class="adm-actionbar__status">@L[Model.IsLive ? "AdminBlog_LiveNote" : "AdminBlog_DraftNote"]</p>
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                @if (Model.IsLive)
+                {
+                    <input type="hidden" name="Publish" value="true" />
+                    <button type="submit" class="adm-btn adm-btn--primary">@L["AdminEdit_Save"]</button>
+                }
+                else
+                {
+                    <button type="submit" class="adm-btn" name="Publish" value="false">@L["AdminBlog_SaveDraft"]</button>
+                    <button type="submit" class="adm-btn adm-btn--primary" name="Publish" value="true">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>@L["AdminBlog_PublishNow"]
+                    </button>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.umd.js"></script>
+    @if (language == "pl")
+    {
+        <script src="https://cdn.ckeditor.com/ckeditor5/43.3.1/translations/pl.umd.js"></script>
+    }
+    <script src="~/js/admin/blog-form.js" asp-append-version="true"></script>
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+}

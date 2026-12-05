@@ -1,0 +1,13 @@
+@model Kokomija.Models.ViewModels.Admin.AdminFileField
+@inject Kokomija.Services.ILocalizationService L
+
+@* A photo field in the panel's own words: the browser's file button speaks the computer's language ("Dosya Seç" on a
+   Turkish Windows), so the real input sits hidden inside this label. Only JPG, PNG and WebP are offered, which makes an
+   iPhone convert its HEIC photos to JPG by itself. js/admin/admin.js shows the chosen file's name. *@
+<label class="adm-file">
+    <input class="adm-file__input" type="file" id="@Model.Id" name="@Model.Name" accept="image/jpeg,image/png,image/webp"
+           multiple="@(Model.Multiple ? "multiple" : null)" required="@(Model.Required ? "required" : null)"
+           aria-invalid="@(Model.Invalid ? "true" : null)" data-admin-file data-many="@L["AdminFile_Many"]" />
+    <span class="adm-file__button"><i class="fa-regular fa-image" aria-hidden="true"></i>@L[Model.Multiple ? "AdminFile_ChooseMany" : "AdminFile_Choose"]</span>
+    <span class="adm-file__name" data-admin-file-name>@L["AdminFile_None"]</span>
+</label>

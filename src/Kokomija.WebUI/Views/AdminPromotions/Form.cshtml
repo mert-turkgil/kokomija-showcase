@@ -1,0 +1,210 @@
+@model Kokomija.Models.ViewModels.Admin.AdminPromotionFormViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Adding or changing a promotion (AdminPromotionsController). Four things, in order: a name, the percent (ready values), what gets
+   cheaper (chosen products, a category with its subcategories, or the whole shop: the part for the choice shows through CSS :has) and
+   the days (ready periods). A sentence above Save says what shoppers will see (js/admin/promotion-form.js). A running promotion keeps
+   its percent, what it covers and its start: they are listed, and only the name and the last day change.
+   Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? string.Format(L["AdminPromo_EditTitle"], Model.Name) : L["AdminPromo_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    string? Date(DateOnly? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    string Long(DateOnly? d) => d?.ToDateTime(TimeOnly.MinValue).ToString("d MMMM yyyy", CultureInfo.CurrentCulture) ?? string.Empty;
+    var whatLocked = Model.Scope switch
+    {
+        "shop" => L["AdminPromo_WhatShop"],
+        "category" => Model.CategoryName == null ? L["AdminPromo_WhatNoCategory"] : string.Format(L["AdminPromo_WhatCategory"], Model.CategoryName),
+        _ => string.Format(L[Plurals.Key("AdminPromo_WhatProducts", Model.Products.Count, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)], Model.Products.Count)
+    };
+    var money = CultureInfo.GetCultureInfo("pl-PL");
+    var sayWhat = Model.Scope switch
+    {
+        "shop" => L["AdminPromo_Says_Shop"],
+        "category" => string.Format(L["AdminPromo_Says_Category"], Model.CategoryName),
+        _ => string.Format(L["AdminPromo_Says_Products"], Model.Products.Count)
+    };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminPromo_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Promotions"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form adm-promo" method="post" asp-action="Save" data-dirty-guard novalidate data-promo-form>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="Name">@L["AdminPromo_Name"]</label>
+            <p class="adm-field__hint">@L["AdminPromo_NameHint"]</p>
+            <input class="adm-input" id="Name" name="Name" value="@Model.Name" maxlength="120" autocomplete="off" aria-invalid="@(Error("Name") != null ? "true" : null)" />
+            @if (Error("Name") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        @if (Model.Locked)
+        {
+            @* Running: these make its prices and its 30-day lowest price, so they stay *@
+            <ul class="adm-coupon-fixed">
+                <li><span>@L["AdminPromo_Percent"]</span><strong>−@Model.Percent %</strong></li>
+                <li><span>@L["AdminPromo_What"]</span><strong>@whatLocked</strong></li>
+                <li><span>@L["AdminPromo_StartedOn"]</span><strong>@Long(Model.From)</strong></li>
+            </ul>
+            <p class="adm-field__hint">@L["AdminPromo_FixedHint"]</p>
+            <input type="hidden" name="Percent" value="@Model.Percent" data-promo-percent-fixed />
+            <input type="hidden" name="From" value="@Date(Model.From)" />
+        }
+        else
+        {
+            <div class="adm-field">
+                <label for="Percent">@L["AdminPromo_Percent"]</label>
+                <p class="adm-field__hint">@L["AdminPromo_PercentHint"]</p>
+                <div class="adm-unit adm-input--short"><input class="adm-input" id="Percent" name="Percent" value="@Model.Percent" type="number" min="1" max="90" inputmode="numeric" autocomplete="off" aria-invalid="@(Error("Percent") != null ? "true" : null)" /><span>%</span></div>
+                <div class="adm-quick" role="group" aria-label="@L["AdminCoupon_QuickValues"]" data-promo-quick hidden>
+                    @foreach (var percent in PromotionRules.QuickPercents)
+                    {
+                        <button type="button" class="adm-btn adm-btn--sm" data-quick-value="@percent" aria-pressed="false">@percent %</button>
+                    }
+                </div>
+                @if (Error("Percent") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+            </div>
+
+            <fieldset class="adm-fieldset">
+                <legend>@L["AdminPromo_What"]</legend>
+                <div class="adm-chips">
+                    @foreach (var scope in new[] { "products", "category", "shop" })
+                    {
+                        <label class="adm-chip"><input type="radio" name="Scope" value="@scope" checked="@(Model.Scope == scope ? "checked" : null)" /><span>@L["AdminPromo_Scope_" + scope]</span></label>
+                    }
+                </div>
+
+                <div class="adm-field adm-promo__products">
+                    <label for="promo-product">@L["AdminPromo_AddProduct"]</label>
+                    <p class="adm-field__hint">@L["AdminPromo_AddProductHint"]</p>
+                    @* The picker only announces a pick ('lookup:pick'); the list below keeps them (js/admin/promotion-form.js) *@
+                    <div class="adm-lookup" data-lookup="@Url.Action("Products", "AdminLookup")" data-lookup-empty="@L["AdminLookup_None"]">
+                        <input class="adm-input" type="search" id="promo-product" placeholder="@L["AdminLookup_Hint"]" autocomplete="off"
+                               role="combobox" aria-expanded="false" aria-autocomplete="list" data-lookup-input />
+                        <ul class="adm-lookup__results" role="listbox" data-lookup-results hidden></ul>
+                        <partial name="_AdminScan" model="@("promo-product")" />
+                    </div>
+                    <p class="adm-promo__none" data-promo-none hidden="@(Model.Products.Count > 0 ? "hidden" : null)">@L["AdminPromo_NoProducts"]</p>
+                    <ul class="adm-promo__picked" data-promo-picked aria-label="@L["AdminPromo_Picked"]" data-remove-label="@L["AdminPromo_RemoveProduct"]">
+                        @foreach (var product in Model.Products)
+                        {
+                            <li data-promo-product="@product.Id">
+                                <input type="hidden" name="ProductIds" value="@product.Id" />
+                                <span class="adm-promo__name">@product.Name</span>
+                                <span class="adm-promo__price">@product.Price.ToString("C2", money)</span>
+                                <button type="button" class="adm-icon-btn" data-promo-remove aria-label="@string.Format(L["AdminPromo_RemoveProduct"], product.Name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </li>
+                        }
+                    </ul>
+                    <template data-promo-row>
+                        <li>
+                            <input type="hidden" name="ProductIds" />
+                            <span class="adm-promo__name"></span>
+                            <span class="adm-promo__price"></span>
+                            <button type="button" class="adm-icon-btn" data-promo-remove title="@L["Draft_Delete"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </li>
+                    </template>
+                    @if (Error("ProductIds") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+                </div>
+
+                <div class="adm-field adm-promo__category">
+                    <label for="CategoryId">@L["AdminPromo_Category"]</label>
+                    <p class="adm-field__hint">@L["AdminPromo_CategoryHint"]</p>
+                    <select class="adm-select" id="CategoryId" name="CategoryId" aria-invalid="@(Error("CategoryId") != null ? "true" : null)">
+                        <option value="">@L["AdminPromo_ChooseCategory"]</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id" data-name="@category.Name" selected="@(Model.CategoryId == category.Id ? "selected" : null)">@category.Label</option>
+                        }
+                    </select>
+                    @if (Error("CategoryId") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+                </div>
+
+                <p class="adm-field__hint adm-promo__shop">@L["AdminPromo_ShopHint"]</p>
+            </fieldset>
+        }
+
+        <fieldset class="adm-fieldset">
+            <legend>@L["AdminPromo_When"]</legend>
+            <p class="adm-field__hint">@L[Model.Locked ? "AdminPromo_WhenHintRunning" : "AdminPromo_WhenHint"]</p>
+            @if (!Model.Locked)
+            {
+                <div class="adm-quick" role="group" aria-label="@L["AdminPromo_When"]" data-promo-periods hidden>
+                    <button type="button" class="adm-btn adm-btn--sm" data-quick-days="1" aria-pressed="false">@L["AdminPromo_When_Day"]</button>
+                    <button type="button" class="adm-btn adm-btn--sm" data-quick-days="3" aria-pressed="false">@L["AdminPromo_When_Three"]</button>
+                    <button type="button" class="adm-btn adm-btn--sm" data-quick-days="7" aria-pressed="false">@L["AdminPromo_When_Week"]</button>
+                    <button type="button" class="adm-btn adm-btn--sm" data-quick-days="14" aria-pressed="false">@L["AdminPromo_When_TwoWeeks"]</button>
+                </div>
+            }
+            <div class="adm-catalogue__dates">
+                @if (!Model.Locked)
+                {
+                    <div class="adm-field">
+                        <label for="From">@L["AdminPromo_From"]</label>
+                        <input class="adm-input" type="date" id="From" name="From" value="@Date(Model.From)" aria-invalid="@(Error("From") != null ? "true" : null)" />
+                        @if (Error("From") is string e5) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e5</p> }
+                    </div>
+                }
+                <div class="adm-field">
+                    <label for="Until">@L["AdminPromo_Until"]</label>
+                    <input class="adm-input" type="date" id="Until" name="Until" value="@Date(Model.Until)" aria-invalid="@(Error("Until") != null ? "true" : null)" />
+                    @if (Error("Until") is string e6) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e6</p> }
+                </div>
+            </div>
+        </fieldset>
+
+        @* What shoppers will see, in one plain sentence, kept up to date as staff fill the form (js/admin/promotion-form.js) *@
+        <p class="adm-says" aria-live="polite" data-promo-says hidden
+           data-lang="@CultureInfo.CurrentUICulture.Name"
+           data-label="@L["AdminPromo_Says_Label"]" data-text="@L["AdminPromo_Says_Text"]"
+           data-no-percent="@L["AdminPromo_Says_NoPercent"]" data-no-what="@L["AdminPromo_Says_NoWhat"]" data-no-dates="@L["AdminPromo_Says_NoDates"]"
+           data-products="@L["AdminPromo_Says_Products"]" data-category="@L["AdminPromo_Says_Category"]" data-shop="@L["AdminPromo_Says_Shop"]"
+           data-locked-what="@(Model.Locked ? sayWhat : null)" data-locked-from="@(Model.Locked ? Date(Model.From) : null)"></p>
+
+        <ul class="adm-promo__rules">
+            <li><i class="fa-solid fa-circle-info" aria-hidden="true"></i>@L["AdminPromo_RuleLowest"]</li>
+            <li><i class="fa-solid fa-circle-info" aria-hidden="true"></i>@L["AdminPromo_RuleCodes"]</li>
+        </ul>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminPromo_Add"])</button>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Locked)
+    {
+        <form class="adm-promo__end" asp-action="End" asp-route-id="@Model.Id" method="post"
+              data-confirm="@string.Format(L["AdminPromo_EndConfirm"], Model.Name)" data-confirm-ok="@L["AdminPromo_EndNow"]">
+            <p class="adm-field__hint">@L["AdminPromo_EndHint"]</p>
+            <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminPromo_EndNow"]</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+    <script src="~/js/admin/promotion-form.js" asp-append-version="true"></script>
+}

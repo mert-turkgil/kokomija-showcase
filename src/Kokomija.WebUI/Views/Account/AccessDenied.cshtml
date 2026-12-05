@@ -1,0 +1,38 @@
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* Signed in, but this page isn't for this account. Reuses the result-page styles (pages/_checkout-result). *@
+@{
+    ViewData["Title"] = L["Denied_Title"];
+    ViewData["Robots"] = "noindex, nofollow";
+    var staff = Kokomija.Services.StaffRoles.IsStaff(User);
+}
+
+<div class="result">
+    <div class="result__shell result__shell--narrow">
+        <header class="result__head">
+            <span class="result__mark result__mark--info" aria-hidden="true">
+                <i class="fa-solid fa-lock"></i>
+            </span>
+            <h1 class="result__title">@L["Denied_Title"]</h1>
+            <p class="result__lead">@L["Denied_Text"]</p>
+        </header>
+
+        <div class="result__actions">
+            @if (staff)
+            {
+                <a class="result__button result__button--primary" href="@Url.Action("Index", "Admin")">@L["Denied_Panel"]</a>
+            }
+            else
+            {
+                <a class="result__button result__button--primary" href="@LocalizedUrl.GetHomeUrl()">@L["Status_Home"]</a>
+            }
+            <a class="result__button" href="@LocalizedUrl.GetContactUrl()">@L["Result_Contact"]</a>
+        </div>
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

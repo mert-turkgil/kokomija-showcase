@@ -1,0 +1,62 @@
+@model Kokomija.Models.ViewModels.Admin.AdminColourFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* Adding or changing a colour (AdminSizesColoursController.SaveColour): the names customers read in each language and
+   the swatch. English left empty is translated on save. Styles: pages/_admin-catalogue, .adm-colour-pick. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? string.Format(L["AdminColour_EditTitle"], Model.NamePl) : L["AdminColour_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminColour_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_SizesColours"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="SaveColour" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="NamePl">@L["AdminColour_NamePl"]</label>
+            <p class="adm-field__hint" id="NamePl-hint">@L["AdminColour_NamePlHint"]</p>
+            <input class="adm-input" id="NamePl" name="NamePl" value="@Model.NamePl" maxlength="50" autocomplete="off" aria-describedby="NamePl-hint" aria-invalid="@(Error("NamePl") != null ? "true" : null)" />
+            @if (Error("NamePl") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="NameEn">@L["AdminColour_NameEn"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint" id="NameEn-hint">@L["AdminColour_NameEnHint"]</p>
+            <input class="adm-input" id="NameEn" name="NameEn" value="@Model.NameEn" maxlength="50" autocomplete="off" aria-describedby="NameEn-hint" aria-invalid="@(Error("NameEn") != null ? "true" : null)" />
+            @if (Error("NameEn") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="Hex">@L["AdminColour_Swatch"]</label>
+            <p class="adm-field__hint" id="Hex-hint">@L["AdminColour_SwatchHint"]</p>
+            <input class="adm-colour-pick" type="color" id="Hex" name="Hex" value="@(Model.Hex?.ToLowerInvariant())" aria-describedby="Hex-hint" aria-invalid="@(Error("Hex") != null ? "true" : null)" />
+            @if (Error("Hex") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminColour_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

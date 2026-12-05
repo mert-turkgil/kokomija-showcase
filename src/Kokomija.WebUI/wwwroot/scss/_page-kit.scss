@@ -1,0 +1,7 @@
+// ============================================
+// KOKOMIJA - For page stylesheets (shop-pages/*.scss): breakpoints and mixins only, no CSS output. Colours, type and
+// spacing are CSS custom properties from the base stylesheet, so a page file needs nothing else.
+// ============================================
+
+@import 'breakpoints';
+@import 'utilities/mixins';

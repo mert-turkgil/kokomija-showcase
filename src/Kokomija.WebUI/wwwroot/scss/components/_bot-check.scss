@@ -1,0 +1,17 @@
+// ============================================
+// The bot check on public forms (Views/Shared/_BotCheck.cshtml): Turnstile's box and the hidden trap field.
+// In the base stylesheet because every public form uses it; without these rules the trap would show.
+// ============================================
+
+.signin__turnstile {
+  min-height: 65px;
+}
+
+// Bot trap: off-screen, out of the tab order and the accessibility tree
+.signin__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

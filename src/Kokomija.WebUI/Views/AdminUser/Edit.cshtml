@@ -1,0 +1,244 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCustomerViewModel
+@using System.Globalization
+@using Kokomija.Services
+@using Kokomija.Models.ViewModels.Admin
+@inject ILocalizationService L
+
+@* One customer's card (AdminUserController.Edit): each panel is one task. Styles: pages/_admin-catalogue. *@
+@{
+    var name = $"{Model.FirstName} {Model.LastName}".Trim();
+    ViewData["Title"] = string.IsNullOrEmpty(name) ? Model.Email : name;
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Day(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@Model.Email · @string.Format(L["AdminCustomer_Joined"], Day(Model.JoinedAt))</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Customers"]</a>
+        </div>
+    </header>
+
+    @if (TempData["CustomerNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["CustomerError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+    @if (Model.IsBlocked)
+    {
+        <p class="adm-alert adm-alert--warn"><i class="fa-solid fa-ban" aria-hidden="true"></i><span>@L["AdminCustomer_BlockedNotice"]</span></p>
+    }
+
+    <ul class="adm-money">
+        <li><span>@L["AdminCustomer_Spent"]</span><strong>@Model.TotalSpent.ToString("C2", pl)</strong></li>
+        <li><span>@L["AdminCustomer_Vip"]</span><strong>@(Model.VipTier == "None" ? L["AdminCustomer_VipNone"] : Model.VipTier)</strong></li>
+        <li><span>@L["AdminCustomer_LastLogin"]</span><strong>@(Model.LastLogin is DateTime login ? Day(login) : L["AdminCustomer_Never"])</strong></li>
+        <li><span>@L["AdminNav_Reviews"]</span><strong>@Model.ReviewCount</strong></li>
+    </ul>
+
+    <div class="adm-card-grid">
+        <div class="adm-card-grid__col">
+        <section class="adm-panel" aria-labelledby="card-orders">
+            <h2 class="adm-panel__title" id="card-orders">@L["AdminNav_Orders"]</h2>
+            @if (Model.Orders.Count == 0)
+            {
+                <p class="adm-field__hint">@L["AdminCustomer_NoOrders"]</p>
+            }
+            else
+            {
+                <ul class="adm-catalogue__bin">
+                    @foreach (var order in Model.Orders)
+                    {
+                        <li>
+                            <span><a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = order.Id })">@order.Number</a> · @Day(order.PlacedAt)</span>
+                            <strong class="adm-coupon-money">@order.Total.ToString("C2", pl)</strong>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        @* Company next to the orders: a business customer's first question *@
+        <section class="adm-panel adm-settings" aria-labelledby="card-company">
+            <div class="adm-settings__head">
+                <h2 class="adm-panel__title" id="card-company">@L["AdminCustomer_Company"]</h2>
+                @if (Model.Company != null)
+                {
+                    <span class="adm-pill @(Model.Company.IsVerified ? "adm-pill--ok" : "adm-pill--warn")">@(Model.Company.IsVerified ? L["AdminCustomer_CompanyOk"] : L["AdminCustomer_CompanyWaiting"])</span>
+                }
+            </div>
+            @if (Model.Company is { } company)
+            {
+                <ul class="adm-settings__facts">
+                    <li><span>@L["AdminCustomer_CompanyName"]</span><strong>@company.Name</strong></li>
+                    <li><span>NIP</span><strong>@company.Nip</strong></li>
+                    @if (!string.IsNullOrEmpty(company.Regon)) { <li><span>REGON</span><strong>@company.Regon</strong></li> }
+                    @if (!string.IsNullOrEmpty(company.Address)) { <li><span>@L["AdminCustomer_CompanyAddress"]</span><strong>@company.Address</strong></li> }
+                </ul>
+                <p class="adm-field__hint">@L[company.IsVerified ? "AdminCustomer_CompanyOkHint" : "AdminCustomer_CompanyWaitingHint"]</p>
+                <div class="adm-settings__actions">
+                    <form asp-action="CompanyCheck" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="adm-btn @(company.IsVerified ? null : "adm-btn--primary")">@L["AdminCustomer_CompanyCheck"]</button>
+                    </form>
+                    @if (!company.IsVerified)
+                    {
+                        <form asp-action="CompanyApprove" asp-route-id="@Model.Id" method="post"
+                              data-confirm="@L["AdminCustomer_ApproveConfirm"]" data-confirm-ok="@L["AdminCustomer_ApproveOk"]" data-confirm-tone="primary">
+                            <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminCustomer_Approve"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="CompanyRevoke" asp-route-id="@Model.Id" method="post" data-confirm="@L["AdminCustomer_RevokeConfirm"]" data-confirm-ok="@L["AdminCustomer_RevokeOk"]">
+                            <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminCustomer_Revoke"]</button>
+                        </form>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="adm-field__hint">@L["AdminCustomer_NoCompany"]</p>
+                <form class="adm-form" asp-action="CompanyAdd" asp-route-id="@Model.Id" method="post" novalidate>
+                    <div class="adm-field">
+                        <label for="nip">NIP</label>
+                        <input class="adm-input adm-input--short" id="nip" name="nip" inputmode="numeric" maxlength="13" autocomplete="off" />
+                    </div>
+                    <div class="adm-field">
+                        <label for="companyName">@L["AdminCustomer_CompanyName"]</label>
+                        <input class="adm-input" id="companyName" name="companyName" maxlength="200" autocomplete="off" />
+                    </div>
+                    <div>
+                        <button type="submit" class="adm-btn">@L["AdminCustomer_CompanyAdd"]</button>
+                    </div>
+                </form>
+            }
+        </section>
+
+        <section class="adm-panel adm-settings" aria-labelledby="card-coupons">
+            <div class="adm-settings__head">
+                <h2 class="adm-panel__title" id="card-coupons">@L["AdminCustomer_Coupons"]</h2>
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Create", "AdminCoupons", new { userId = Model.Id })"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminCoupon_Add"]</a>
+            </div>
+            @if (Model.Coupons.Count == 0)
+            {
+                <p class="adm-field__hint">@L["AdminCustomer_NoCoupons"]</p>
+            }
+            else
+            {
+                <ul class="adm-catalogue__bin">
+                    @foreach (var coupon in Model.Coupons)
+                    {
+                        <li>
+                            <span><a class="adm-link" href="@Url.Action("Edit", "AdminCoupons", new { id = coupon.Id })">@coupon.Code</a> · @coupon.Value @(coupon.Until is DateTime until ? "· " + string.Format(L["AdminBanner_ToOnly"], Day(until)) : null)</span>
+                            <span class="adm-pill @(coupon.IsActive ? "adm-pill--ok" : "")">@(coupon.IsActive ? L["AdminCoupon_State_works"] : L["AdminCoupon_TabInactive"])</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        </div>
+
+        <div class="adm-card-grid__col">
+        <form class="adm-panel adm-form" method="post" asp-action="Save" data-dirty-guard novalidate>
+            <input type="hidden" name="id" value="@Model.Id" />
+            <h2 class="adm-panel__title">@L["AdminCustomer_Details"]</h2>
+            <div class="adm-field">
+                <label for="firstName">@L["AdminCustomer_FirstName"]</label>
+                <input class="adm-input" id="firstName" name="firstName" value="@Model.FirstName" maxlength="100" autocomplete="off" />
+            </div>
+            <div class="adm-field">
+                <label for="lastName">@L["AdminCustomer_LastName"]</label>
+                <input class="adm-input" id="lastName" name="lastName" value="@Model.LastName" maxlength="100" autocomplete="off" />
+            </div>
+            <div class="adm-field">
+                <label for="phoneNumber">@L["AdminCustomer_Phone"]</label>
+                <input class="adm-input" type="tel" id="phoneNumber" name="phoneNumber" value="@Model.PhoneNumber" maxlength="30" autocomplete="off" />
+            </div>
+            <div>
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminEdit_Save"]</button>
+            </div>
+        </form>
+
+        <section class="adm-panel adm-settings" aria-labelledby="card-account">
+            <h2 class="adm-panel__title" id="card-account">@L["AdminCustomer_Account"]</h2>
+
+            <div class="adm-settings__task">
+                <div>
+                    <strong>@L["AdminCustomer_PasswordTitle"]</strong>
+                    <p class="adm-field__hint">@L["AdminCustomer_PasswordHint"]</p>
+                </div>
+                <form asp-action="SendPasswordLink" asp-route-id="@Model.Id" method="post" data-confirm="@string.Format(L["AdminCustomer_PasswordConfirm"], Model.Email)" data-confirm-ok="@L["AdminCustomer_PasswordOk"]" data-confirm-tone="primary">
+                    <button type="submit" class="adm-btn adm-btn--sm">@L["AdminCustomer_PasswordButton"]</button>
+                </form>
+            </div>
+
+            @if (Model.CanSetAccess)
+            {
+                @* One choice per person: a customer, packing, customer service, Redaktor, or the whole shop panel (Root gives that) *@
+                var levels = PanelAccess.Offered(Model.ViewerIsRoot);
+                <form class="adm-settings__task adm-settings__access" asp-action="SetAccess" asp-route-id="@Model.Id" method="post"
+                      data-confirm="@L["AdminCustomer_AccessConfirm"]" data-confirm-ok="@L["AdminCustomer_AccessOk"]" data-confirm-tone="primary">
+                    <fieldset>
+                        <legend>@L["AdminCustomer_PanelTitle"]</legend>
+                        <p class="adm-field__hint">@L["AdminCustomer_PanelHint"]</p>
+                        @foreach (var level in levels)
+                        {
+                            <label class="adm-check">
+                                <input type="radio" name="access" value="@level" checked="@(Model.Access == level ? "checked" : null)" />
+                                <span class="adm-check__text"><strong>@L["AdminAccess_" + level]</strong><span>@L["AdminAccess_" + level + "_Hint"]</span></span>
+                            </label>
+                        }
+                    </fieldset>
+                    <button type="submit" class="adm-btn adm-btn--sm">@L["AdminCustomer_AccessSave"]</button>
+                </form>
+            }
+
+            @if (Model.CanManage)
+            {
+                <div class="adm-settings__task">
+                    <div>
+                        <strong>@L["AdminCustomer_BlockTitle"]</strong>
+                        <p class="adm-field__hint">@L["AdminCustomer_BlockHint"]</p>
+                    </div>
+                    @if (Model.IsBlocked)
+                    {
+                        <form asp-action="Unblock" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="adm-btn adm-btn--sm">@L["AdminCustomer_Unblock"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form class="adm-settings__inline" asp-action="Block" asp-route-id="@Model.Id" method="post" data-confirm="@string.Format(L["AdminCustomer_BlockConfirm"], Model.Email)" data-confirm-ok="@L["AdminCustomer_BlockOk"]">
+                            <label class="visually-hidden" for="days">@L["AdminCustomer_BlockFor"]</label>
+                            <select class="adm-select" id="days" name="days">
+                                <option value="7">@L["AdminCustomer_Block7"]</option>
+                                <option value="30">@L["AdminCustomer_Block30"]</option>
+                                <option value="365">@L["AdminCustomer_Block365"]</option>
+                                <option value="0">@L["AdminCustomer_BlockForever"]</option>
+                            </select>
+                            <button type="submit" class="adm-btn adm-btn--sm">@L["AdminCustomer_BlockButton"]</button>
+                        </form>
+                    }
+                </div>
+
+                <div class="adm-settings__task">
+                    <div>
+                        <strong>@L["AdminCustomer_DeleteTitle"]</strong>
+                        <p class="adm-field__hint">@L[Model.Orders.Count > 0 ? "AdminCustomer_DeleteHasOrders" : "AdminCustomer_DeleteHint"]</p>
+                    </div>
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="@string.Format(L["AdminCustomer_DeleteConfirm"], Model.Email)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                        <button type="submit" class="adm-btn adm-btn--sm adm-btn--danger" disabled="@(Model.Orders.Count > 0 ? "disabled" : null)">@L["Draft_Delete"]</button>
+                    </form>
+                </div>
+            }
+        </section>
+        </div>
+    </div>
+</div>

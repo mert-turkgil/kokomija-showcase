@@ -1,0 +1,46 @@
+@model Kokomija.Models.ViewModels.Checkout.CheckoutFailureViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* Back from Stripe without a paid order: what happened in plain words, whether money moved, and the way back. *@
+@{
+    ViewData["Robots"] = "noindex, nofollow";
+    var (title, text, icon) = Model.FailureReason switch
+    {
+        "payment_failed" => (L["Result_FailedTitle"], L["Result_FailedText"], "fa-credit-card"),
+        "payment_pending" => (L["Result_PendingTitle"], L["Result_PendingText"], "fa-hourglass-half"),
+        "expired" => (L["Result_ExpiredTitle"], L["Result_ExpiredText"], "fa-clock"),
+        "processing_error" => (L["Result_ErrorTitle"], L["Result_ErrorText"], "fa-triangle-exclamation"),
+        _ => (L["Result_CancelledTitle"], L["Result_CancelledText"], "fa-rotate-left"),
+    };
+}
+
+<div class="result">
+    <div class="result__shell result__shell--narrow">
+        <header class="result__head">
+            <span class="result__mark @(Model.FailureReason == "processing_error" ? "result__mark--error" : "result__mark--info")" aria-hidden="true">
+                <i class="fa-solid @icon"></i>
+            </span>
+            <h1 class="result__title">@title</h1>
+            <p class="result__lead">@text</p>
+            @if (Model.CartItemCount > 0)
+            {
+                <p class="result__note">@string.Format(L["Result_CartCount"], Model.CartItemCount)</p>
+            }
+        </header>
+
+        <div class="result__actions">
+            @if (Model.FailureReason != "payment_pending")
+            {
+                <a class="result__button result__button--primary" asp-controller="Cart" asp-action="Index">@L["Result_BackToCart"]</a>
+            }
+            <a class="result__button" href="@LocalizedUrl.GetContactUrl()">@L["Result_Contact"]</a>
+            <a class="result__button result__button--quiet" href="@LocalizedUrl.GetProductsUrl()">@L["Result_KeepShopping"]</a>
+        </div>
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

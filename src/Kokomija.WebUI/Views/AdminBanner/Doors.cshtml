@@ -1,0 +1,225 @@
+@model Kokomija.Models.ViewModels.Admin.AdminDoorPhotosViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The home page wardrobes (AdminBannerController.Doors): which two categories they are, what hangs in each (one to three 3D objects,
+   WardrobeItems) and the photo that may hang beside them, framed; at the bottom, a request to the developer for a new object.
+   Works without JavaScript; js/admin/wardrobe-items.js redraws the silhouette as the choice changes. Needs js/admin/lookup.js and
+   js/admin/door-photos.js for the product photos. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminDoor_Title"];
+    var colours = WardrobeItems.Colours.Keys.ToList();
+    var shapes = System.Text.Json.JsonSerializer.Serialize(WardrobeShapes.All.ToDictionary(s => s.Key, s => new[] { s.Value.ViewBox, s.Value.Path }));
+    string Token(string colour) => $"var({WardrobeItems.Colours[colour]})";
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminDoor_Title"]</h1>
+            <p class="adm-head__lead">@L["AdminDoor_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>@L["AdminDoor_SeeHome"]</a>
+            <a class="adm-btn adm-btn--ghost" asp-action="Index"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Banner"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("doors")" />
+
+    @if (TempData["BannerNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["BannerError"] is string problem)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@problem</span></p>
+    }
+
+    @if (Model.Doors.Count == 0)
+    {
+        <section class="adm-panel">
+            <div class="adm-empty">
+                <i class="fa-solid fa-door-open" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminDoor_Empty"]</p>
+                <p>@L["AdminDoor_EmptyHint"]</p>
+                @if (StaffRoles.IsShopStaff(User))
+                {
+                    <a class="adm-btn adm-btn--primary" asp-controller="AdminCategories" asp-action="Index">@L["AdminNav_Categories"]</a>
+                }
+            </div>
+        </section>
+    }
+
+    @if (Model.Choices.Count >= 2 && Model.Doors.Count == 2)
+    {
+        <section class="adm-panel" aria-labelledby="door-categories">
+            <h2 class="adm-panel__title" id="door-categories">@L["AdminDoor_CategoriesTitle"]</h2>
+            <form asp-action="DoorCategories" method="post" class="adm-door-pick">
+                <div class="adm-field">
+                    <label for="door-first">@L["AdminDoor_First"]</label>
+                    <select class="adm-select" id="door-first" name="first">
+                        @foreach (var choice in Model.Choices)
+                        {
+                            <option value="@choice.CategoryId" selected="@(choice.CategoryId == Model.Doors[0].CategoryId)">@choice.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="adm-field">
+                    <label for="door-second">@L["AdminDoor_Second"]</label>
+                    <select class="adm-select" id="door-second" name="second">
+                        @foreach (var choice in Model.Choices)
+                        {
+                            <option value="@choice.CategoryId" selected="@(choice.CategoryId == Model.Doors[1].CategoryId)">@choice.Name</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminDoor_CategoriesSave"]</button>
+                <p class="adm-field__hint adm-door-pick__hint">@L["AdminDoor_CategoriesHint"]</p>
+            </form>
+        </section>
+    }
+
+    <div class="adm-door-grid" data-wardrobe-shapes="@shapes">
+        @for (var d = 0; d < Model.Doors.Count; d++)
+        {
+            var door = Model.Doors[d];
+            var items = Model.Items.ElementAtOrDefault(d) ?? WardrobeItems.Default(d);
+            <section class="adm-panel adm-door" id="wardrobe-@(d + 1)" aria-labelledby="door-@door.CategoryId" data-door-photos data-photos-url="@Url.Action("DoorProductPhotos")">
+                <h2 class="adm-panel__title" id="door-@door.CategoryId">@string.Format(L["AdminWardrobe_Number"], d + 1, door.Name)</h2>
+
+                @* ---------- What hangs: one to three objects ---------- *@
+                <form asp-action="DoorItems" method="post" class="adm-wardrobe" data-wardrobe>
+                    <input type="hidden" name="door" value="@d" />
+                    <h3 class="adm-door__heading">@L["AdminWardrobe_ItemsTitle"]</h3>
+                    <p class="adm-field__hint">@L["AdminWardrobe_ItemsHint"]</p>
+                    @for (var slot = 0; slot < WardrobeItems.Max; slot++)
+                    {
+                        var item = items.ElementAtOrDefault(slot);
+                        var colour = item?.Colour ?? colours[(d + slot) % colours.Count];
+                        var shape = item != null && WardrobeShapes.All.TryGetValue(item.Kind, out var s) ? s : ("0 0 1 1", "");
+                        var id = $"wardrobe-{d}-{slot}";
+                        <fieldset class="adm-wardrobe__slot @(item == null ? "is-empty" : null)" data-wardrobe-slot>
+                            <legend class="adm-wardrobe__legend">@string.Format(L[slot == 0 ? "AdminWardrobe_Slot" : "AdminWardrobe_SlotOptional"], slot + 1)</legend>
+                            <div class="adm-wardrobe__row">
+                                <svg class="adm-wardrobe__shape" viewBox="@shape.Item1" style="--swatch: @Token(colour)" aria-hidden="true" data-wardrobe-shape>
+                                    <path d="@shape.Item2" />
+                                </svg>
+                                <div class="adm-field adm-wardrobe__what">
+                                    <label for="@id-kind">@L["AdminWardrobe_What"]</label>
+                                    <select class="adm-select" id="@id-kind" name="kind[@slot]" data-wardrobe-kind>
+                                        @if (slot > 0)
+                                        {
+                                            <option value="" selected="@(item == null)">@L["AdminWardrobe_Nothing"]</option>
+                                        }
+                                        @foreach (var kind in WardrobeItems.Kinds)
+                                        {
+                                            <option value="@kind" selected="@(item?.Kind == kind)">@L["Wardrobe_Kind_" + kind]</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <fieldset class="adm-wardrobe__colours" data-wardrobe-colours>
+                                <legend class="adm-wardrobe__colours-label">@L["AdminWardrobe_Colour"]</legend>
+                                @foreach (var c in colours)
+                                {
+                                    <label class="adm-wardrobe__colour">
+                                        <input type="radio" name="colour[@slot]" value="@c" checked="@(c == colour)" data-swatch="@Token(c)" />
+                                        <span class="adm-swatch adm-swatch--sm" style="--swatch: @Token(c)" aria-hidden="true"></span>
+                                        <span>@L["Wardrobe_Colour_" + c]</span>
+                                    </label>
+                                }
+                            </fieldset>
+                        </fieldset>
+                    }
+                    <button type="submit" class="adm-btn adm-btn--primary">@L["AdminWardrobe_ItemsSave"]</button>
+                </form>
+
+                @* ---------- The photo beside them, framed (optional) ---------- *@
+                <h3 class="adm-door__heading">@L["AdminWardrobe_PhotoTitle"]</h3>
+                <div class="adm-door__preview">
+                    @if (door.PhotoUrl != null)
+                    {
+                        <img src="@door.PhotoUrl" alt="@string.Format(L["AdminDoor_PhotoOf"], door.Name)" />
+                    }
+                    else
+                    {
+                        <p><i class="fa-regular fa-image" aria-hidden="true"></i>@L["AdminDoor_NoPhoto"]</p>
+                    }
+                </div>
+
+                <form asp-action="DoorUpload" method="post" enctype="multipart/form-data" class="adm-door__form">
+                    <input type="hidden" name="categoryId" value="@door.CategoryId" />
+                    <div class="adm-field">
+                        <label for="photo-@door.CategoryId">@L["AdminDoor_Upload"]</label>
+                        <partial name="_AdminFile" model="@(new AdminFileField($"photo-{door.CategoryId}", "photo", Required: true))" />
+                        <p class="adm-field__hint">@L["AdminDoor_UploadHint"]</p>
+                    </div>
+                    <button type="submit" class="adm-btn adm-btn--primary">@L["AdminDoor_UploadButton"]</button>
+                </form>
+
+                <div class="adm-field adm-door__form">
+                    <label for="product-@door.CategoryId">@L["AdminDoor_FromProduct"]</label>
+                    <partial name="_AdminProductPicker" model="@(new AdminProductPicker("product", $"product-{door.CategoryId}", null, null))" />
+                    <p class="adm-field__hint">@L["AdminDoor_FromProductHint"]</p>
+                </div>
+                <form asp-action="DoorFromProduct" method="post" class="adm-door__picks" data-door-picks hidden>
+                    <input type="hidden" name="categoryId" value="@door.CategoryId" />
+                    <p class="adm-door__picks-empty" data-door-none hidden>@L["AdminDoor_ProductNoPhotos"]</p>
+                    <div class="adm-door__thumbs" data-door-thumbs data-choose="@L["AdminDoor_ChoosePhoto"]"></div>
+                </form>
+
+                @if (door.PhotoUrl != null)
+                {
+                    <form asp-action="DoorRemove" method="post" class="adm-door__remove">
+                        <input type="hidden" name="categoryId" value="@door.CategoryId" />
+                        <button type="submit" class="adm-btn adm-btn--danger adm-btn--sm"
+                                data-confirm="@string.Format(L["AdminDoor_RemoveConfirm"], door.Name)" data-confirm-ok="@L["AdminDoor_Remove"]">
+                            <i class="fa-regular fa-trash-can" aria-hidden="true"></i>@L["AdminDoor_Remove"]
+                        </button>
+                    </form>
+                }
+            </section>
+        }
+    </div>
+
+    @* ---------- A new object: the developer's to add ---------- *@
+    <section class="adm-panel adm-wardrobe-request" id="wardrobe-request" aria-labelledby="wardrobe-request-title">
+        <h2 class="adm-panel__title" id="wardrobe-request-title">@L["AdminWardrobe_RequestTitle"]</h2>
+        <p class="adm-wardrobe-request__lead">@L["AdminWardrobe_RequestLead"]</p>
+        <form asp-action="RequestObject" method="post" class="adm-wardrobe-request__form">
+            <div class="adm-field">
+                <label for="wardrobe-request-details">@L["AdminWardrobe_RequestLabel"]</label>
+                <textarea class="adm-textarea" id="wardrobe-request-details" name="details" rows="3" required
+                          maxlength="@IDeveloperRequestService.MaxLength" placeholder="@L["AdminWardrobe_RequestPlaceholder"]"></textarea>
+                <p class="adm-field__hint">@L["AdminWardrobe_RequestHint"]</p>
+            </div>
+            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>@L["AdminWardrobe_RequestSend"]</button>
+        </form>
+
+        @if (Model.Requests.Count > 0)
+        {
+            <h3 class="adm-door__heading">@L["AdminWardrobe_RequestsTitle"]</h3>
+            <ul class="adm-requests">
+                @foreach (var request in Model.Requests)
+                {
+                    <li class="adm-requests__item">
+                        <p class="adm-requests__text">@request.Details</p>
+                        <p class="adm-requests__meta">
+                            <time datetime="@request.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@ShopClock.ToShopTime(request.CreatedAt).ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</time>
+                            <span>@request.RequestedBy</span>
+                            <span class="adm-pill @(request.DoneAt == null ? "adm-pill--warn" : "adm-pill--ok")">@L[request.DoneAt == null ? "AdminWardrobe_RequestWaiting" : "AdminWardrobe_RequestDone"]</span>
+                        </p>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+    <script src="~/js/admin/door-photos.js" asp-append-version="true"></script>
+    <script src="~/js/admin/wardrobe-items.js" asp-append-version="true"></script>
+}

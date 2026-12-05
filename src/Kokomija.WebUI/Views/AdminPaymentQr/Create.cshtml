@@ -1,0 +1,118 @@
+@model Kokomija.Models.ViewModels.Admin.AdminQrFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* Building a payment (AdminPaymentQrController.Create). The search asks the database, so this works with any size of
+   catalogue; a barcode scanner fills it too. Behaviour: js/admin/lookup.js, js/admin/payment-qr.js. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminQr_New"];
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminQr_New"]</h1>
+            <p class="adm-head__lead">@L["AdminQr_CreateLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_PaymentQr"]</a>
+        </div>
+    </header>
+
+    @if (Model.Error != null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@Model.Error</span></p>
+    }
+
+    <form method="post" asp-action="Create" data-qr-form data-dirty-guard novalidate>
+        <section class="adm-panel adm-catalogue__section" aria-label="@L["AdminQr_ListLabel"]">
+            <div class="adm-field">
+                <label for="qr-search">@L["AdminQr_Filter"]</label>
+                <p class="adm-field__hint">@L["AdminQr_FilterHint"]</p>
+                <div class="adm-lookup" data-lookup="@Url.Action("Variants", "AdminLookup")" data-lookup-empty="@L["AdminLookup_None"]">
+                    <input class="adm-input" type="search" id="qr-search" placeholder="@L["AdminLookup_Hint"]" autocomplete="off"
+                           role="combobox" aria-expanded="false" aria-autocomplete="list" data-lookup-input autofocus />
+                    <ul class="adm-lookup__results" role="listbox" data-lookup-results hidden></ul>
+                    <partial name="_AdminScan" model="@("qr-search")" />
+                </div>
+            </div>
+        </section>
+
+        <section class="adm-panel adm-panel--flush adm-catalogue__section" aria-label="@L["AdminQr_ListLabel"]">
+            <p class="adm-empty__title adm-qr-none" data-qr-empty>@L["AdminQr_NoneYet"]</p>
+            <div data-qr-lines>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="adm-qr-line" data-qr-row="@item.VariantId">
+                        <div class="adm-cat__text">
+                            <span class="adm-cat__name">@item.Name</span>
+                            <span>@item.Details</span>
+                        </div>
+                        <input class="adm-input" type="number" min="1" max="@item.Stock" inputmode="numeric" name="Quantities[@item.VariantId]" value="@item.Quantity" aria-label="@L["AdminQr_Pieces"]" data-qr-qty />
+                        <input class="adm-input" inputmode="decimal" name="Prices[@item.VariantId]" value="@item.Price" aria-label="@L["AdminQr_PriceEach"]" data-qr-price />
+                        <button type="button" class="adm-icon-btn adm-icon-btn--danger" aria-label="@L["Draft_Delete"]" data-qr-remove><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                }
+            </div>
+            <template data-qr-line>
+                <div class="adm-qr-line">
+                    <div class="adm-cat__text">
+                        <span class="adm-cat__name" data-qr-name></span>
+                        <span data-qr-details></span>
+                    </div>
+                    <input class="adm-input" type="number" min="1" inputmode="numeric" value="1" aria-label="@L["AdminQr_Pieces"]" data-qr-qty />
+                    <input class="adm-input" inputmode="decimal" aria-label="@L["AdminQr_PriceEach"]" data-qr-price />
+                    <button type="button" class="adm-icon-btn adm-icon-btn--danger" aria-label="@L["Draft_Delete"]" data-qr-remove><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+            </template>
+        </section>
+
+        <section class="adm-panel adm-form adm-form--full adm-catalogue__section" aria-label="@L["AdminQr_Options"]">
+            <label class="adm-check">
+                <input type="checkbox" name="Ships" value="true" checked="@(Model.Ships ? "checked" : null)" />
+                <input type="hidden" name="Ships" value="false" />
+                <span class="adm-check__text"><strong>@L["AdminQr_Ships"]</strong><span>@L["AdminQr_ShipsHint"]</span></span>
+            </label>
+            <div class="adm-field adm-qr-delivery">
+                <label for="DeliveryCost">@L["AdminQr_DeliveryCost"]</label>
+                <div class="adm-unit adm-unit--short"><input class="adm-input" id="DeliveryCost" name="DeliveryCost" value="@Model.DeliveryCost" inputmode="decimal" autocomplete="off" /><span>zł</span></div>
+            </div>
+            <div class="adm-catalogue__dates">
+                <div class="adm-field">
+                    <label for="ValidMinutes">@L["AdminQr_ValidFor"]</label>
+                    <select class="adm-select" id="ValidMinutes" name="ValidMinutes">
+                        <option value="30" selected="@(Model.ValidMinutes == 30 ? "selected" : null)">@L["AdminQr_Valid30"]</option>
+                        <option value="120" selected="@(Model.ValidMinutes == 120 ? "selected" : null)">@L["AdminQr_Valid120"]</option>
+                        <option value="1440" selected="@(Model.ValidMinutes == 1440 ? "selected" : null)">@L["AdminQr_Valid1440"]</option>
+                        <option value="10080" selected="@(Model.ValidMinutes == 10080 ? "selected" : null)">@L["AdminQr_Valid10080"]</option>
+                        <option value="43200" selected="@(Model.ValidMinutes == 43200 ? "selected" : null)">@L["AdminQr_Valid43200"]</option>
+                    </select>
+                </div>
+                <div class="adm-field">
+                    <label for="Email">@L["AdminQr_Email"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <input class="adm-input" type="email" id="Email" name="Email" value="@Model.Email" maxlength="200" autocomplete="off" />
+                </div>
+            </div>
+            <div class="adm-field">
+                <label for="Note">@L["AdminQr_Note"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                <input class="adm-input" id="Note" name="Note" value="@Model.Note" maxlength="200" autocomplete="off" />
+            </div>
+            <label class="adm-check">
+                <input type="checkbox" name="RequireAccount" value="true" checked="@(Model.RequireAccount ? "checked" : null)" />
+                <input type="hidden" name="RequireAccount" value="false" />
+                <span class="adm-check__text"><strong>@L["AdminQr_RequireAccount"]</strong><span>@L["AdminQr_RequireAccountHint"]</span></span>
+            </label>
+        </section>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <strong class="adm-qr-total" aria-live="polite">@L["AdminQr_Total"] <span data-qr-total>–</span></strong>
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-qrcode" aria-hidden="true"></i>@L["AdminQr_Show"]</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+    <script src="~/js/admin/payment-qr.js" asp-append-version="true"></script>
+}

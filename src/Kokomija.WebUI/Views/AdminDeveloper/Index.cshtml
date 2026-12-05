@@ -1,0 +1,147 @@
+@model Kokomija.Models.ViewModels.Admin.AdminDeveloperViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Root only (AdminDeveloperController): commission, payouts, kill switch. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Commission"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString("C2", pl);
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    var frequencies = new[] { "Daily", "Weekly", "BiWeekly", "Monthly" };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Commission"]</h1>
+            <p class="adm-head__lead">@L["AdminDev_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Earnings")">@L["AdminNav_Earnings"]</a>
+        </div>
+    </header>
+
+    @if (TempData["DeveloperNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["DeveloperError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+    @if (!Model.Configured)
+    {
+        <p class="adm-alert adm-alert--warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@L["AdminDev_NotConfigured"]</span></p>
+    }
+
+    <ul class="adm-money">
+        <li class="adm-money__main"><span>@L["AdminDev_Waiting"]</span><strong>@Money(Model.WaitingPayout)</strong><small>@L["AdminDev_WaitingHint"]</small></li>
+        <li><span>@L["AdminDev_ThisMonth"]</span><strong>@Money(Model.EarnedThisMonth)</strong></li>
+        <li><span>@L["AdminDev_Total"]</span><strong>@Money(Model.EarnedTotal)</strong><small>@L["AdminDev_TotalHint"]</small></li>
+        <li><span>@L["AdminDev_Paid"]</span><strong>@Money(Model.PaidOut)</strong></li>
+    </ul>
+
+    <form class="adm-panel adm-form adm-form--full adm-catalogue__section" method="post" asp-action="SaveRate" data-dirty-guard novalidate>
+        <h2 class="adm-panel__title">@L["AdminDev_RateTitle"]</h2>
+        <div class="adm-catalogue__dates">
+            <div class="adm-field">
+                <label for="Rate">@L["AdminDev_Rate"]</label>
+                <div class="adm-unit"><input class="adm-input" id="Rate" name="Rate" value="@Model.Rate" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("Rate") != null ? "true" : null)" /><span>%</span></div>
+                @if (Error("Rate") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+            </div>
+            <div class="adm-field">
+                <label for="MinimumPayout">@L["AdminDev_Minimum"]</label>
+                <div class="adm-unit"><input class="adm-input" id="MinimumPayout" name="MinimumPayout" value="@Model.MinimumPayout" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("MinimumPayout") != null ? "true" : null)" /><span>zł</span></div>
+                @if (Error("MinimumPayout") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+            </div>
+            <div class="adm-field">
+                <label for="Frequency">@L["AdminDev_Frequency"]</label>
+                <select class="adm-select" id="Frequency" name="Frequency">
+                    @foreach (var frequency in frequencies)
+                    {
+                        <option value="@frequency" selected="@(Model.Frequency == frequency ? "selected" : null)">@L["AdminDev_Frequency_" + frequency]</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <label class="adm-check">
+            <input type="checkbox" name="AutoPayout" value="true" checked="@(Model.AutoPayout ? "checked" : null)" />
+            <input type="hidden" name="AutoPayout" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminDev_Auto"]</strong><span>@L["AdminDev_AutoHint"]</span></span>
+        </label>
+        <div>
+            <button type="submit" class="adm-btn adm-btn--primary">@L["AdminEdit_Save"]</button>
+        </div>
+    </form>
+
+    <section class="adm-panel adm-settings adm-catalogue__section" aria-labelledby="dev-payout">
+        <div class="adm-settings__head">
+            <h2 class="adm-panel__title" id="dev-payout">@L["AdminDev_PayoutTitle"]</h2>
+            <span class="adm-pill @(Model.AccountState == "ready" ? "adm-pill--ok" : "adm-pill--warn")">@L["AdminDev_Account_" + (Model.HasAccount ? Model.AccountState : "none")]</span>
+        </div>
+        <p class="adm-field__hint">@L[Model.HasAccount ? "AdminDev_PayoutHint" : "AdminDev_NoAccountHint"]</p>
+        @if (Model.HasAccount)
+        {
+            <form asp-action="Payout" method="post" data-confirm="@string.Format(L["AdminDev_PayoutConfirm"], Money(Model.WaitingPayout))" data-confirm-ok="@L["AdminDev_PayoutOk"]" data-confirm-tone="primary">
+                <button type="submit" class="adm-btn" disabled="@(Model.WaitingPayout <= 0 ? "disabled" : null)">@L["AdminDev_PayoutButton"]</button>
+            </form>
+        }
+    </section>
+
+    @{ var photos = Model.Photos; }
+    <section class="adm-panel adm-settings adm-catalogue__section" aria-labelledby="dev-photos">
+        <h2 class="adm-panel__title" id="dev-photos">@L["AdminDev_PhotosTitle"]</h2>
+        <p class="adm-field__hint">@L["AdminDev_PhotosHint"]</p>
+        @if (photos?.WalkStartedUtc is not DateTime started)
+        {
+            <p>@L["AdminDev_PhotosNotYet"]</p>
+        }
+        else
+        {
+            var when = ShopClock.ToShopTime(photos.WalkEndedUtc ?? started).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+            <p>@string.Format(L[photos.Walking ? "AdminDev_PhotosWalking" : "AdminDev_PhotosWalked"], photos.Checked, photos.Photos, when)</p>
+            <p>@string.Format(L["AdminDev_PhotosCounts"], photos.Made, photos.Failed, photos.Removed)</p>
+        }
+    </section>
+
+    <section class="adm-panel adm-settings adm-catalogue__section" aria-labelledby="dev-switch">
+        <div class="adm-settings__head">
+            <h2 class="adm-panel__title" id="dev-switch">@L["AdminDev_SwitchTitle"]</h2>
+            <span class="adm-pill @(Model.IsClosed ? "adm-pill--danger" : "adm-pill--ok")">@(Model.IsClosed ? L["AdminSettings_StateClosed"] : L["AdminSettings_StateOpen"])</span>
+        </div>
+        @if (Model.IsClosed)
+        {
+            <p class="adm-field__hint">@L[Model.ClosedByDeveloper ? "AdminDev_ClosedByYou" : "AdminDev_ClosedByShop"]</p>
+            <ul class="adm-settings__facts">
+                @if (!string.IsNullOrWhiteSpace(Model.ClosureReason))
+                {
+                    <li><span>@L["AdminSettings_Reason"]</span><strong>@Model.ClosureReason</strong></li>
+                }
+                <li><span>@L["AdminSettings_ReopensAt"]</span><strong>@(Model.ReopenAt is DateTime at ? ShopClock.ToShopTime(at).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture) : L["AdminSettings_NoReopen"])</strong></li>
+            </ul>
+            <form asp-action="OpenSite" method="post" data-confirm="@L["AdminSettings_OpenConfirm"]" data-confirm-ok="@L["AdminSettings_OpenOk"]" data-confirm-tone="primary">
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-store" aria-hidden="true"></i>@L["AdminSettings_OpenButton"]</button>
+            </form>
+        }
+        else
+        {
+            <p class="adm-field__hint">@L["AdminDev_SwitchHint"]</p>
+            <form class="adm-form adm-form--full" asp-action="CloseSite" method="post" data-confirm="@L["AdminDev_SwitchConfirm"]" data-confirm-ok="@L["AdminSettings_CloseOk"]">
+                <div class="adm-field">
+                    <label for="reason">@L["AdminSettings_Reason"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <p class="adm-field__hint">@L["AdminSettings_ReasonHint"]</p>
+                    <input class="adm-input" id="reason" name="reason" maxlength="200" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="reopenOn">@L["AdminDev_ReopenOn"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <input class="adm-input adm-input--short" type="date" id="reopenOn" name="reopenOn" />
+                </div>
+                <div>
+                    <button type="submit" class="adm-btn adm-btn--danger"><i class="fa-solid fa-store-slash" aria-hidden="true"></i>@L["AdminSettings_CloseButton"]</button>
+                </div>
+            </form>
+        }
+    </section>
+</div>

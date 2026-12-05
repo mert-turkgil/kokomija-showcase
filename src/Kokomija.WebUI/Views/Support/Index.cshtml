@@ -1,0 +1,46 @@
+@model List<Kokomija.Models.ViewModels.Support.SupportRow>
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@{
+    Layout = "~/Views/Account/_AccountLayout.cshtml";
+    ViewData["Title"] = L["Support_Title"];
+    ViewData["AccountSection"] = "support";
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["Support_Title"]</h1>
+    <p class="acct-head__lead">@L["Support_Lead"]</p>
+</header>
+
+@if (Model.Count > 0)
+{
+    <p><a class="acct-button acct-button--primary" asp-action="New"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["Support_New"]</a></p>
+    <section class="acct-card">
+        <ul class="acct-orders">
+            @foreach (var ticket in Model)
+            {
+                <li>
+                    <a class="acct-order" asp-action="Ticket" asp-route-id="@ticket.Id">
+                        <span class="acct-order__main">
+                            <strong>@ticket.Subject</strong>
+                            <small>@L[$"Support_Category_{ticket.Category}"] · @ShopClock.ToShopTime(ticket.LastMessageAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture)</small>
+                        </span>
+                        <span class="acct-status acct-status--@(ticket.Status == SupportStatus.WaitingForCustomer ? "ok" : "wait")">@L[$"Support_Status_{ticket.Status}"]</span>
+                        <i class="fa-solid fa-chevron-right acct-order__go" aria-hidden="true"></i>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+else
+{
+    <div class="acct-empty acct-card">
+        <i class="fa-regular fa-comments" aria-hidden="true"></i>
+        <p>@L["Support_Empty"]</p>
+        <a class="acct-button acct-button--primary" asp-action="New">@L["Support_New"]</a>
+    </div>
+}

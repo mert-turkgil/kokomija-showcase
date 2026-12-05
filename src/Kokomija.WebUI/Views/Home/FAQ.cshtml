@@ -1,0 +1,141 @@
+@using Kokomija.Models.ViewModels
+@using System.Globalization
+@model FAQViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* Two parts. At the top, the shop's assistant set into the page (the same answers, matching and "write to us" as the
+   corner chat, which this page leaves out) beside a short introduction. Below, every question and answer built from
+   the shop's real rules (HomeController.FAQ) as native <details>: for reading, for Google and without JS. js/faq.js
+   opens the question named in the address. Styles: pages/_faq.scss. *@
+@{
+    ViewData[Kokomija.ViewComponents.AssistantViewComponent.InlineKey] = true;
+    ViewData["Title"] = Model.MetaTitle;
+    ViewData["MetaDescription"] = Model.MetaDescription;
+    ViewData["CanonicalUrl"] = Model.CanonicalUrl;
+    var polish = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString(v % 1 == 0 ? "C0" : "C2", polish);
+    var faqLd = new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "FAQPage",
+        ["mainEntity"] = Model.Groups.SelectMany(g => g.Items).Select(i => new Dictionary<string, object>
+        {
+            ["@type"] = "Question",
+            ["name"] = i.Question,
+            ["acceptedAnswer"] = new Dictionary<string, object> { ["@type"] = "Answer", ["text"] = i.Answer }
+        }).ToList()
+    };
+}
+
+@section Meta {
+    @JsonLd.Script(faqLd)
+}
+
+<div class="faq" data-faq>
+    <div class="faq__hero">
+        <div class="faq__intro">
+            <h1 class="faq__title">@L["FaqPage_Title"]</h1>
+            <p class="faq__lead">@L["FaqPage_HeroLead"]</p>
+        </div>
+
+        @* Right after the title on phones, so the chat is the first thing to use *@
+        <div class="faq__chat">
+            @await Component.InvokeAsync("Assistant", new { inline = true })
+        </div>
+
+        <div class="faq__more">
+            <ul class="faq__points">
+                <li class="faq__point">
+                    <span class="faq__point-icon" aria-hidden="true"><i class="fa-solid fa-bolt"></i></span>
+                    <span class="faq__point-text"><strong>@L["FaqPage_Point1Title"]</strong>@L["FaqPage_Point1Text"]</span>
+                </li>
+                <li class="faq__point">
+                    <span class="faq__point-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="faq__point-text"><strong>@L["FaqPage_Point2Title"]</strong>@L["FaqPage_Point2Text"]</span>
+                </li>
+                <li class="faq__point">
+                    <span class="faq__point-icon" aria-hidden="true"><i class="fa-regular fa-envelope"></i></span>
+                    <span class="faq__point-text">
+                        <strong>@L["FaqPage_Point3Title"]</strong>
+                        <span>@L["FaqPage_Point3Text"] <a href="mailto:@Model.ContactEmail">@Model.ContactEmail</a></span>
+                    </span>
+                </li>
+            </ul>
+            <a class="faq__jump" href="#pytania">@L["FaqPage_Jump"]<i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+        </div>
+    </div>
+
+    @* Every question: the topics as an index beside them from lg (sticky), as a row of links above them below that *@
+    <div class="faq__shell">
+        <h2 class="faq__list-title" id="pytania">@L["FaqPage_AllTitle"]</h2>
+        <nav class="faq__topics" aria-label="@L["Faq_Groups"]">
+            @foreach (var group in Model.Groups)
+            {
+                <a class="faq__topic" href="#@group.Id"><i class="fa-solid @group.Icon" aria-hidden="true"></i>@group.Title</a>
+            }
+        </nav>
+
+        <div class="faq__groups">
+        @foreach (var group in Model.Groups)
+        {
+            <section class="faq__group" id="@group.Id" aria-labelledby="@(group.Id)-title">
+                <h3 class="faq__group-title" id="@(group.Id)-title"><i class="fa-solid @group.Icon" aria-hidden="true"></i>@group.Title</h3>
+                @foreach (var item in group.Items)
+                {
+                    <details class="faq__item" id="@item.Id" data-faq-item>
+                        <summary>@item.Question</summary>
+                        <div class="faq__answer">
+                            <p>@item.Answer</p>
+                            @if (item.ShowRates)
+                            {
+                                <div class="faq__table-wrap">
+                                    <table class="faq__rates">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">@L["Faq_RateMethod"]</th>
+                                                <th scope="col">@L["Faq_RatePrice"]</th>
+                                                <th scope="col">@L["Faq_RateFree"]</th>
+                                                <th scope="col">@L["Faq_RateTime"]</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var rate in Model.Rates)
+                                            {
+                                                <tr>
+                                                    <th scope="row">@rate.Name @if (rate.PolandOnly) {<small>@L["Faq_RatePoland"]</small>}</th>
+                                                    <td>@Money(rate.Price)</td>
+                                                    <td>@(rate.FreeFrom.HasValue ? Money(rate.FreeFrom.Value) : "—")</td>
+                                                    <td>@string.Format(L["Faq_RateDays"], rate.MinDays == rate.MaxDays ? $"{rate.MinDays}" : $"{rate.MinDays}–{rate.MaxDays}")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+            </section>
+        }
+
+        <section class="faq__contact" aria-labelledby="faq-contact">
+            <h2 id="faq-contact">@L["Faq_ContactTitle"]</h2>
+            <p>@string.Format(L["Faq_ContactText"], Model.ContactEmail)</p>
+            <div class="faq__contact-actions">
+                <a class="faq__button faq__button--primary" href="@LocalizedUrl.GetContactUrl()">@L["Faq_ContactButton"]</a>
+                <a class="faq__button" href="mailto:@Model.ContactEmail">@Model.ContactEmail</a>
+            </div>
+        </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/faq.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

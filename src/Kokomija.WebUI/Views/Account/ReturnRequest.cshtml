@@ -1,0 +1,96 @@
+@model Kokomija.Models.ViewModels.Account.ReturnRequestViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* The withdrawal function: the button on the order page opens this form, and the submit button is the separate confirm
+   step. Only the items are needed: reason, words and photos are optional. The controller builds the stored description. *@
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountSection"] = "returns";
+    ViewData["Title"] = string.Format(L["AccountPage_ReturnFormTitle"], Model.OrderNumber);
+    var reasons = Kokomija.Services.ReturnReasons.All;
+}
+
+<a class="acct-back" asp-action="OrderDetails" asp-route-id="@Model.OrderId"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@string.Format(L["AccountPage_OrderNo"], Model.OrderNumber)</a>
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@string.Format(L["AccountPage_ReturnFormTitle"], Model.OrderNumber)</h1>
+    <p class="acct-head__lead">@L["AccountPage_ReturnLead"]</p>
+    @if (Model.DeadlineNote != null)
+    {
+        <p class="acct-head__lead">@Model.DeadlineNote</p>
+    }
+</header>
+
+<form asp-action="ReturnRequest" method="post" enctype="multipart/form-data" class="acct-form acct-card" novalidate data-account-form>
+    <input type="hidden" asp-for="OrderId" />
+    <input type="hidden" asp-for="OrderNumber" />
+    <input type="hidden" asp-for="OrderStatus" />
+    <div asp-validation-summary="ModelOnly" class="acct-alert acct-alert--error" role="alert"></div>
+
+    <fieldset class="acct-fieldset">
+        <legend>@L["AccountPage_ReturnWhich"]</legend>
+        <div class="acct-choices">
+            @foreach (var item in Model.OrderItems)
+            {
+                <div class="acct-choice-row">
+                <label class="acct-choice">
+                    <input type="checkbox" name="SelectedItemIds" value="@item.Id" checked="@Model.SelectedItemIds.Contains(item.Id)" />
+                    <span class="acct-choice__name">
+                        @item.ProductName
+                        <small>@string.Join(" · ", new[] { item.SizeName, item.ColorName, string.Format(L["AccountPage_Items"], item.Quantity) }.Where(v => !string.IsNullOrWhiteSpace(v)))</small>
+                    </span>
+                    <span class="acct-choice__price">@item.TotalPrice.ToString("N2", CultureInfo.CurrentCulture) zł</span>
+                </label>
+                @if (item.Quantity > 1)
+                {
+                    <label class="acct-pieces">
+                        <span>@L["AccountPage_ReturnHowMany"]</span>
+                        <input type="number" name="Quantities[@item.Id]" min="1" max="@item.Quantity" value="@item.Quantity" inputmode="numeric" />
+                    </label>
+                }
+                </div>
+            }
+        </div>
+    </fieldset>
+
+    <div class="acct-field">
+        <label asp-for="Reason">@L["AccountPage_ReturnWhy"]</label>
+        <select asp-for="Reason">
+            <option value="">@L["AccountPage_ReturnChoose"]</option>
+            @foreach (var reason in reasons)
+            {
+                <option value="@reason.Value" selected="@(Model.Reason == reason.Value)">@L[reason.Key]</option>
+            }
+        </select>
+        <span asp-validation-for="Reason" class="acct-invalid"></span>
+        <p class="acct-field__hint">@L["AccountPage_ReturnDefect"] <a class="acct-link" asp-controller="Support" asp-action="New" asp-route-orderId="@Model.OrderId">@L["AccountPage_ReturnDefectLink"]</a></p>
+    </div>
+
+    <div class="acct-field">
+        <label asp-for="Details">@L["AccountPage_ReturnDetails"]</label>
+        <textarea asp-for="Details" rows="4" maxlength="2000" placeholder="@L["AccountPage_ReturnDetailsHint"]"></textarea>
+        <span asp-validation-for="Details" class="acct-invalid"></span>
+    </div>
+
+    <div class="acct-field">
+        <span class="acct-field__label" id="photos-label">@L["AccountPage_ReturnPhotos"]</span>
+        <label class="acct-upload">
+            <input type="file" name="Photos" accept="image/jpeg,image/png,image/webp" multiple aria-labelledby="photos-label" aria-describedby="photos-hint"
+                   data-account-photos data-max="5" data-chosen="@L["AccountPage_ReturnPhotosChosen"]" />
+            <i class="fa-solid fa-camera" aria-hidden="true"></i>
+            <span data-account-photos-label>@L["AccountPage_AddPhotos"]</span>
+        </label>
+        <p class="acct-field__hint" id="photos-hint">@L["AccountPage_ReturnPhotosHint"]</p>
+        <ul class="acct-previews" data-account-previews></ul>
+    </div>
+
+    <p class="acct-note">@L["AccountPage_ReturnPolicy"]</p>
+    <button type="submit" class="acct-button acct-button--primary acct-button--wide">
+        <span class="acct-spinner" aria-hidden="true"></span>@L["AccountPage_ReturnSubmit"]
+    </button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

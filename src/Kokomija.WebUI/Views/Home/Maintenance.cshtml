@@ -1,0 +1,82 @@
+@model Kokomija.Models.ViewModels.MaintenanceViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@* What shoppers see while Root has closed the site (SiteClosure). Standalone on purpose: every link of the shop
+   layout would only lead back here. Shown at the address the shopper asked for (503 via HomeController.Status) and
+   at /pl/w-trakcie-konserwacji, /en/in-maintenance. Styles: pages/_maintenance.scss. *@
+@{
+    Layout = null;
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "en" : "pl";
+    var staffOpen = !string.IsNullOrEmpty(Model.Error);
+}
+<!DOCTYPE html>
+<html lang="@lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <title>@L["Maintenance_Title"] - Kokomija</title>
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/fa-site.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+</head>
+<body class="maint-page">
+    <main class="maint" data-account>
+        <div class="maint__shell">
+            <img class="maint__logo" src="~/img/brand/kokomija-logo.png" alt="Kokomija" width="150" height="60" />
+
+            <header class="maint__head">
+                <span class="result__mark result__mark--info" aria-hidden="true"><i class="fa-solid fa-scissors"></i></span>
+                <h1 class="result__title">@L["Maintenance_Title"]</h1>
+                <span class="maint__seam" aria-hidden="true"></span>
+                <p class="result__lead">@(string.IsNullOrWhiteSpace(Model.Reason) ? L["Maintenance_Text"] : Model.Reason)</p>
+            </header>
+
+            <ul class="maint__facts">
+                @if (Model.ReopenAt is DateTime reopen)
+                {
+                    <li><i class="fa-regular fa-clock" aria-hidden="true"></i><span>@string.Format(L["Maintenance_Reopen"], reopen.ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture))</span></li>
+                }
+                <li><i class="fa-regular fa-envelope" aria-hidden="true"></i><span>@L["Maintenance_Contact"] <a class="acct-link" href="mailto:@Model.ContactEmail">@Model.ContactEmail</a></span></li>
+                <li><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span>@L["Maintenance_Cart"]</span></li>
+            </ul>
+
+            <nav class="maint__langs" aria-label="@L["Maintenance_Language"]">
+                <a href="/pl/w-trakcie-konserwacji" hreflang="pl" lang="pl" aria-current="@(lang == "pl" ? "true" : null)">Polski</a>
+                <a href="/en/in-maintenance" hreflang="en" lang="en" aria-current="@(lang == "en" ? "true" : null)">English</a>
+            </nav>
+
+            <details class="maint__staff" open="@staffOpen">
+                <summary>@L["Maintenance_StaffTitle"]</summary>
+                <form method="post" action="@Url.Action("MaintenanceLogin", "Account")" class="maint__form" novalidate data-account-form>
+                    <input type="hidden" name="__RequestVerificationToken" value="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    @if (staffOpen)
+                    {
+                        <p class="acct-alert acct-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@Model.Error</span></p>
+                    }
+                    <div class="acct-field">
+                        <label for="maint-email">@L["Auth_EmailAddress"]</label>
+                        <input id="maint-email" name="email" type="email" autocomplete="username" inputmode="email" required />
+                    </div>
+                    <div class="acct-field">
+                        <label for="maint-password">@L["Auth_Password"]</label>
+                        <input id="maint-password" name="password" type="password" autocomplete="current-password" required />
+                    </div>
+                    <button type="submit" class="acct-button acct-button--primary"><span class="acct-spinner" aria-hidden="true"></span>@L["Maintenance_StaffButton"]</button>
+                </form>
+            </details>
+        </div>
+    </main>
+
+    <script src="~/js/kk.js" asp-append-version="true"></script>
+    <script src="~/js/account.js" asp-append-version="true"></script>
+</body>
+</html>

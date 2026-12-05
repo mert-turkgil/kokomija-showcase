@@ -1,0 +1,6 @@
+// Listings: all products, a category, a search (Views/Product/Index).
+// After the base stylesheet (shop.css), so its rules win where both style an element.
+
+@import '../page-kit';
+
+@import '../pages/listing';

@@ -1,0 +1,37 @@
+// ============================================
+// Browser surfaces: the parts the browser draws (selection, focus ring, caret, scrollbar,
+// underline offset) carry the palette too.
+// ============================================
+
+html {
+  // Clip, not hide: no horizontal scroll and position: sticky keeps working
+  overflow-x: clip;
+  scrollbar-color: var(--kk-line-strong) var(--kk-surface-sunken);
+  accent-color: var(--kk-primary);
+}
+
+body {
+  overflow-x: clip;
+  caret-color: var(--kk-accent);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--kk-terracotta-500) 30%, transparent);
+  color: var(--kk-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--kk-focus);
+  outline-offset: 3px;
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+// Prices and counters line up digit by digit
+.cart-badge,
+.cart-item-price {
+  font-variant-numeric: tabular-nums;
+}

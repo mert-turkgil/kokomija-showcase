@@ -1,0 +1,89 @@
+@model Kokomija.Models.ViewModels.Admin.AdminNewsletterPreviewViewModel
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* An announcement as subscribers will get it, in both languages (AdminNewsletterController.Mail in a frame), with Send.
+   A draft can be changed, tried on the staff member's own mailbox, deleted or sent. *@
+@{
+    ViewData["Title"] = Model.TitlePl;
+    var draft = Model.Status == NewsletterIssueStatus.Draft;
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@Model.TitlePl</h1>
+            <p class="adm-head__lead">@L["AdminNewsletter_Kind_" + Model.Kind] · @L["Notice_Topic" + Model.Topic]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Newsletter"]</a>
+        </div>
+    </header>
+
+    @if (TempData["NewsletterNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["NewsletterError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    @if (draft)
+    {
+        <section class="adm-panel adm-news__send" aria-labelledby="news-send">
+            <h2 class="adm-panel__title" id="news-send">@string.Format(L["AdminNewsletter_WillReachShort"], Model.Recipients)</h2>
+            <p class="adm-field__hint">@L["AdminNewsletter_SendHint"]</p>
+            <div class="adm-news__actions">
+                @if (Model.Recipients > 0)
+                {
+                    <form asp-action="Send" asp-route-id="@Model.Id" method="post"
+                          data-confirm="@string.Format(L["AdminNewsletter_SendConfirm"], Model.Recipients)" data-confirm-ok="@L["AdminNewsletter_SendOk"]" data-confirm-tone="primary">
+                        <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>@string.Format(L["AdminNewsletter_SendButton"], Model.Recipients)</button>
+                    </form>
+                }
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Compose", new { issue = Model.Id })"><i class="fa-solid fa-pen" aria-hidden="true"></i>@L["AdminNewsletter_Change"]</a>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                      data-confirm="@L["AdminNewsletter_DeleteConfirm"]" data-confirm-ok="@L["AdminNewsletter_Delete"]">
+                    <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminNewsletter_Delete"]</button>
+                </form>
+            </div>
+            <form class="adm-mail__test" asp-action="Test" asp-route-id="@Model.Id" method="post">
+                <div class="adm-field">
+                    <label for="news-test-to">@L["AdminNewsletter_TestTo"]</label>
+                    <input class="adm-input" id="news-test-to" name="to" type="email" value="@Model.Me" autocomplete="email" maxlength="320" />
+                </div>
+                <button type="submit" class="adm-btn adm-btn--ghost"><i class="fa-regular fa-envelope" aria-hidden="true"></i>@L["AdminNewsletter_TestSend"]</button>
+            </form>
+        </section>
+    }
+    else
+    {
+        <p class="adm-alert @(Model.Status == NewsletterIssueStatus.Sending ? null : "adm-alert--ok")" role="status">
+            <i class="fa-solid @(Model.Status == NewsletterIssueStatus.Sending ? "fa-paper-plane" : "fa-circle-check")" aria-hidden="true"></i>
+            <span>
+                @(Model.Status == NewsletterIssueStatus.Sending
+                    ? string.Format(L["AdminNewsletter_Progress"], Model.Sent + Model.Failed, Model.Recipients)
+                    : string.Format(L["AdminNewsletter_Done"], Model.Sent, Model.Failed))
+            </span>
+        </p>
+        @if (Model.Status == NewsletterIssueStatus.Sending)
+        {
+            <form asp-action="Stop" asp-route-id="@Model.Id" method="post" data-confirm="@L["AdminNewsletter_StopConfirm"]" data-confirm-ok="@L["AdminNewsletter_Stop"]">
+                <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminNewsletter_Stop"]</button>
+            </form>
+        }
+    }
+
+    <div class="adm-news__previews">
+        <section class="adm-panel" aria-labelledby="news-pl">
+            <h2 class="adm-panel__title" id="news-pl">@L["AdminNewsletter_InPolish"]</h2>
+            <iframe class="adm-news__frame" src="@Url.Action("Mail", new { id = Model.Id, lang = "pl" })" title="@L["AdminNewsletter_InPolish"]" loading="lazy"></iframe>
+        </section>
+        <section class="adm-panel" aria-labelledby="news-en">
+            <h2 class="adm-panel__title" id="news-en">@L["AdminNewsletter_InEnglish"]</h2>
+            <iframe class="adm-news__frame" src="@Url.Action("Mail", new { id = Model.Id, lang = "en" })" title="@L["AdminNewsletter_InEnglish"]" loading="lazy"></iframe>
+        </section>
+    </div>
+</div>

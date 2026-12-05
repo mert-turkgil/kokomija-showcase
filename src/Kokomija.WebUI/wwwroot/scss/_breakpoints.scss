@@ -1,0 +1,14 @@
+// ============================================
+// KOKOMIJA - Breakpoints (Sass only, no CSS output)
+// Read by the from()/until() mixins in utilities/_mixins.scss, in the base stylesheet and in every page file.
+// ============================================
+
+// Breakpoints for the mixins in utilities/_mixins.scss (Sass needs them at compile time)
+$kk-breakpoints: (
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  nav: 1100px,   // the category bar fits from here; below it the drawer takes over
+  xl: 1280px,
+  xxl: 1440px
+);

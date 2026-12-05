@@ -1,0 +1,12 @@
+@inject Kokomija.Services.ITurnstileService Turnstile
+
+@* Goes inside every public form: a hidden field only bots fill in (Helpers/BotTrap), and Cloudflare's check once both
+   keys are set (ITurnstileService.IsEnabled). *@
+<div class="signin__trap" aria-hidden="true">
+    <input type="text" name="website_url" tabindex="-1" autocomplete="off" />
+</div>
+@if (Turnstile.IsEnabled)
+{
+    <div class="cf-turnstile signin__turnstile" data-sitekey="@Turnstile.SiteKey" data-theme="auto"></div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}

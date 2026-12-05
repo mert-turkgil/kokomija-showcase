@@ -1,0 +1,72 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Menu"];
+    string Money(decimal v) => v.ToString("N2", CultureInfo.CurrentCulture) + " zł";
+    var ladder = Kokomija.Services.VipTiers.Ladder.OrderBy(t => t.From).ToList();
+    var tier = Kokomija.Services.VipTiers.ForTotalSpent(Model.TotalSpent);
+    var current = ladder.FirstOrDefault(t => t.Tier == tier);
+    var next = ladder.FirstOrDefault(t => t.From > Model.TotalSpent);
+    var progress = next.Tier != null && next.From > 0 ? (int)Math.Clamp(Model.TotalSpent / next.From * 100, 0, 100) : 100;
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@string.Format(L["AccountPage_Hello"], string.IsNullOrWhiteSpace(Model.FirstName) ? Model.Email : Model.FirstName)</h1>
+    <p class="acct-head__lead">@L["AccountPage_HelloLead"]</p>
+</header>
+
+<section class="acct-vip" aria-label="VIP">
+    @if (current.Tier != null)
+    {
+        <p class="acct-vip__tier">@string.Format(L["AccountPage_VipTier"], current.Tier)</p>
+        <p class="acct-vip__line">@string.Format(L["AccountPage_VipDiscount"], current.Discount.ToString("0.##", CultureInfo.CurrentCulture))</p>
+    }
+    else
+    {
+        <p class="acct-vip__tier">@L["AccountPage_VipNone"]</p>
+    }
+    @if (next.Tier != null)
+    {
+        <div class="acct-vip__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress" aria-label="VIP">
+            <span style="--progress: @((progress / 100.0).ToString("0.###", CultureInfo.InvariantCulture))"></span>
+        </div>
+        <p class="acct-vip__next">@string.Format(L["AccountPage_VipNext"], Money(next.From - Model.TotalSpent), next.Tier, next.Discount.ToString("0.##", CultureInfo.CurrentCulture))</p>
+    }
+    else
+    {
+        <p class="acct-vip__next">@L["AccountPage_VipTop"]</p>
+    }
+    <a class="acct-link" asp-action="Coupons">@L["AccountPage_Coupons"] <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+</section>
+
+<dl class="acct-stats">
+    <div><dt>@L["AccountPage_StatOrders"]</dt><dd>@Model.TotalOrders</dd></div>
+    <div><dt>@L["AccountPage_StatSpent"]</dt><dd>@Money(Model.TotalSpent)</dd></div>
+    <div><dt>@L["AccountPage_Wishlist"]</dt><dd>@Model.WishlistCount</dd></div>
+    <div><dt>@L["AccountPage_StatReturns"]</dt><dd>@Model.PendingReturnRequests</dd></div>
+</dl>
+
+<section class="acct-card" aria-labelledby="acct-recent">
+    <div class="acct-card__head">
+        <h2 class="acct-card__title" id="acct-recent">@L["AccountPage_LastOrders"]</h2>
+        @if (Model.TotalOrders > 0)
+        {
+            <a class="acct-link" asp-action="Orders">@L["AccountPage_SeeAllOrders"] <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        }
+    </div>
+    @if (Model.RecentOrders.Any())
+    {
+        <partial name="_OrderList" model="Model.RecentOrders" />
+    }
+    else
+    {
+        <div class="acct-empty">
+            <p>@L["AccountPage_NoOrders"]</p>
+            <a class="acct-button acct-button--primary" href="@LocalizedUrl.GetProductsUrl()">@L["AccountPage_StartShopping"]</a>
+        </div>
+    }
+</section>

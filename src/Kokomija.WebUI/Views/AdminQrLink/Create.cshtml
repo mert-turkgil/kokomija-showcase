@@ -1,0 +1,75 @@
+@model Kokomija.Models.ViewModels.Admin.AdminQrLinkFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* One printable code (AdminQrLinkController.Create). Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminQrLink_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminQrLink_Add"]</h1>
+            <p class="adm-head__lead">@L["AdminQrLink_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_QrLinks"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Create" data-dirty-guard novalidate>
+        <div class="adm-field">
+            <label for="Label">@L["AdminQrLink_Label"]</label>
+            <p class="adm-field__hint">@L["AdminQrLink_LabelHint"]</p>
+            <input class="adm-input" id="Label" name="Label" value="@Model.Label" maxlength="200" autocomplete="off" aria-invalid="@(Error("Label") != null ? "true" : null)" />
+            @if (Error("Label") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="link-product">@L["AdminLookup_Product"]</label>
+            <p class="adm-field__hint">@L["AdminQrLink_TargetHint"]</p>
+            <partial name="_AdminProductPicker" model="@(new Kokomija.Models.ViewModels.Admin.AdminProductPicker("ProductId", "link-product", Model.ProductId, Model.ProductName))" />
+            @if (Error("ProductId") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="CategoryId">@L["AdminQrLink_OrCategory"]</label>
+            <select class="adm-select" id="CategoryId" name="CategoryId">
+                <option value="">@L["AdminQrLink_NoCategory"]</option>
+                @foreach (var option in Model.Categories)
+                {
+                    <option value="@option.Value" selected="@(Model.CategoryId?.ToString() == option.Value ? "selected" : null)">@option.Label</option>
+                }
+            </select>
+        </div>
+
+        <div class="adm-field">
+            <label for="CouponId">@L["AdminQrLink_Coupon"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint">@L["AdminQrLink_CouponHint"]</p>
+            <select class="adm-select" id="CouponId" name="CouponId">
+                <option value="">@L["AdminQrLink_NoCoupon"]</option>
+                @foreach (var option in Model.Coupons)
+                {
+                    <option value="@option.Value" selected="@(Model.CouponId?.ToString() == option.Value ? "selected" : null)">@option.Label</option>
+                }
+            </select>
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminQrLink_Make"]</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>{{TITLE}}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#F3F6F8;font-family:Arial,Helvetica,sans-serif;color:#15232D;">
+    <div style="display:none;max-height:0;overflow:hidden;">{{PREHEADER}}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;">
+        <tr>
+            <td style="padding:0 0 16px;text-align:center;">
+                <a href="{{WEBSITE_URL}}" style="text-decoration:none;"><img src="{{LOGO_URL}}" alt="Kokomija" width="120" style="display:inline-block;width:120px;max-width:40%;height:auto;border:0;"></a>
+            </td>
+        </tr>
+        <tr>
+            <td style="background-color:#FFFFFF;border-radius:12px;padding:32px 28px;border-top:3px dashed #E07A5F;">
+                <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#15232D;">{{TITLE}}</h1>
+                <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#15232D;">{{INTRO}}</p>
+                {{BLOCKS}}
+                {{BUTTON}}
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#52616C;text-align:center;">
+                {{REASON}}
+                <p style="margin:8px 0 0;">Kokomija, {{YEAR}}</p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

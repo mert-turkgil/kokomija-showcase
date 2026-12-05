@@ -1,0 +1,99 @@
+@model Kokomija.Models.ViewModels.Admin.AdminLabelsViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* Choosing labels to print (AdminLabelsController): how many of each size and colour, the layout, and the price or not.
+   Styles: pages/_admin-print (.adm-labels) and the Kody EAN table (.adm-ean). *@
+@{
+    ViewData["Title"] = string.Format(L["AdminLabels_Title"], Model.ProductName);
+}
+
+<div class="adm-catalogue" data-labels-form>
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminLabels_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index", "AdminProductEdit", new { id = Model.ProductId, section = "ean" })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminEan_Section"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("labels")" />
+
+    @if (Model.Error != null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@Model.Error</span></p>
+    }
+    @if (Model.Rows.Any(r => !r.Scannable))
+    {
+        <p class="adm-alert adm-alert--warn" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@L["AdminLabels_NoEanNote"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Print" asp-route-productId="@Model.ProductId" target="_blank" novalidate>
+        <fieldset class="adm-labels__layouts">
+            <legend>@L["AdminLabels_Layout"]</legend>
+            @foreach (var layout in Kokomija.Controllers.AdminLabelsController.Layouts)
+            {
+                <label class="adm-check">
+                    <input type="radio" name="layout" value="@layout" checked="@(Model.Layout == layout ? "checked" : null)" />
+                    <span class="adm-check__text"><strong>@L[$"AdminLabels_Layout_{layout}"]</strong><span>@L[$"AdminLabels_Layout_{layout}Hint"]</span></span>
+                </label>
+            }
+        </fieldset>
+
+        <label class="adm-check">
+            <input type="checkbox" name="showPrice" value="true" checked="@(Model.ShowPrice ? "checked" : null)" />
+            <input type="hidden" name="showPrice" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminLabels_ShowPrice"]</strong><span>@L["AdminLabels_ShowPriceHint"]</span></span>
+        </label>
+
+        <div class="adm-labels__fill">
+            <label for="labels-all">@L["AdminLabels_FillAll"]</label>
+            <input class="adm-input adm-input--short" id="labels-all" type="number" min="0" max="@Kokomija.Controllers.AdminLabelsController.MaxLabels" inputmode="numeric" data-labels-all />
+        </div>
+
+        <div class="adm-ean">
+            <table class="adm-ean__table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Draft_Colour"]</th>
+                        <th scope="col">@L["AdminEan_Size"]</th>
+                        <th scope="col">@L["AdminEan_Code"]</th>
+                        <th scope="col">@L["AdminLabels_Count"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td><span class="adm-ean__colour"><span class="adm-swatch adm-swatch--sm" style="--swatch: @row.ColourHex" aria-hidden="true"></span>@row.Colour</span></td>
+                            <td>@row.Size</td>
+                            <td class="adm-ean__sku">
+                                @if (row.Scannable)
+                                {
+                                    @row.Ean
+                                    @if (row.EanFromPack) { <small class="adm-labels__pack">@L["AdminEan_UsesPack"]</small> }
+                                }
+                                else
+                                {
+                                    <span class="adm-labels__nocode">@string.Format(L["AdminLabels_SkuOnly"], row.Sku)</span>
+                                }
+                            </td>
+                            <td>
+                                <input class="adm-input adm-labels__count" type="number" name="Qty_@row.VariantId" min="0" max="@Kokomija.Controllers.AdminLabelsController.MaxLabels"
+                                       value="@(Model.Quantities.TryGetValue(row.VariantId, out var q) ? q : 0)" inputmode="numeric" data-labels-count
+                                       aria-label="@string.Format(L["AdminEan_CellLabel"], row.Colour, row.Size)" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <span class="adm-actionbar__status">@L["AdminLabels_OpensNew"]</span>
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-print" aria-hidden="true"></i>@L["AdminLabels_Print"]</button>
+            </div>
+        </div>
+    </form>
+</div>

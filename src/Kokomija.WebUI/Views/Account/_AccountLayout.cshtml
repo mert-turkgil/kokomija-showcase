@@ -1,0 +1,71 @@
+@inject Kokomija.Services.ILocalizationService L
+
+@* The account area: one task per page beside a side menu (desktop) or a row of pills (phones). Pages set
+   ViewData["AccountSection"]; styles pages/_account-area.scss, behaviour js/account.js. *@
+@{
+    Layout = "_Layout";
+    ViewData["Robots"] = "noindex, nofollow";
+    var section = ViewData["AccountSection"] as string ?? "overview";
+    var items = new (string Key, string Action, string Icon, string Label)[]
+    {
+        ("overview", "Index", "fa-house", L["AccountPage_Overview"]),
+        ("orders", "Orders", "fa-box", L["AccountPage_Orders"]),
+        ("returns", "Returns", "fa-rotate-left", L["AccountPage_Returns"]),
+        ("support", "Support", "fa-comments", L["Support_Title"]),
+        ("wishlist", "Wishlist", "fa-heart", L["AccountPage_Wishlist"]),
+        ("coupons", "Coupons", "fa-ticket", L["AccountPage_Coupons"]),
+        ("business", "Business", "fa-briefcase", L["AccountPage_Business"]),
+        ("profile", "Profile", "fa-user", L["AccountPage_Profile"]),
+    };
+    var isStaff = Kokomija.Services.StaffRoles.IsStaff(User);
+}
+
+<div class="acct" data-account>
+    <div class="acct__shell">
+        <nav class="acct__nav" aria-label="@L["AccountPage_Menu"]">
+            <p class="acct__nav-title">@L["AccountPage_Menu"]</p>
+            <ul>
+                @foreach (var item in items)
+                {
+                    <li>
+                        <a class="acct__link" asp-controller="Account" asp-action="@item.Action" aria-current="@(item.Key == section ? "page" : null)">
+                            <i class="fa-solid @item.Icon" aria-hidden="true"></i>
+                            <span>@item.Label</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+            <div class="acct__nav-foot">
+                @if (isStaff)
+                {
+                    <a class="acct__link acct__link--quiet" href="/Admin"><i class="fa-solid fa-gauge" aria-hidden="true"></i><span>@L["AccountPage_Admin"]</span></a>
+                }
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="acct__link acct__link--quiet"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>@L["AccountPage_SignOut"]</span></button>
+                </form>
+            </div>
+        </nav>
+
+        <div class="acct__content">
+            @if (TempData["SuccessMessage"] is string ok)
+            {
+                <p class="acct-alert acct-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@ok</span></p>
+            }
+            @if (TempData["ErrorMessage"] is string error)
+            {
+                <p class="acct-alert acct-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+            }
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+}
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,209 @@
+@model Kokomija.Models.ViewModels.Admin.ProductManagementViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The product list (AdminProductController.Index): search and filters as a plain GET form, one row per product
+   (photo, name, category, price, stock, shown or hidden) with Edit, Show/Hide and Delete. Styles: pages/_admin-products. *@
+@{
+    ViewData["Title"] = L["AdminNav_Products"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString(v % 1 == 0 ? "C0" : "C2", pl);
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var categories = (ViewBag.Categories as IEnumerable<Kokomija.Entity.Category>)?.ToList() ?? new();
+    var byId = categories.ToDictionary(c => c.Id);
+    string CategoryLabel(Kokomija.Entity.Category c) =>
+        c.ParentCategoryId is int parent && byId.TryGetValue(parent, out var p) ? $"{p.Name} › {c.Name}" : c.Name;
+    object Route(int page) => new { searchTerm = Model.SearchTerm, categoryId = Model.CategoryId, stock = Model.Stock, visible = Model.Visible, isBusinessOnly = Model.IsBusinessOnly, page };
+}
+
+<div class="adm-products">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Products"]</h1>
+            <p class="adm-head__lead">@string.Format(L["AdminProducts_Lead"], Model.ActiveProducts, Model.InactiveProducts)</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Index", "AdminNewProduct")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminNav_AddProduct"]</a>
+            <a class="adm-btn" href="@Url.Action("ExportToExcel", Route(1))"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>@L["AdminProducts_Export"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("products")" />
+
+    @if (TempData["ProductsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["ProductsError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+    @if (Model.DraftCount > 0)
+    {
+        <p class="adm-alert" role="status">
+            <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+            <span>@string.Format(L[Plurals.Key("AdminProducts_Drafts", Model.DraftCount, lang)], Model.DraftCount) <a class="adm-link" href="@Url.Action("Index", "AdminNewProduct")">@L["Draft_Continue"]</a></span>
+        </p>
+    }
+
+    <form class="adm-filters" method="get" asp-action="Index" role="search">
+        <div class="adm-field adm-filters__search">
+            <label for="searchTerm">@L["AdminProducts_Search"]</label>
+            <input class="adm-input" type="search" id="searchTerm" name="searchTerm" value="@Model.SearchTerm" placeholder="@L["AdminProducts_SearchHint"]" />
+        </div>
+        <div class="adm-field">
+            <label for="categoryId">@L["Draft_CategoryLabel"]</label>
+            <select class="adm-select" id="categoryId" name="categoryId">
+                <option value="">@L["AdminProducts_All"]</option>
+                <option value="@Kokomija.Data.Abstract.AdminProductFilter.NoCategory" selected="@(Model.CategoryId == Kokomija.Data.Abstract.AdminProductFilter.NoCategory ? "selected" : null)">@L["AdminProducts_NoCategory"]</option>
+                @foreach (var c in categories.OrderBy(c => CategoryLabel(c)))
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id ? "selected" : null)">@CategoryLabel(c)</option>
+                }
+            </select>
+        </div>
+        <div class="adm-field">
+            <label for="stock">@L["Draft_Step5"]</label>
+            <select class="adm-select" id="stock" name="stock">
+                <option value="">@L["AdminProducts_All"]</option>
+                <option value="low" selected="@(Model.Stock == "low" ? "selected" : null)">@L["AdminProducts_StockLow"]</option>
+                <option value="out" selected="@(Model.Stock == "out" ? "selected" : null)">@L["AdminProducts_StockOut"]</option>
+            </select>
+        </div>
+        <div class="adm-field">
+            <label for="visible">@L["AdminProducts_Visibility"]</label>
+            <select class="adm-select" id="visible" name="visible">
+                <option value="">@L["AdminProducts_All"]</option>
+                <option value="on" selected="@(Model.Visible == "on" ? "selected" : null)">@L["AdminProducts_Shown"]</option>
+                <option value="off" selected="@(Model.Visible == "off" ? "selected" : null)">@L["AdminProducts_HiddenLabel"]</option>
+            </select>
+        </div>
+        <div class="adm-filters__actions">
+            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>@L["AdminProducts_Find"]</button>
+            <partial name="_AdminScan" model="@string.Empty" />
+            @if (Model.HasFilters)
+            {
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminProducts_Clear"]</a>
+            }
+        </div>
+    </form>
+
+    <section class="adm-panel adm-panel--flush" aria-labelledby="products-list">
+        <div class="adm-panel__head">
+            <h2 class="adm-panel__title" id="products-list">@string.Format(L[Plurals.Key("AdminProducts_Count", Model.TotalFilteredProducts, lang)], Model.TotalFilteredProducts)</h2>
+        </div>
+
+        @if (Model.Products.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid @(Model.HasFilters ? "fa-magnifying-glass" : "fa-shirt")" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(Model.HasFilters ? L["AdminProducts_NoMatch"] : L["AdminProducts_None"])</p>
+                <p>@(Model.HasFilters ? L["AdminProducts_NoMatchHint"] : L["AdminProducts_NoneHint"])</p>
+                @if (Model.HasFilters)
+                {
+                    <a class="adm-btn" href="@Url.Action("Index")">@L["AdminProducts_Clear"]</a>
+                }
+                else
+                {
+                    <a class="adm-btn adm-btn--primary" href="@Url.Action("Index", "AdminNewProduct")">@L["AdminNav_AddProduct"]</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack adm-products__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminProducts_Product"]</th>
+                            <th scope="col" class="is-num">@L["AdminProducts_Price"]</th>
+                            <th scope="col">@L["Draft_Step5"]</th>
+                            <th scope="col">@L["AdminProducts_Visibility"]</th>
+                            <th scope="col"><span class="visually-hidden">@L["AdminProducts_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products)
+                        {
+                            var category = product.ParentCategoryName != null ? $"{product.ParentCategoryName} › {product.CategoryName}" : product.CategoryName;
+                            <tr class="@(product.IsActive ? null : "is-hidden")">
+                                <th scope="row">
+                                    <a class="adm-products__name" href="@Url.Action("Index", "AdminProductEdit", new { id = product.Id })">
+                                        @if (!string.IsNullOrEmpty(product.FeaturedImage))
+                                        {
+                                            <img src="@product.FeaturedImage" alt="" width="44" height="55" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <span class="adm-products__photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                                        }
+                                        <span>
+                                            <strong>@product.Name</strong>
+                                            <small class="adm-products__category @(category == null ? "adm-products__category--none" : null)">@(category ?? L["AdminProducts_NoCategory"])</small>
+                                            @if (product.IsBusinessOnly) { <span class="adm-pill adm-pill--info">@L["Draft_BusinessOnly"]</span> }
+                                        </span>
+                                    </a>
+                                </th>
+                                <td class="is-num" data-label="@L["AdminProducts_Price"]">
+                                    @Money(product.Price)
+                                    @if (product.PackSize > 1) { <small class="adm-products__per">@string.Format(L["Draft_PerPiece"], Money(CheckoutPricing.PricePerPiece(product.Price, product.PackSize)))</small> }
+                                    @if (product.SalePercent is int off && product.SalePrice is decimal salePrice)
+                                    {
+                                        @* A running promotion: what the shop charges now (Sprzedaż → Promocje) *@
+                                        <span class="adm-pill adm-pill--sale"><i class="fa-solid fa-tag" aria-hidden="true"></i>@string.Format(L["AdminProducts_OnSale"], off, Money(salePrice))</span>
+                                    }
+                                </td>
+                                <td data-label="@L["Draft_Step5"]">
+                                    @if (product.TotalStock == 0)
+                                    {
+                                        <span class="adm-pill adm-pill--danger">@L["AdminHome_SoldOut"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="adm-pill @(product.TotalStock < AdminWorkService.LowStockLimit ? "adm-pill--warn" : "adm-pill--ok")">@AdminStock.Label(L, product.TotalStock, product.PackSize, lang)</span>
+                                    }
+                                </td>
+                                <td data-label="@L["AdminProducts_Visibility"]">
+                                    <span class="adm-pill @(product.IsActive ? "adm-pill--ok" : "")">@(product.IsActive ? L["AdminProducts_Shown"] : L["AdminProducts_HiddenLabel"])</span>
+                                </td>
+                                <td>
+                                    <div class="adm-products__actions">
+                                    <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", "AdminProductEdit", new { id = product.Id })">@L["Draft_EditProduct"]</a>
+                                    <form asp-action="ToggleActive" method="post"
+                                          data-confirm="@(product.IsActive ? string.Format(L["AdminProducts_HideConfirm"], product.Name) : null)"
+                                          data-confirm-ok="@L["AdminProducts_HideOk"]" data-confirm-tone="primary">
+                                        <input type="hidden" name="id" value="@product.Id" />
+                                        <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(product.IsActive ? L["AdminProducts_Hide"] : L["AdminProducts_Show"])</button>
+                                    </form>
+                                    <form asp-action="Delete" asp-route-id="@product.Id" method="post"
+                                          data-confirm="@string.Format(L["AdminProducts_DeleteConfirm"], product.Name)" data-confirm-ok="@L["AdminProducts_DeleteOk"]">
+                                        <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], product.Name)" title="@L["Draft_Delete"]">
+                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+                    @if (Model.HasPreviousPage)
+                    {
+                        <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", Route(Model.CurrentPage - 1))"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminProducts_Previous"]</a>
+                    }
+                    <span>@string.Format(L["AdminProducts_PageOf"], Model.CurrentPage, Model.TotalPages)</span>
+                    @if (Model.HasNextPage)
+                    {
+                        <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", Route(Model.CurrentPage + 1))">@L["AdminProducts_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>
+

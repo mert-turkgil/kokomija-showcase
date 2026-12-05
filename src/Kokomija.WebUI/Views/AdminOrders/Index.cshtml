@@ -1,0 +1,123 @@
+@model Kokomija.Models.ViewModels.Admin.AdminOrdersViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* The orders list (AdminOrdersController.Index): tabs by what the staff do next, search, one row per order with the
+   delivery the shopper chose. Styles: pages/_admin-orders. *@
+@{
+    ViewData["Title"] = L["AdminNav_Orders"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString(v % 1 == 0 ? "C0" : "C2", pl);
+    var tabLabels = new Dictionary<string, string>
+    {
+        ["toship"] = L["AdminStatus_processing"],
+        ["shipped"] = L["AdminStatus_shipped"],
+        ["delivered"] = L["AdminStatus_delivered"],
+        ["cancelled"] = L["AdminStatus_cancelled"],
+        ["all"] = L["AdminOrders_All"]
+    };
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Orders"]</h1>
+            <p class="adm-head__lead">@L[$"AdminOrders_Lead_{Model.Tab}"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("orders")" />
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        @foreach (var tab in Kokomija.Models.ViewModels.Admin.AdminOrdersViewModel.Tabs)
+        {
+            <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab, q = Model.Query })" aria-current="@(Model.Tab == tab ? "page" : null)">
+                @tabLabels[tab] <span>@Model.Counts[tab]</span>
+            </a>
+        }
+    </nav>
+
+    <form class="adm-order-search" method="get" asp-action="Index" role="search">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <label class="visually-hidden" for="q">@L["AdminOrders_Search"]</label>
+        <input class="adm-input" type="search" id="q" name="q" value="@Model.Query" placeholder="@L["AdminOrders_SearchHint"]" />
+        <button type="submit" class="adm-btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>@L["AdminOrders_Search"]</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index", new { tab = Model.Tab })">@L["AdminProducts_Clear"]</a>
+        }
+    </form>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@tabLabels[Model.Tab]">
+        @if (Model.Orders.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid @(string.IsNullOrEmpty(Model.Query) ? "fa-box-open" : "fa-magnifying-glass")" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(string.IsNullOrEmpty(Model.Query) ? L[$"AdminOrders_Empty_{Model.Tab}"] : L["AdminProducts_NoMatch"])</p>
+                @if (!string.IsNullOrEmpty(Model.Query))
+                {
+                    <p>@L["AdminOrders_NoMatchHint"]</p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack adm-orders__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminOrders_Number"]</th>
+                            <th scope="col">@L["AdminOrders_Customer"]</th>
+                            <th scope="col">@L["AdminOrders_Placed"]</th>
+                            <th scope="col">@L["AdminOrders_Delivery"]</th>
+                            <th scope="col" class="is-num">@L["AdminOrders_Total"]</th>
+                            <th scope="col">@L["AdminOrders_State"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.Orders)
+                        {
+                            <tr>
+                                <th scope="row"><a class="adm-link" href="@Url.Action("Details", new { id = order.Id })">@order.Number</a></th>
+                                <td class="adm-orders__customer" data-label="@L["AdminOrders_Customer"]">
+                                    <span>@order.Customer</span>
+                                    <small>@order.Email</small>
+                                </td>
+                                <td class="is-muted" data-label="@L["AdminOrders_Placed"]">@order.PlacedAt.ToString("d MMM, HH:mm", CultureInfo.CurrentCulture)</td>
+                                <td data-label="@L["AdminOrders_Delivery"]">@(order.ShippingMethod ?? "—")</td>
+                                <td class="is-num" data-label="@L["AdminOrders_Total"]">
+                                    @Money(order.Total)
+                                    @if (order.Refunded > 0 && order.PaymentStatus != "refunded")
+                                    {
+                                        <small class="adm-orders__refunded">@string.Format(L["AdminOrders_RefundedShort"], Money(order.Refunded))</small>
+                                    }
+                                </td>
+                                <td data-label="@L["AdminOrders_State"]">
+                                    <partial name="_AdminOrderStatus" model="(order.OrderStatus, order.PaymentStatus)" />
+                                    @if (order.HasOpenReturn)
+                                    {
+                                        <span class="adm-pill adm-pill--warn">@L["AdminOrders_ReturnOpen"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, q = Model.Query, page = Model.Page - 1 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminProducts_Previous"]</a>
+                    }
+                    <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.TotalPages)</span>
+                    @if (Model.Page < Model.TotalPages)
+                    {
+                        <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, q = Model.Query, page = Model.Page + 1 })">@L["AdminProducts_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>

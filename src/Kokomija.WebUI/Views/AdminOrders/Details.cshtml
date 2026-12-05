@@ -1,0 +1,352 @@
+@model Kokomija.Models.ViewModels.Admin.AdminOrderDetailsViewModel
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One order (AdminOrdersController.Details): what to send and where on the left, the money and the next step on the
+   right. Only the actions the order's state allows are shown. Styles: pages/_admin-orders. *@
+@{
+    var o = Model.Order;
+    ViewData["Title"] = o.OrderNumber;
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString("C2", pl);
+    string When(DateTime? utc) => utc.HasValue ? ShopClock.ToShopTime(utc.Value).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture) : "—";
+    var country = new[] { o.ShippingPostalCode, o.ShippingCity }.Where(v => !string.IsNullOrWhiteSpace(v));
+    var discountCode = Model.CouponCode;
+}
+
+<div class="adm-order">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@string.Format(L["AdminOrder_Title"], o.OrderNumber)</h1>
+            <p class="adm-head__lead adm-order__status">
+                <partial name="_AdminOrderStatus" model="(o.OrderStatus, o.PaymentStatus)" />
+                <span>@string.Format(L["AdminOrder_PlacedOn"], Model.PlacedAt.ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture))</span>
+            </p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn" href="@Url.Action("PackingSlip", new { id = Model.Order.Id })" target="_blank" rel="noopener"><i class="fa-solid fa-print" aria-hidden="true"></i>@L["AdminPacking_Open"]</a>
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminOrder_BackToList"]</a>
+        </div>
+    </header>
+
+    @if (Model.Notice != null)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@Model.Notice</span></p>
+    }
+    @if (Model.Error != null)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@Model.Error</span></p>
+    }
+    @if (Model.IsDemo)
+    {
+        <p class="adm-alert adm-alert--warn" role="status"><i class="fa-solid fa-flask" aria-hidden="true"></i><span>@L["AdminOrder_Demo"]</span></p>
+    }
+    @foreach (var open in Model.Returns.Where(r => r.Status is ReturnRequestStatus.Pending or ReturnRequestStatus.UnderReview))
+    {
+        <p class="adm-alert adm-alert--warn" role="status">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+            <span>@L["AdminOrder_ReturnWaiting"] <a class="adm-link" href="@Url.Action("Details", "AdminReturns", new { id = open.Id })">@L["AdminOrder_ReturnOpen"]</a></span>
+        </p>
+    }
+
+    <div class="adm-order__grid">
+        <div class="adm-order__main">
+            <section class="adm-panel adm-panel--flush" aria-labelledby="order-items">
+                <div class="adm-panel__head">
+                    <h2 class="adm-panel__title" id="order-items">@L["AdminOrder_Items"]</h2>
+                </div>
+                <ul class="adm-order-items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li class="adm-order-items__row">
+                            @if (item.PhotoUrl != null)
+                            {
+                                <img src="@item.PhotoUrl" alt="" width="56" height="70" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="adm-new__draft-photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                            }
+                            <div class="adm-order-items__text">
+                                @if (item.ProductId is int productId and > 0)
+                                {
+                                    <a class="adm-link" href="@Url.Action("Index", "AdminProductEdit", new { id = productId })">@item.Name</a>
+                                }
+                                else
+                                {
+                                    <strong>@item.Name</strong>
+                                }
+                                <span>@string.Join(" · ", new[] { item.Size, item.Colour, item.Sku }.Where(v => !string.IsNullOrWhiteSpace(v)))</span>
+                            </div>
+                            <div class="adm-order-items__money">
+                                <strong>× @item.Quantity</strong>
+                                <span>@Money(item.Total)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+
+            <div class="adm-order__pair">
+                <section class="adm-panel" aria-labelledby="order-delivery">
+                    <h2 class="adm-panel__title" id="order-delivery">@L["AdminOrders_Delivery"]</h2>
+                    <p class="adm-order__method"><i class="fa-solid fa-truck" aria-hidden="true"></i>@(o.ShippingMethod ?? L["AdminOrder_MethodUnknown"])</p>
+                    <address class="adm-order__address">
+                        @(o.CustomerName)<br />
+                        @if (!string.IsNullOrWhiteSpace(o.ShippingAddress)) { @o.ShippingAddress<br /> }
+                        @if (country.Any()) { @string.Join(" ", country)<br /> }
+                        @o.ShippingCountry
+                    </address>
+                </section>
+
+                <section class="adm-panel" aria-labelledby="order-customer">
+                    <h2 class="adm-panel__title" id="order-customer">@L["AdminOrders_Customer"]</h2>
+                    <ul class="adm-order__contact">
+                        <li>
+                            @if (Model.IsShopStaff && !string.IsNullOrEmpty(Model.CustomerId))
+                            {
+                                <a class="adm-link" href="@Url.Action("Edit", "AdminUser", new { id = Model.CustomerId })">@o.CustomerName</a>
+                            }
+                            else
+                            {
+                                @o.CustomerName
+                            }
+                        </li>
+                        <li><a class="adm-link" href="mailto:@o.CustomerEmail">@o.CustomerEmail</a></li>
+                        @if (!string.IsNullOrWhiteSpace(o.CustomerPhone))
+                        {
+                            <li><a class="adm-link" href="tel:@o.CustomerPhone">@o.CustomerPhone</a></li>
+                        }
+                    </ul>
+                </section>
+            </div>
+
+            @if (Model.CanAskLabel || (Model.Shipment != null && Model.Shipment.LabelState != LabelState.None && o.OrderStatus is "processing" or "pending"))
+            {
+                @* The carrier label (ShipmentLabelService): ordered with the button, or by the shop itself after payment (Przewoźnicy) *@
+                var label = Model.Shipment;
+                var auto = Model.LabelMode == Kokomija.Services.Carriers.LabelMode.Automatic;
+                <section class="adm-panel" aria-labelledby="order-label">
+                    <h2 class="adm-panel__title" id="order-label">@L["AdminLabel_Title"]</h2>
+                    @if (label == null || label.LabelState == LabelState.None)
+                    {
+                        @if (label?.LabelAttempts > 0)
+                        {
+                            <p class="adm-alert adm-alert--warn" role="status"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@L["AdminLabel_Down"]</span></p>
+                        }
+                        else
+                        {
+                            <p class="adm-panel__hint">@(auto ? L["AdminLabel_AskHintAuto"] : string.Format(L["AdminLabel_AskHint"], Model.LabelCarrier))</p>
+                        }
+                        <form method="post" asp-action="LabelRequest" asp-route-id="@o.Id"
+                              data-confirm="@string.Format(L["AdminLabel_AskConfirm"], Model.LabelCarrier)" data-confirm-ok="@L["AdminLabel_Ask"]" data-confirm-tone="primary">
+                            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-tag" aria-hidden="true"></i>@L["AdminLabel_Ask"]</button>
+                        </form>
+                    }
+                    else if (label.LabelState == LabelState.Ready)
+                    {
+                        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@L["AdminLabel_Ready"]</span></p>
+                        <dl class="adm-order__facts">
+                            <div><dt>@L["AdminOrder_Carrier"]</dt><dd>@label.ShippingProvider?.Name</dd></div>
+                            <div><dt>@L["AdminOrder_TrackingLabel"]</dt><dd>@label.TrackingNumber</dd></div>
+                        </dl>
+                        <a class="adm-btn adm-btn--primary" asp-action="Label" asp-route-id="@o.Id" target="_blank" rel="noopener"><i class="fa-solid fa-print" aria-hidden="true"></i>@L["AdminLabel_Print"]</a>
+                    }
+                    else if (label.LabelState == LabelState.Requested)
+                    {
+                        <p class="adm-alert" role="status"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span>@L["AdminLabel_Requested"]</span></p>
+                    }
+                    else
+                    {
+                        <p class="adm-alert adm-alert--warn" role="status"><i class="fa-solid fa-hand" aria-hidden="true"></i><span><strong>@L["AdminLabel_Manual"]</strong> @L["AdminLabel_Why_" + (label.LabelNote ?? "carrier_refused")]</span></p>
+                        <p class="adm-panel__hint">@L["AdminLabel_ManualHow"]</p>
+                        @if (Model.CanAskLabel)
+                        {
+                            <form method="post" asp-action="LabelRequest" asp-route-id="@o.Id">
+                                <button type="submit" class="adm-btn adm-btn--ghost" data-confirm="@L["AdminLabel_RetryConfirm"]" data-confirm-ok="@L["AdminLabel_Retry"]" data-confirm-tone="primary">
+                                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>@L["AdminLabel_Retry"]
+                                </button>
+                            </form>
+                        }
+                    }
+                </section>
+            }
+
+            @if (Model.Shipment?.ShippedAt != null)
+            {
+                <section class="adm-panel" aria-labelledby="order-parcel">
+                    <h2 class="adm-panel__title" id="order-parcel">@L["AdminOrder_Parcel"]</h2>
+                    <dl class="adm-order__facts">
+                        <div><dt>@L["AdminOrder_Carrier"]</dt><dd>@Model.Shipment.ShippingProvider?.Name</dd></div>
+                        <div><dt>@L["AdminOrder_ShippedOn"]</dt><dd>@When(Model.Shipment.ShippedAt)</dd></div>
+                        @if (Model.Shipment.DeliveredAt.HasValue)
+                        {
+                            <div><dt>@L["AdminOrder_DeliveredOn"]</dt><dd>@When(Model.Shipment.DeliveredAt)</dd></div>
+                        }
+                    </dl>
+                    @if (Model.MayPack)
+                    {
+                        <form class="adm-order__tracking" method="post" asp-action="Tracking" asp-route-id="@o.Id">
+                            <div class="adm-field">
+                                <label for="trackingNumber">@L["AdminOrder_TrackingLabel"]</label>
+                                <input class="adm-input" id="trackingNumber" name="trackingNumber" value="@Model.Shipment.TrackingNumber" maxlength="100" autocomplete="off" />
+                            </div>
+                            <button type="submit" class="adm-btn">@L["AdminEdit_Save"]</button>
+                            @if (Model.TrackingUrl != null)
+                            {
+                                <a class="adm-btn adm-btn--ghost" href="@Model.TrackingUrl" target="_blank" rel="noopener">@L["AdminOrder_TrackParcel"]<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                            }
+                        </form>
+                    }
+                    else if (Model.TrackingUrl != null)
+                    {
+                        <a class="adm-btn adm-btn--ghost" href="@Model.TrackingUrl" target="_blank" rel="noopener">@L["AdminOrder_TrackParcel"]<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                    }
+                </section>
+            }
+
+            @if (Model.Returns.Count > 0)
+            {
+                <section class="adm-panel" aria-labelledby="order-returns">
+                    <h2 class="adm-panel__title" id="order-returns">@L["AdminNav_Returns"]</h2>
+                    <ul class="adm-facts">
+                        @foreach (var r in Model.Returns)
+                        {
+                            <li><a href="@Url.Action("Details", "AdminReturns", new { id = r.Id })"><span>@ShopClock.ToShopTime(r.RequestedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture) · @Money(r.RequestedAmount)</span><strong>@L[$"AdminReturn_Status_{r.Status}"]</strong></a></li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (Model.Earning != null)
+            {
+                <section class="adm-panel" aria-labelledby="order-earning">
+                    <h2 class="adm-panel__title" id="order-earning">@L["AdminOrder_EarningTitle"]</h2>
+                    <dl class="adm-order__facts">
+                        <div><dt>@L["AdminOrder_EarningCommission"]</dt><dd>@Money(Model.Earning.DeveloperCommission)</dd></div>
+                        <div><dt>@L["AdminOrder_EarningReversed"]</dt><dd>@Money(Model.Earning.ReversedCommission)</dd></div>
+                        <div><dt>@L["AdminOrder_EarningFee"]</dt><dd>@Money(Model.Earning.StripeProcessingFee)</dd></div>
+                    </dl>
+                </section>
+            }
+
+            @if (Model.History.Count > 0)
+            {
+                @* Who did what with this order in the panel (StaffAction), newest first *@
+                <section class="adm-panel" aria-labelledby="order-history">
+                    <h2 class="adm-panel__title" id="order-history">@L["AdminOrder_History"]</h2>
+                    <ol class="adm-log">
+                        @foreach (var h in Model.History)
+                        {
+                            <li class="adm-log__row">
+                                <time class="adm-log__when" datetime="@h.At.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)">@h.At.ToString("d MMM, HH:mm", CultureInfo.CurrentCulture)</time>
+                                <span class="adm-log__what"><strong>@h.Who</strong> · @L.Words(h)</span>
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+        </div>
+
+        <aside class="adm-order__side">
+            @if (Model.CanShip)
+            {
+                <section class="adm-panel adm-order__next" aria-labelledby="order-ship">
+                    <h2 class="adm-panel__title" id="order-ship">@L["AdminOrder_ShipTitle"]</h2>
+                    <p class="adm-panel__hint">@L["AdminOrder_ShipHint"]</p>
+                    <form class="adm-form" method="post" asp-action="Ship" asp-route-id="@o.Id">
+                        <div class="adm-field">
+                            <label for="carrierId">@L["AdminOrder_Carrier"]</label>
+                            <select class="adm-select" id="carrierId" name="carrierId">
+                                @foreach (var carrier in Model.Carriers)
+                                {
+                                    <option value="@carrier.Id" selected="@(carrier.Id == Model.SuggestedCarrierId ? "selected" : null)">@carrier.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="adm-field">
+                            <label for="shipTracking">@L["AdminOrder_TrackingLabel"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                            <input class="adm-input" id="shipTracking" name="trackingNumber" value="@Model.Shipment?.TrackingNumber" maxlength="100" autocomplete="off" />
+                            <p class="adm-field__hint">@L["AdminOrder_TrackingHint"]</p>
+                        </div>
+                        <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i>@L["AdminOrder_ShipButton"]</button>
+                    </form>
+                </section>
+            }
+
+            @if (Model.CanMarkDelivered)
+            {
+                <section class="adm-panel adm-order__next" aria-labelledby="order-deliver">
+                    <h2 class="adm-panel__title" id="order-deliver">@L["AdminOrder_DeliverTitle"]</h2>
+                    <p class="adm-panel__hint">@L["AdminOrder_DeliverHint"]</p>
+                    <form method="post" asp-action="Delivered" asp-route-id="@o.Id"
+                          data-confirm="@L["AdminOrder_DeliverConfirm"]" data-confirm-ok="@L["AdminOrder_DeliverOk"]" data-confirm-tone="primary">
+                        <button type="submit" class="adm-btn adm-btn--primary">@L["AdminOrder_DeliverButton"]</button>
+                    </form>
+                </section>
+            }
+
+            <section class="adm-panel" aria-labelledby="order-money">
+                <h2 class="adm-panel__title" id="order-money">@L["AdminOrder_Payment"]</h2>
+                <dl class="adm-order__totals">
+                    <div><dt>@L["AdminOrder_Goods"]</dt><dd>@Money(o.SubtotalAmount)</dd></div>
+                    @if (o.DiscountAmount > 0)
+                    {
+                        <div><dt>@(discountCode != null ? string.Format(L["AdminOrder_DiscountCode"], discountCode) : L["AdminOrder_Discount"])</dt><dd>−@Money(o.DiscountAmount)</dd></div>
+                    }
+                    <div><dt>@L["AdminOrders_Delivery"]</dt><dd>@Money(o.ShippingCost)</dd></div>
+                    <div class="adm-order__total"><dt>@L["AdminOrder_Paid"]</dt><dd>@Money(o.TotalAmount)</dd></div>
+                    @if (o.TaxAmount > 0)
+                    {
+                        <div class="adm-order__tax"><dt>@L["AdminOrder_VatIncluded"]</dt><dd>@Money(o.TaxAmount)</dd></div>
+                    }
+                    @if (o.RefundedAmount > 0)
+                    {
+                        <div class="adm-order__refunded"><dt>@L["AdminOrder_Refunded"]</dt><dd>−@Money(o.RefundedAmount)</dd></div>
+                    }
+                </dl>
+            </section>
+
+            @if (Model.CanRefund)
+            {
+                <details class="adm-fold adm-order__refund">
+                    <summary>@L["AdminOrder_RefundTitle"]</summary>
+                    <form class="adm-fold__body" method="post" asp-action="Refund" asp-route-id="@o.Id"
+                          data-confirm="@L["AdminOrder_RefundConfirm"]" data-confirm-ok="@L["AdminOrder_RefundOk"]">
+                        <p class="adm-field__hint">@string.Format(L["AdminOrder_RefundHint"], Money(Model.Refundable))</p>
+                        <div class="adm-field">
+                            <label for="refundAmount">@L["AdminOrder_RefundAmount"]</label>
+                            <div class="adm-unit adm-unit--short">
+                                <input class="adm-input" id="refundAmount" name="amount" inputmode="decimal" value="@Model.Refundable.ToString("0.00", pl)" />
+                                <span>zł</span>
+                            </div>
+                        </div>
+                        <div class="adm-field">
+                            <label for="refundReason">@L["AdminOrder_RefundReason"]</label>
+                            <select class="adm-select" id="refundReason" name="reason">
+                                <option value="requested_by_customer">@L["AdminOrder_ReasonCustomer"]</option>
+                                <option value="duplicate">@L["AdminOrder_ReasonDuplicate"]</option>
+                                <option value="fraudulent">@L["AdminOrder_ReasonFraud"]</option>
+                            </select>
+                        </div>
+                        <div class="adm-field">
+                            <label for="refundNote">@L["AdminOrder_RefundNote"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                            <input class="adm-input" id="refundNote" name="note" maxlength="200" />
+                        </div>
+                        <button type="submit" class="adm-btn adm-btn--danger">@L["AdminOrder_RefundButton"]</button>
+                    </form>
+                </details>
+            }
+
+            @if (Model.CanCancel)
+            {
+                <form class="adm-order__cancel" method="post" asp-action="Cancel" asp-route-id="@o.Id"
+                      data-confirm="@string.Format(L["AdminOrder_CancelConfirm"], Money(Model.Refundable))" data-confirm-ok="@L["AdminOrder_CancelOk"]">
+                    <button type="submit" class="adm-btn adm-btn--ghost adm-edit__delete"><i class="fa-solid fa-ban" aria-hidden="true"></i>@L["AdminOrder_CancelButton"]</button>
+                </form>
+            }
+        </aside>
+    </div>
+</div>

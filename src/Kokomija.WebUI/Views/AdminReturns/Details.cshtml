@@ -1,0 +1,214 @@
+@model Kokomija.Models.ViewModels.ReturnRequest.ReturnRequestDetailsDto
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One return (AdminReturnsController.Details): what the customer sent on the left, the decision on the right. The
+   stored description is built server-side and goes through SafeHtml.Clean. Styles: pages/_admin-orders. *@
+@{
+    ViewData["Title"] = string.Format(L["AdminReturn_Title"], Model.Id);
+    // Packing and customer service mark a parcel arrived; refunding or refusing is the shop's own staff's (StaffRoles)
+    var decides = StaffRoles.IsShopStaff(User);
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString("C2", pl);
+    string When(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    string Day(DateTime shopDay) => shopDay.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+    var open = Model.Status is ReturnRequestStatus.Pending or ReturnRequestStatus.UnderReview;
+}
+
+<div class="adm-order">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@string.Format(L["AdminReturn_Title"], Model.Id)</h1>
+            <p class="adm-head__lead adm-order__status">
+                <span class="adm-pill @(open ? "adm-pill--warn" : Model.Status == ReturnRequestStatus.Rejected ? "adm-pill--danger" : "adm-pill--ok")">@L[$"AdminReturn_Status_{Model.Status}"]</span>
+                <span>@string.Format(L["AdminOrder_PlacedOn"], When(Model.RequestedAt))</span>
+            </p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminReturn_BackToList"]</a>
+        </div>
+    </header>
+
+    @if (ViewBag.Notice is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (ViewBag.Error is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <div class="adm-order__grid">
+        <div class="adm-order__main">
+            <section class="adm-panel" aria-labelledby="return-what">
+                <h2 class="adm-panel__title" id="return-what">@L["AdminReturn_What"]</h2>
+                <div class="adm-order-items__row adm-return__item">
+                    @if (Model.ProductImageUrl != null)
+                    {
+                        <img src="@Model.ProductImageUrl" alt="" width="56" height="70" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="adm-new__draft-photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                    }
+                    <div class="adm-order-items__text">
+                        <strong>@Model.ProductName</strong>
+                        <span>@string.Format(L["AdminReturn_Pieces"], Model.Quantity, Money(Model.ProductPrice))</span>
+                    </div>
+                </div>
+                <dl class="adm-order__facts">
+                    <div><dt>@L["AdminReturn_Reason"]</dt><dd>@ReturnReasons.Label(Model.Reason, L)</dd></div>
+                    <div><dt>@L["AdminOrders_Customer"]</dt><dd>@Model.CustomerName · <a class="adm-link" href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a></dd></div>
+                    <div><dt>@L["AdminReturn_Order"]</dt><dd><a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = Model.OrderId })">@Model.OrderNumber</a></dd></div>
+                </dl>
+            </section>
+
+            <section class="adm-panel" aria-labelledby="return-words">
+                <h2 class="adm-panel__title" id="return-words">@L["AdminReturn_Words"]</h2>
+                @if (string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="adm-panel__hint">@L["AdminReturn_NoWords"]</p>
+                }
+                else
+                {
+                    <div class="adm-return__text @(Model.ImageUrls.Count > 0 ? "adm-return__text--photos-below" : null)">@Html.Raw(SafeHtml.Clean(Model.Description))</div>
+                }
+                @if (Model.ImageUrls.Count > 0)
+                {
+                    <ul class="adm-return__photos">
+                        @foreach (var url in Model.ImageUrls)
+                        {
+                            <li><a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@L["AdminReturn_PhotoAlt"]" width="160" height="200" loading="lazy" /></a></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="adm-panel__hint">@L["AdminReturn_NoPhotos"]</p>
+                }
+            </section>
+
+            @if (Model.ParcelMates.Count > 0)
+            {
+                <section class="adm-panel" aria-labelledby="return-parcel">
+                    <h2 class="adm-panel__title" id="return-parcel">@L["AdminReturn_SameParcel"]</h2>
+                    <ul class="adm-history">
+                        @foreach (var mate in Model.ParcelMates)
+                        {
+                            <li><a class="adm-link" asp-action="Details" asp-route-id="@mate.Id">@mate.ProductName</a><strong>@L[$"AdminReturn_Status_{mate.Status}"]</strong></li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (Model.StatusHistory.Count > 0)
+            {
+                <section class="adm-panel" aria-labelledby="return-history">
+                    <h2 class="adm-panel__title" id="return-history">@L["AdminReturn_History"]</h2>
+                    <ul class="adm-history">
+                        @foreach (var h in Model.StatusHistory)
+                        {
+                            <li><span>@When(h.ChangedAt) · @h.ChangedBy</span><strong>@L[$"AdminReturn_Status_{h.Status}"]</strong></li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+
+        <aside class="adm-order__side">
+            @if (open)
+            {
+                var late = ShopClock.Now().Date > Model.RefundBy;
+                <p class="adm-alert @(late ? "adm-alert--error" : "adm-alert--ok")" role="status">
+                    <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
+                    <span>@string.Format(L[late ? "AdminReturn_RefundLate" : "AdminReturn_RefundBy"], Day(Model.RefundBy))</span>
+                </p>
+
+                if (Model.Status == ReturnRequestStatus.Pending)
+                {
+                    <section class="adm-panel adm-order__next" aria-labelledby="return-waiting">
+                        <h2 class="adm-panel__title" id="return-waiting">@L["AdminReturn_WaitingTitle"]</h2>
+                        <p class="adm-panel__hint">@L["AdminReturn_WaitingHint"]</p>
+                        <form class="adm-form" method="post" asp-action="Arrived" asp-route-id="@Model.Id">
+                            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-box-open" aria-hidden="true"></i>@L["AdminReturn_ArrivedButton"]</button>
+                        </form>
+                    </section>
+                }
+                else if (!decides)
+                {
+                    <p class="adm-alert" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>@L["AdminReturn_DecidedByShop"]</span></p>
+                }
+                else
+                {
+                <section class="adm-panel adm-order__next" aria-labelledby="return-approve">
+                    <h2 class="adm-panel__title" id="return-approve">@L["AdminReturn_ApproveTitle"]</h2>
+                    <p class="adm-panel__hint">@L["AdminReturn_ApproveHint"]</p>
+                    <form class="adm-form" method="post" asp-action="Approve" asp-route-id="@Model.Id"
+                          data-confirm="@L["AdminReturn_ApproveConfirm"]" data-confirm-ok="@L["AdminReturn_ApproveOk"]">
+                        <div class="adm-field">
+                            <label for="refundAmount">@L["AdminOrder_RefundAmount"]</label>
+                            <div class="adm-unit adm-unit--short">
+                                <input class="adm-input" id="refundAmount" name="refundAmount" inputmode="decimal" value="@Model.SuggestedRefund.ToString("0.00", pl)" />
+                                <span>zł</span>
+                            </div>
+                        </div>
+                        @if (Model.DeliveryInRefund > 0)
+                        {
+                            <p class="adm-panel__hint">@string.Format(L["AdminReturn_DeliveryIncluded"], Money(Model.DeliveryInRefund))</p>
+                        }
+                        <label class="adm-check">
+                            <input type="checkbox" name="restock" value="true" />
+                            <span class="adm-check__text"><strong>@L["AdminReturn_Restock"]</strong><span>@string.Format(L["AdminReturn_RestockHint"], Model.Quantity)</span></span>
+                        </label>
+                        <div class="adm-field">
+                            <label for="approveMessage">@L["AdminReturn_Message"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                            <textarea class="adm-textarea" id="approveMessage" name="customerMessage" rows="3" maxlength="1000"></textarea>
+                        </div>
+                        <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-check" aria-hidden="true"></i>@L["AdminReturn_ApproveButton"]</button>
+                    </form>
+                </section>
+                }
+
+                if (decides)
+                {
+                <details class="adm-fold">
+                    <summary>@L["AdminReturn_RejectTitle"]</summary>
+                    <form class="adm-fold__body" method="post" asp-action="Reject" asp-route-id="@Model.Id"
+                          data-confirm="@L["AdminReturn_RejectConfirm"]" data-confirm-ok="@L["AdminReturn_RejectOk"]">
+                        <p class="adm-panel__hint">@L["AdminReturn_RejectWarning"]</p>
+                        <div class="adm-field">
+                            <label for="rejectMessage">@L["AdminReturn_RejectReason"]</label>
+                            <p class="adm-field__hint">@L["AdminReturn_RejectReasonHint"]</p>
+                            <textarea class="adm-textarea" id="rejectMessage" name="customerMessage" rows="4" maxlength="1000"></textarea>
+                        </div>
+                        <button type="submit" class="adm-btn adm-btn--danger">@L["AdminReturn_RejectButton"]</button>
+                    </form>
+                </details>
+                }
+            }
+            else
+            {
+                <section class="adm-panel" aria-labelledby="return-decision">
+                    <h2 class="adm-panel__title" id="return-decision">@L["AdminReturn_Decision"]</h2>
+                    <dl class="adm-order__totals">
+                        <div><dt>@L["AdminReturn_Requested"]</dt><dd>@Money(Model.RequestedAmount)</dd></div>
+                        @if (Model.RefundedAmount.HasValue)
+                        {
+                            <div class="adm-order__total"><dt>@L["AdminOrder_Refunded"]</dt><dd>@Money(Model.RefundedAmount.Value)</dd></div>
+                        }
+                    </dl>
+                    @if (Model.ReviewedAt.HasValue)
+                    {
+                        <p class="adm-panel__hint">@string.Format(L["AdminReturn_DecidedBy"], Model.ReviewerName ?? "—", When(Model.ReviewedAt.Value))</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.ReviewNotes))
+                    {
+                        <p class="adm-panel__hint">@Model.ReviewNotes</p>
+                    }
+                </section>
+            }
+        </aside>
+    </div>
+</div>

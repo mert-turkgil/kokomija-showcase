@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link do płatności - Kokomija</title>
+</head>
+<!-- Sent by AdminPaymentQrController when staff enter the buyer's e-mail. Placeholders are HTML-encoded by the controller. -->
+<body style="margin: 0; padding: 0; background-color: #F3F6F8; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #1E293B;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #F3F6F8;">
+        <tr>
+            <td style="padding: 24px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 12px; overflow: hidden;">
+                    <tr>
+                        <td style="background-color: #2C5F7E; padding: 24px 28px; border-bottom: 3px dashed #F4A261;">
+                            <p style="margin: 0; color: #FFFFFF; font-size: 13px; letter-spacing: 2px;">KOKOMIJA</p>
+                            <h1 style="margin: 6px 0 0; color: #FFFFFF; font-size: 22px; font-weight: 600;">Twoje zamówienie czeka na płatność</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 24px 28px;">
+                            <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6;">Przygotowaliśmy Twoje zamówienie. Do zapłaty: <strong>{{Amount}}</strong> (z VAT).</p>
+                            <p style="margin: 0 0 20px;"><a href="{{Link}}" style="display: inline-block; padding: 12px 24px; background-color: #2C5F7E; color: #FFFFFF; border-radius: 8px; text-decoration: none; font-weight: 600;">Sprawdź i zapłać</a></p>
+                            <p style="margin: 0; color: #64748B; font-size: 13px; line-height: 1.6;">Link działa do {{ValidUntil}}. Płatność obsługuje Stripe.</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -1,0 +1,36 @@
+@model Kokomija.Models.ViewModels.Admin.AdminQrLinkViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* A printable code (AdminQrLinkController.Show). Printing leaves only the code and its name. *@
+@{
+    ViewData["Title"] = Model.Row.Label;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@Model.Row.Label</h1>
+            <p class="adm-head__lead">@Model.Row.Target @(Model.Row.Coupon == null ? null : "· " + Model.Row.Coupon) · @string.Format(L["AdminQrLink_Scans"], Model.Row.Scans)</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_QrLinks"]</a>
+        </div>
+    </header>
+
+    <section class="adm-panel adm-qr-print" aria-label="@Model.Row.Label">
+        <div class="adm-qr__code" role="img" aria-label="@L["AdminQrLink_CodeLabel"]">@Html.Raw(Model.Svg)</div>
+        <p class="adm-qr__say">@Model.Row.Label</p>
+        <div class="adm-settings__actions adm-no-print">
+            <button type="button" class="adm-btn adm-btn--primary" data-print><i class="fa-solid fa-print" aria-hidden="true"></i>@L["AdminQrLink_Print"]</button>
+        </div>
+        <div class="adm-qr-address adm-no-print">
+            <label class="visually-hidden" for="link-address">@L["AdminQr_LinkLabel"]</label>
+            <input class="adm-input" id="link-address" value="@Model.Address" readonly />
+            <button type="button" class="adm-btn" data-copy="link-address" data-copied="@L["AdminQr_LinkCopied"]">@L["AdminQr_LinkCopy"]</button>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/payment-qr.js" asp-append-version="true"></script>
+}

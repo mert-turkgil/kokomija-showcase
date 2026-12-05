@@ -1,0 +1,91 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCustomersViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Customers (AdminUserController.Index): find a person, open their card. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Customers"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Customers"]</h1>
+            <p class="adm-head__lead">@L["AdminCustomers_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("customers")" />
+
+    @if (TempData["CustomersNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "all" })" aria-current="@(Model.Tab == "all" ? "page" : null)">@L["AdminOrders_All"] <span>@Model.All</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "business" })" aria-current="@(Model.Tab == "business" ? "page" : null)">@L["AdminCustomers_TabBusiness"] <span>@Model.Business</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "blocked" })" aria-current="@(Model.Tab == "blocked" ? "page" : null)">@L["AdminCustomers_TabBlocked"] <span>@Model.Blocked</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "staff" })" aria-current="@(Model.Tab == "staff" ? "page" : null)">@L["AdminCustomers_TabStaff"] <span>@Model.Staff</span></a>
+    </nav>
+
+    <form class="adm-catalogue__search" method="get" asp-action="Index" role="search">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <label class="visually-hidden" for="customer-search">@L["AdminCustomers_Search"]</label>
+        <input class="adm-input" type="search" id="customer-search" name="q" value="@Model.Query" placeholder="@L["AdminCustomers_Search"]" autocomplete="off" />
+        <button type="submit" class="adm-btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>@L["AdminProducts_Search"]</button>
+    </form>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Customers"]">
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(string.IsNullOrEmpty(Model.Query) ? L["AdminCustomers_Empty"] : L["AdminProducts_NoMatch"])</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var row in Model.Rows)
+                {
+                    <li class="adm-cat">
+                        <div class="adm-cat__row">
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("Edit", new { id = row.Id })">@(string.IsNullOrEmpty(row.Name) ? row.Email : row.Name)</a>
+                                <span>@(string.IsNullOrEmpty(row.Name) ? null : row.Email + " · ")@string.Format(L["AdminMoney_OrdersCount"], row.Orders) · @row.Spent.ToString("C2", pl)</span>
+                                @if (row.Company != null) { <span>@row.Company</span> }
+                            </div>
+                            @if (row.Blocked) { <span class="adm-pill adm-pill--danger">@L["AdminCustomer_StateBlocked"]</span> }
+                            @if (row.IsStaff) { <span class="adm-pill adm-pill--info">@L["AdminCustomer_StateStaff"]</span> }
+                            @if (row.Company != null)
+                            {
+                                <span class="adm-pill @(row.CompanyVerified ? "adm-pill--ok" : "adm-pill--warn")">@(row.CompanyVerified ? L["AdminCustomer_CompanyOk"] : L["AdminCustomer_CompanyWaiting"])</span>
+                            }
+                            @if (row.VipTier != "None") { <span class="adm-pill">VIP @row.VipTier</span> }
+                            <div class="adm-cat__actions">
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("Edit", new { id = row.Id })">@L["AdminCustomers_Open"]</a>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, q = Model.Query, page = Model.Page - 1 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminProducts_Previous"]</a>
+            }
+            <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.Pages)</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, q = Model.Query, page = Model.Page + 1 })">@L["AdminProducts_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            }
+        </nav>
+    }
+</div>

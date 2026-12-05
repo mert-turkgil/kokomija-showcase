@@ -1,0 +1,145 @@
+@model Kokomija.Models.ViewModels.Account.RegisterViewModel
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject IOptions<IdentityOptions> Identity
+
+@{
+    ViewData["Title"] = L["SignIn_RegisterTitle"];
+    ViewData["Robots"] = "noindex, follow";
+    var returnQuery = string.IsNullOrEmpty(Model.ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
+
+    // The checklist under the password is the server's own rule set (appsettings Identity:Password)
+    var rules = Identity.Value.Password;
+    var checks = new List<(string Rule, string Text)> { ("length", string.Format(L["SignIn_RuleLength"], rules.RequiredLength)) };
+    if (rules.RequireUppercase) checks.Add(("upper", L["SignIn_RuleUpper"]));
+    if (rules.RequireLowercase) checks.Add(("lower", L["SignIn_RuleLower"]));
+    if (rules.RequireDigit) checks.Add(("digit", L["SignIn_RuleDigit"]));
+    if (rules.RequireNonAlphanumeric) checks.Add(("symbol", L["SignIn_RuleSymbol"]));
+}
+
+@* One short screen: name, e-mail, password with live rules, optional birthday. Shares the split card with Login. *@
+<div class="signin">
+    <div class="signin__shell">
+        @await Component.InvokeAsync("AuthBrand")
+
+        <section class="signin__panel">
+            <nav class="signin__tabs" aria-label="@L["SignIn_TabsLabel"]">
+                <a class="signin__tab" href="@(LocalizedUrl.GetLoginUrl() + returnQuery)">@L["Auth_SignIn"]</a>
+                <a class="signin__tab" href="@(LocalizedUrl.GetRegisterUrl() + returnQuery)" aria-current="page">@L["SignIn_RegisterTitle"]</a>
+            </nav>
+
+            <h1 class="signin__title">@L["SignIn_RegisterTitle"]</h1>
+            <p class="signin__lead">@L["SignIn_RegisterLead"]</p>
+
+            <partial name="_SignInExternal" model="Model.ReturnUrl" />
+
+            <form asp-controller="Account" asp-action="Register" method="post" class="signin__form" novalidate data-signin-form>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="signin__alert signin__alert--error" role="alert"></div>
+
+                <div class="signin__row">
+                    <div class="signin__field">
+                        <label asp-for="FirstName">@L["Auth_FirstName"]</label>
+                        <div class="signin__input">
+                            <input asp-for="FirstName" autocomplete="given-name" placeholder="@L["Auth_FirstNamePlaceholder"]"
+                                   data-val-required="@L["SignIn_FirstNameRequired"]" />
+                        </div>
+                        <span asp-validation-for="FirstName" class="signin__invalid"></span>
+                    </div>
+                    <div class="signin__field">
+                        <label asp-for="LastName">@L["Auth_LastName"]</label>
+                        <div class="signin__input">
+                            <input asp-for="LastName" autocomplete="family-name" placeholder="@L["Auth_LastNamePlaceholder"]"
+                                   data-val-required="@L["SignIn_LastNameRequired"]" />
+                        </div>
+                        <span asp-validation-for="LastName" class="signin__invalid"></span>
+                    </div>
+                </div>
+
+                <div class="signin__field">
+                    <label asp-for="Email">@L["Auth_EmailAddress"]</label>
+                    <div class="signin__input">
+                        <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                        <input asp-for="Email" type="email" autocomplete="email" inputmode="email" placeholder="@L["Auth_EmailPlaceholder"]"
+                               data-val-required="@L["SignIn_EmailRequired"]" data-val-email="@L["SignIn_EmailInvalid"]" />
+                    </div>
+                    <span asp-validation-for="Email" class="signin__invalid"></span>
+                </div>
+
+                <div class="signin__field">
+                    <label asp-for="Password">@L["Auth_Password"]</label>
+                    <div class="signin__input">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <input asp-for="Password" autocomplete="new-password" placeholder="@L["Auth_CreatePassword"]" aria-describedby="passwordRules"
+                               data-val-required="@L["SignIn_PasswordRequired"]" data-signin-new-password
+                               data-min-length="@rules.RequiredLength" />
+                        <button type="button" class="signin__eye" aria-pressed="false" aria-controls="Password"
+                                aria-label="@L["SignIn_ShowPassword"]" data-label-show="@L["SignIn_ShowPassword"]" data-label-hide="@L["SignIn_HidePassword"]"
+                                data-signin-eye>
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="signin__hint signin__hint--caps" data-signin-caps hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>@L["SignIn_CapsLock"]</p>
+                    <div class="signin__rules" id="passwordRules">
+                        <p>@L["SignIn_PasswordRules"]</p>
+                        <ul>
+                            @foreach (var check in checks)
+                            {
+                                <li data-rule="@check.Rule"><i class="fa-solid fa-check" aria-hidden="true"></i>@check.Text</li>
+                            }
+                        </ul>
+                    </div>
+                    <p class="signin__invalid" data-signin-weak role="alert" hidden>@L["SignIn_PasswordWeak"]</p>
+                    <span asp-validation-for="Password" class="signin__invalid"></span>
+                </div>
+
+                <div class="signin__field">
+                    <label asp-for="DateOfBirth">@L["SignIn_BirthdayLabel"]</label>
+                    <div class="signin__input">
+                        <i class="fa-solid fa-cake-candles" aria-hidden="true"></i>
+                        <input asp-for="DateOfBirth" type="date" autocomplete="bday" aria-describedby="birthdayHint"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <p class="signin__hint" id="birthdayHint">@L["SignIn_BirthdayHint"]</p>
+                </div>
+
+                <label class="signin__check">
+                    <input type="checkbox" name="AgreeToTerms" value="true" id="AgreeToTerms" @(Model.AgreeToTerms ? "checked" : null)
+                           data-val="true" data-val-required="@L["SignIn_ConsentRequired"]" />
+                    <span>@L["SignIn_ConsentBefore"] <a class="signin__link" href="@LocalizedUrl.GetPrivacyUrl()" target="_blank" rel="noopener">@L["SignIn_PrivacyLink"]</a>.</span>
+                </label>
+                <span class="signin__invalid" data-valmsg-for="AgreeToTerms" data-valmsg-replace="true"></span>
+                <input type="hidden" name="AgreeToTerms" value="false" />
+
+                <label class="signin__check">
+                    <input type="checkbox" name="SubscribeToNewsletter" value="true" @(Model.SubscribeToNewsletter ? "checked" : null) />
+                    <span>@L["SignIn_Newsletter"]</span>
+                </label>
+                <input type="hidden" name="SubscribeToNewsletter" value="false" />
+
+                <partial name="_BotCheck" />
+
+                <button type="submit" class="signin__submit" data-busy-label="@L["SignIn_Submitting"]">
+                    <span class="signin__spinner" aria-hidden="true"></span>
+                    <span data-signin-label>@L["Auth_CreateAccount"]</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <p class="signin__switch">@L["Auth_HaveAccount"] <a class="signin__link" href="@(LocalizedUrl.GetLoginUrl() + returnQuery)">@L["Auth_SignInLink"]</a></p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/fabric-scene.js" asp-append-version="true"></script>
+    <script src="~/js/signin.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+}

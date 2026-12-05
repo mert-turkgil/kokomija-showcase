@@ -1,0 +1,26 @@
+@model Kokomija.ViewComponents.WishlistAlertsViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The wishlist page's switch for wishlist alerts (WishlistAlertsViewComponent). Styles: pages/_account-area (acct-toggle). *@
+@if (Model.Notice != null)
+{
+    <p class="acct-alert acct-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@Model.Notice</span></p>
+}
+<section class="acct-card acct-toggle" aria-labelledby="wishlist-alerts">
+    <div>
+        <h2 class="acct-card__title" id="wishlist-alerts">
+            <i class="fa-regular @(Model.On ? "fa-bell" : "fa-bell-slash")" aria-hidden="true"></i> @L["WishlistAlerts_Title"]
+        </h2>
+        <p class="acct-card__lead">@(Model.On ? L["WishlistAlerts_On"] : L["WishlistAlerts_Off"])</p>
+        @if (Model.On && !Model.EmailConfirmed)
+        {
+            <p class="acct-card__lead">@L["WishlistAlerts_ConfirmEmail"]</p>
+        }
+    </div>
+    <form asp-controller="Wishlist" asp-action="Alerts" method="post">
+        <input type="hidden" name="on" value="@(Model.On ? "false" : "true")" />
+        <button type="submit" class="acct-button @(Model.On ? null : "acct-button--primary")" aria-pressed="@(Model.On ? "true" : "false")">
+            @(Model.On ? L["WishlistAlerts_TurnOff"] : L["WishlistAlerts_TurnOn"])
+        </button>
+    </form>
+</section>

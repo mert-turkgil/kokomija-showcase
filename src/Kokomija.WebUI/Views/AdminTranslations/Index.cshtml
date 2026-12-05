@@ -1,0 +1,116 @@
+@model Kokomija.Models.ViewModels.Admin.AdminTranslationsViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The shop's fixed wording (AdminTranslationsController). Nothing lists until staff search: there are thousands of
+   sentences. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Translations"];
+    var searched = !string.IsNullOrEmpty(Model.Query) || Model.File != null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Translations"]</h1>
+            <p class="adm-head__lead">@L["AdminTranslations_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("translations")" />
+
+    @if (TempData["TranslationsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["TranslationsError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <form class="adm-filters" method="get" asp-action="Index" role="search">
+        <div class="adm-field">
+            <label for="q">@L["AdminTranslations_Search"]</label>
+            <input class="adm-input" type="search" id="q" name="q" value="@Model.Query" autocomplete="off" />
+        </div>
+        <div class="adm-field">
+            <label for="file">@L["AdminTranslations_Group"]</label>
+            <select class="adm-select" id="file" name="file">
+                <option value="">@L["AdminTranslations_AllGroups"]</option>
+                @foreach (var group in Model.Files)
+                {
+                    <option value="@group.FileName" selected="@(Model.File == group.FileName ? "selected" : null)">@group.DisplayName (@group.KeyCount)</option>
+                }
+            </select>
+        </div>
+        <div class="adm-filters__actions">
+            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>@L["AdminProducts_Search"]</button>
+        </div>
+    </form>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Translations"]">
+        @if (!searched)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-language" aria-hidden="true"></i>
+                <p class="adm-empty__title">@string.Format(L["AdminTranslations_Start"], Model.KeyCount)</p>
+                <p>@L["AdminTranslations_StartHint"]</p>
+            </div>
+        }
+        else if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminProducts_NoMatch"]</p>
+                <p>@L["AdminTranslations_NoMatchHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-words">
+                @foreach (var row in Model.Rows)
+                {
+                    <li>
+                        <form class="adm-words__row" asp-action="Save" method="post">
+                            <input type="hidden" name="resourceFile" value="@row.ResourceFile" />
+                            <input type="hidden" name="key" value="@row.Key" />
+                            <input type="hidden" name="q" value="@Model.Query" />
+                            <input type="hidden" name="file" value="@Model.File" />
+                            <input type="hidden" name="page" value="@Model.Page" />
+                            <div class="adm-field">
+                                <label for="pl-@row.ResourceFile-@row.Key">@L["AdminTranslations_Polish"]</label>
+                                <textarea class="adm-textarea" id="pl-@row.ResourceFile-@row.Key" name="polish" rows="2">@row.PolishValue</textarea>
+                            </div>
+                            <div class="adm-field">
+                                <label for="en-@row.ResourceFile-@row.Key">@L["AdminTranslations_English"]</label>
+                                <textarea class="adm-textarea" id="en-@row.ResourceFile-@row.Key" name="english" rows="2" lang="en">@row.EnglishValue</textarea>
+                            </div>
+                            <div class="adm-words__actions">
+                                <button type="submit" class="adm-btn adm-btn--sm">@L["AdminEdit_Save"]</button>
+                                @if (Model.Changed.Contains(row.ResourceFile + "|" + row.Key))
+                                {
+                                    <span class="adm-pill adm-pill--info">@L["AdminTranslations_ChangedHere"]</span>
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost" formaction="@Url.Action("Restore")"
+                                            data-confirm="@string.Format(L["AdminTranslations_RestoreConfirm"], row.Key)" data-confirm-ok="@L["AdminTranslations_Restore"]">@L["AdminTranslations_Restore"]</button>
+                                }
+                            </div>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { q = Model.Query, file = Model.File, page = Model.Page - 1 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminProducts_Previous"]</a>
+            }
+            <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.Pages)</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { q = Model.Query, file = Model.File, page = Model.Page + 1 })">@L["AdminProducts_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            }
+        </nav>
+    }
+</div>

@@ -1,0 +1,52 @@
+@model string?
+@inject Kokomija.Services.ILocalizationService L
+
+@* "Skanuj kod": the camera, or a photo of the code, reads an EAN, the SKU on a label or one of the shop's QR codes. With an empty model it
+   opens the product (AdminLookup/Code finds it in the database); with the id of a product picker's field as the model, the code goes
+   into that field and the picker searches, taking the one result by itself. The button shows only when js/admin/scan.js runs (the
+   admin layout loads it). The browser's own barcode reader is used where there is one, else lib/zxing loads on the first scan.
+   Styles: components/_admin-scan. *@
+@{
+    // An empty model (the Produkty page) means "open the product". Without any model, Razor would hand this partial the page's own
+    // model, and a page whose model isn't text would fail to render (it did on Produkty: always pass one)
+    var field = string.IsNullOrEmpty(Model) ? null : Model;
+    var titleId = "adm-scan-title-" + (field ?? "products");
+}
+<div class="adm-scan" data-scan data-scan-for="@(field == null ? null : "#" + field)"
+     data-scan-url="@Url.Action("Code", "AdminLookup")" data-scan-lib="@Url.Content("~/lib/zxing/index.min.js")"
+     data-search-url="@Url.Action("Index", "AdminProduct")"
+     data-starting="@L["AdminScan_Starting"]" data-aim="@L["AdminScan_Aim"]" data-looking="@L["AdminScan_Looking"]"
+     data-no-code="@L["AdminScan_NoCode"]" data-blocked="@L["AdminScan_Blocked"]" data-no-camera="@L["AdminScan_NoCamera"]"
+     data-found="@L["AdminScan_Found"]" data-opening="@L["AdminScan_Opening"]" data-many="@L["AdminScan_Many"]"
+     data-not-found="@L["AdminScan_NotFound"]" data-category="@L["AdminScan_Category"]" data-error="@L["AdminScan_Error"]">
+    <button type="button" class="adm-btn @(field == null ? null : "adm-scan__pick")" data-scan-open hidden>
+        <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span class="adm-scan__label">@L["AdminScan_Button"]</span>
+    </button>
+
+    <dialog class="adm-scan__dialog" aria-labelledby="@titleId" data-scan-dialog>
+        <div class="adm-scan__box">
+            <h2 class="adm-scan__title" id="@titleId">@L["AdminScan_Title"]</h2>
+            <p class="adm-scan__lead">@L["AdminScan_Lead"]</p>
+
+            <div class="adm-scan__view" data-scan-view hidden>
+                <video class="adm-scan__video" muted playsinline aria-label="@L["AdminScan_Video"]" data-scan-video></video>
+                <span class="adm-scan__frame" aria-hidden="true"></span>
+            </div>
+
+            <p class="adm-scan__status" role="status" aria-live="polite" data-scan-status></p>
+            <ul class="adm-scan__results" data-scan-results hidden></ul>
+            <a class="adm-btn adm-btn--sm adm-btn--ghost adm-scan__text" data-scan-text hidden>@L["AdminScan_SearchText"]</a>
+
+            <div class="adm-scan__actions">
+                <button type="button" class="adm-btn adm-btn--primary" data-scan-camera>
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>@L["AdminScan_Camera"]
+                </button>
+                <label class="adm-btn adm-scan__photo">
+                    <i class="fa-regular fa-image" aria-hidden="true"></i>@L["AdminScan_Photo"]
+                    <input class="visually-hidden" type="file" accept="image/*" data-scan-file />
+                </label>
+                <button type="button" class="adm-btn adm-btn--ghost" data-scan-close>@L["AdminScan_Close"]</button>
+            </div>
+        </div>
+    </dialog>
+</div>

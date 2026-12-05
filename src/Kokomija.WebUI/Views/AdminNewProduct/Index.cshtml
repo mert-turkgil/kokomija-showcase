@@ -1,0 +1,82 @@
+@model List<Kokomija.Models.ViewModels.Admin.DraftListItem>
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@inject Kokomija.Services.ILocalizationService L
+
+@* "Add a product": start a new one or finish a draft (AdminNewProductController). Styles: pages/_admin-product-new. *@
+@{
+    ViewData["Title"] = L["AdminNav_AddProduct"];
+}
+
+<div class="adm-new">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_AddProduct"]</h1>
+            <p class="adm-head__lead">@L["Draft_IndexLead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("newproduct")" />
+
+    @if (TempData["DraftsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    <div class="adm-new__start-grid">
+        <section class="adm-panel adm-new__start" aria-labelledby="new-start">
+            <h2 class="adm-panel__title" id="new-start">@L["Draft_StartTitle"]</h2>
+            <ol class="adm-new__plan">
+                @for (var i = 1; i <= ProductDraftStepViewModel.StepCount; i++)
+                {
+                    <li><span class="adm-steps__n">@i</span><span><strong>@L[$"Draft_Step{i}"]</strong> @L[$"Draft_StepPlan{i}"]</span></li>
+                }
+            </ol>
+            <form asp-action="Start" method="post">
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["Draft_Start"]</button>
+            </form>
+        </section>
+
+        <section class="adm-panel adm-new__drafts" aria-labelledby="new-drafts">
+            <div class="adm-panel__head">
+                <h2 class="adm-panel__title" id="new-drafts">@L["Draft_DraftsTitle"]</h2>
+            </div>
+            @if (Model.Count == 0)
+            {
+                <div class="adm-empty">
+                    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                    <p class="adm-empty__title">@L["Draft_NoDrafts"]</p>
+                    <p>@L["Draft_NoDraftsHint"]</p>
+                </div>
+            }
+            else
+            {
+                <ul class="adm-new__draft-list">
+                    @foreach (var draft in Model)
+                    {
+                        <li class="adm-new__draft">
+                            @if (draft.PhotoUrl != null)
+                            {
+                                <img src="@draft.PhotoUrl" alt="" width="56" height="70" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="adm-new__draft-photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                            }
+                            <div class="adm-new__draft-text">
+                                <strong>@(draft.Title ?? L["Draft_Untitled"])</strong>
+                                <span>@string.Format(L["Draft_StepOf"], draft.Step, ProductDraftStepViewModel.StepCount) · @string.Format(L["Draft_SavedAt"], Kokomija.Services.ShopClock.ToShopTime(draft.UpdatedAt).ToString("d MMM, HH:mm", CultureInfo.CurrentCulture))@(draft.CreatedBy != null ? " · " + draft.CreatedBy : "")</span>
+                            </div>
+                            <div class="adm-new__draft-actions">
+                                <a class="adm-btn adm-btn--sm adm-btn--primary" href="@Url.Action("Step", new { id = draft.Id, step = draft.Step })">@L["Draft_Continue"]</a>
+                                <form asp-action="Delete" asp-route-id="@draft.Id" method="post"
+                                      data-confirm="@L["Draft_DeleteConfirm"]" data-confirm-ok="@L["Draft_DeleteOk"]">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@L["Draft_Delete"]</button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>

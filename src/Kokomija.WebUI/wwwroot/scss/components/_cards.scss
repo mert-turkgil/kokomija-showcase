@@ -1,0 +1,311 @@
+// ============================================
+// CARD STYLES
+// ============================================
+
+.card {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: $border-radius-lg;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: $transition-base;
+  overflow: hidden;
+  
+  &:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    transform: translateY(-5px);
+  }
+  
+  [data-theme="dark"] & {
+    background-color: $dark-surface;
+    border-color: $dark-border;
+    
+    &:hover {
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+// Product card
+.product-card {
+  position: relative;
+  
+  .product-image {
+    position: relative;
+    overflow: hidden;
+    @include aspect-ratio(1, 1.25);
+    
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    
+    &:hover img {
+      transform: scale(1.1);
+    }
+  }
+  
+  .product-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background-color: $danger;
+    color: $white;
+    padding: 0.375rem 0.75rem;
+    border-radius: $border-radius;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    z-index: 1;
+  }
+  
+  .product-actions {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.3s ease;
+    z-index: 1;
+    
+    .btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: $white;
+      color: $dark;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      
+      &:hover {
+        background-color: $primary;
+        color: $white;
+      }
+    }
+  }
+  
+  &:hover .product-actions {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  
+  .product-info {
+    padding: 1.25rem;
+    
+    .product-category {
+      font-size: 0.75rem;
+      color: $gray;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+      
+      [data-theme="dark"] & {
+        color: $dark-text-muted;
+      }
+    }
+    
+    .product-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      @include truncate(2);
+      
+      a {
+        color: $dark;
+        text-decoration: none;
+        
+        &:hover {
+          color: $primary;
+        }
+        
+        [data-theme="dark"] & {
+          color: $dark-text;
+          
+          &:hover {
+            color: $primary-dark;
+          }
+        }
+      }
+    }
+    
+    .product-price {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      
+      .current-price {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: $primary;
+        
+        [data-theme="dark"] & {
+          color: $primary-dark;
+        }
+      }
+      
+      .old-price {
+        font-size: 1rem;
+        color: $gray;
+        text-decoration: line-through;
+        
+        [data-theme="dark"] & {
+          color: $dark-text-muted;
+        }
+      }
+    }
+    
+    .welcome-code-hint {
+      font-size: 0.75rem;
+      color: $danger;
+      margin-top: 0.25rem;
+      font-weight: 500;
+      
+      [data-theme="dark"] & {
+        color: lighten($danger, 10%);
+      }
+    }
+    
+    .product-rating {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      
+      .stars {
+        color: $third;
+      }
+      
+      .rating-count {
+        color: $gray;
+        
+        [data-theme="dark"] & {
+          color: $dark-text-muted;
+        }
+      }
+    }
+  }
+}
+
+// Blog card
+.blog-card {
+  .blog-image {
+    position: relative;
+    overflow: hidden;
+    @include aspect-ratio(16, 9);
+    
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    
+    &:hover img {
+      transform: scale(1.1);
+    }
+    
+    .blog-date {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background-color: $white;
+      padding: 0.5rem 0.75rem;
+      border-radius: $border-radius;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      
+      .day {
+        display: block;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: $primary;
+        line-height: 1;
+      }
+      
+      .month {
+        display: block;
+        font-size: 0.75rem;
+        color: $gray;
+        text-transform: uppercase;
+      }
+    }
+  }
+  
+  .blog-content {
+    padding: 1.5rem;
+    
+    .blog-category {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background-color: rgba($primary, 0.1);
+      color: $primary;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: $border-radius;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 1rem;
+    }
+    
+    .blog-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      @include truncate(2);
+      
+      a {
+        color: $dark;
+        text-decoration: none;
+        
+        &:hover {
+          color: $primary;
+        }
+        
+        [data-theme="dark"] & {
+          color: $dark-text;
+          
+          &:hover {
+            color: $primary-dark;
+          }
+        }
+      }
+    }
+    
+    .blog-excerpt {
+      color: $gray;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+      @include truncate(3);
+      
+      [data-theme="dark"] & {
+        color: $dark-text-muted;
+      }
+    }
+    
+    .blog-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.875rem;
+      color: $gray;
+      
+      [data-theme="dark"] & {
+        color: $dark-text-muted;
+      }
+      
+      .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+    }
+  }
+}

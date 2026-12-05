@@ -1,0 +1,861 @@
+// ============================================
+// BLOG
+// The list (Views/Blog/Index): title and search, topics as chips, the newest article large, the rest on a shelf,
+// pages, tags. The article (Views/Blog/Details): one reading column with a wider photo, then tags, sharing, the
+// product it is about and what to read next. The article's own words are styled in components/_article-body.
+// Cards are shelves, not boxes, like the product cards: a photo, then the words, and one link over all of it.
+// ============================================
+
+// ---------- A photo's frame: cover-cropped; without a photo, the sewn label ----------
+// $ratio is a string ('3 / 2'), so Sass leaves the slash alone
+@mixin blog-photo($ratio, $logo-width: 34%, $logo-max: 9rem) {
+  position: relative;
+  aspect-ratio: unquote($ratio);
+  overflow: hidden;
+  background-color: var(--kk-surface-sunken);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &.is-empty {
+    @include kk-sewn-placeholder($logo-width, $logo-max);
+  }
+}
+
+// ---------- The list ----------
+.blog {
+  padding-block: var(--kk-space-6) clamp(var(--kk-space-7), 6vw, var(--kk-space-8));
+
+  :where(section) {
+    padding: 0; // the legacy global `section` padding
+  }
+
+  &__shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(var(--kk-space-5), 4vw, var(--kk-space-7));
+    width: min(100% - 2 * var(--kk-gutter), var(--kk-container));
+    margin-inline: auto;
+  }
+
+  // Title and what the blog is about; the search sits beside them once there is room
+  &__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-4);
+
+    @include from(lg) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+      align-items: end;
+      column-gap: var(--kk-space-7);
+    }
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(2rem, 4.5vw, var(--kk-text-display));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    letter-spacing: -0.01em;
+  }
+
+  &__intro {
+    max-width: var(--kk-measure);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-lg);
+
+    @include from(lg) {
+      grid-column: 1;
+    }
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 52px;
+    padding-inline: var(--kk-space-4) var(--kk-space-1);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink-muted);
+    transition: border-color var(--kk-dur-fast) var(--kk-ease-out), box-shadow var(--kk-dur-fast) var(--kk-ease-out);
+
+    @include from(lg) {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    &:focus-within {
+      border-color: var(--kk-focus);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--kk-focus) 25%, transparent);
+    }
+
+    input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      border: 0;
+      background: transparent;
+      color: var(--kk-ink);
+      font-size: var(--kk-text-base);
+      outline: 0;
+
+      &::placeholder {
+        color: var(--kk-ink-muted);
+      }
+
+      // The browser's own clear button, in the palette's ink
+      &::-webkit-search-cancel-button {
+        cursor: pointer;
+      }
+    }
+
+    .kk-btn {
+      flex: none;
+      padding-inline: var(--kk-space-4);
+    }
+  }
+
+  // ---------- Topics ----------
+  &__topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+  }
+
+  &__topic {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: var(--kk-touch);
+    padding-inline: var(--kk-space-4);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--kk-dur-fast) var(--kk-ease-out), border-color var(--kk-dur-fast) var(--kk-ease-out),
+      color var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &[aria-current='page'] {
+      border-color: var(--kk-primary);
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+    }
+  }
+
+  &__topic-count {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+
+    [aria-current='page'] > & {
+      color: inherit;
+      opacity: 0.85;
+    }
+  }
+
+  // ---------- What the list is narrowed to ----------
+  &__result {
+    display: grid;
+    gap: var(--kk-space-1);
+  }
+
+  &__result-title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-2xl);
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    overflow-wrap: anywhere;
+  }
+
+  &__result-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--kk-space-1) var(--kk-space-4);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--kk-touch);
+    color: var(--kk-link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      color: var(--kk-link-hover);
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  // ---------- The shelf ----------
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-6) var(--kk-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include from(sm) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include from(lg) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--kk-space-6);
+    }
+
+    > li {
+      min-width: 0;
+    }
+  }
+
+  // ---------- Nothing to show ----------
+  &__empty {
+    display: grid;
+    justify-items: start;
+    gap: var(--kk-space-3);
+    padding: clamp(var(--kk-space-5), 5vw, var(--kk-space-7));
+    border: 2px dashed var(--kk-line-strong);
+    border-radius: var(--kk-radius-lg);
+    color: var(--kk-ink-muted);
+
+    p {
+      max-width: var(--kk-measure);
+      margin: 0;
+    }
+  }
+
+  &__empty-title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-2xl);
+    font-weight: 600;
+  }
+
+  // ---------- Pages ----------
+  &__pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-2);
+  }
+
+  &__page-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__page-gap {
+    min-width: 1.5rem;
+    color: var(--kk-ink-muted);
+    text-align: center;
+  }
+
+  &__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kk-space-2);
+    min-width: var(--kk-touch);
+    min-height: var(--kk-touch);
+    padding-inline: var(--kk-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-ink);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--kk-dur-fast) var(--kk-ease-out), border-color var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover {
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &[aria-current='page'] {
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+    }
+
+    &--step {
+      padding-inline: var(--kk-space-4);
+      border-color: var(--kk-line-strong);
+
+      // On a phone the arrows alone, so the numbers stay on one row
+      @include until(sm) {
+        padding-inline: var(--kk-space-3);
+
+        span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+      }
+    }
+  }
+
+  // ---------- Tags ----------
+  &__tags {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding-top: var(--kk-space-6);
+    // The seam between the articles and the tags: a running stitch
+    background: repeating-linear-gradient(90deg, var(--kk-line-strong) 0 6px, transparent 6px 10px) left top / 100% 2px no-repeat;
+  }
+
+  &__tags-title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-lg);
+    font-weight: 600;
+  }
+}
+
+.blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kk-touch);
+  max-width: 100%;
+  padding-inline: var(--kk-space-3);
+  border-radius: var(--kk-radius-sm);
+  background-color: var(--kk-surface-sunken);
+  color: var(--kk-ink);
+  font-size: var(--kk-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background-color var(--kk-dur-fast) var(--kk-ease-out), color var(--kk-dur-fast) var(--kk-ease-out);
+
+  &:hover {
+    background-color: var(--kk-surface-hover);
+    color: var(--kk-primary);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &[aria-current='page'] {
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+  }
+}
+
+// ---------- The newest article, large ----------
+.blog-lead {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(md) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(var(--kk-space-5), 4vw, var(--kk-space-7));
+  }
+
+  &__media {
+    border-radius: var(--kk-radius-lg);
+    @include blog-photo('16 / 10', 30%, 11rem);
+
+    img {
+      transition: transform var(--kk-dur-slow) var(--kk-ease-out);
+    }
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--kk-space-3);
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-3xl);
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    a {
+      color: inherit;
+      text-decoration: underline dashed transparent;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.22em;
+      transition: text-decoration-color var(--kk-dur) var(--kk-ease-out);
+
+      // The title stands for the whole article
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+  }
+
+  &__text {
+    max-width: var(--kk-measure);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-lg);
+    line-height: var(--kk-leading);
+  }
+
+  &__more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-4);
+    margin: 0;
+  }
+
+  &__read {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    color: var(--kk-primary);
+    font-weight: 600;
+
+    i {
+      transition: transform var(--kk-dur) var(--kk-ease-out);
+    }
+  }
+
+  &:hover &__title a,
+  &__title a:focus-visible {
+    text-decoration-color: var(--kk-accent);
+  }
+
+  @include motion {
+    &:hover &__media img {
+      transform: scale(1.03);
+    }
+
+    &:hover &__read i {
+      transform: translateX(4px);
+    }
+  }
+
+  &:has(&__title a:focus-visible) &__media {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 3px;
+  }
+}
+
+// ---------- One article on the shelf ----------
+.bcard {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--kk-space-3);
+  min-width: 0;
+  height: 100%;
+  color: var(--kk-ink);
+
+  &__media {
+    border-radius: var(--kk-radius-md);
+    @include blog-photo('3 / 2', 38%, 8rem);
+
+    img {
+      transition: transform var(--kk-dur-slow) var(--kk-ease-out);
+    }
+  }
+
+  &__body {
+    display: grid;
+    align-content: start;
+    gap: var(--kk-space-2);
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-xl);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    a {
+      color: inherit;
+      text-decoration: underline dashed transparent;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.25em;
+      transition: text-decoration-color var(--kk-dur) var(--kk-ease-out);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+  }
+
+  &__lead {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--kk-ink-muted);
+    line-height: var(--kk-leading);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  // Topic · date · reading time, on one quiet line under the words
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--kk-space-2);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+
+    // The dot trails the fact before it, so a wrapped line never starts with one
+    > :not(:last-child)::after {
+      content: '·';
+      margin-inline-start: var(--kk-space-2);
+    }
+  }
+
+  &__topic {
+    color: var(--kk-accent);
+    font-weight: 600;
+  }
+
+  &:hover &__title a,
+  &__title a:focus-visible {
+    text-decoration-color: var(--kk-accent);
+  }
+
+  @include motion {
+    &:hover &__media img {
+      transform: scale(1.03);
+    }
+  }
+
+  &:has(&__title a:focus-visible) &__media {
+    outline: 2px solid var(--kk-focus);
+    outline-offset: 3px;
+  }
+}
+
+// ---------- The article ----------
+.article-page {
+  --article-column: 42rem; // the reading column: about 70 characters of the article's text
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(var(--kk-space-7), 6vw, var(--kk-space-8));
+  padding-block: var(--kk-space-5) clamp(var(--kk-space-7), 6vw, var(--kk-space-8));
+
+  :where(section) {
+    padding: 0; // the legacy global `section` padding
+  }
+
+  > * {
+    width: min(100% - 2 * var(--kk-gutter), var(--kk-container));
+    margin-inline: auto;
+  }
+
+  &__back {
+    display: flex;
+    justify-content: center;
+    margin-block: 0;
+  }
+}
+
+// Staff looking at an article that isn't published (AdminBlogController.Preview)
+.article-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  max-width: 64rem;
+  margin-block: 0;
+  padding: var(--kk-space-3) var(--kk-space-4);
+  border-radius: var(--kk-radius-md);
+  background-color: color-mix(in srgb, var(--kk-warning) 14%, transparent);
+  color: var(--kk-ink);
+  font-weight: 600;
+
+  a {
+    color: var(--kk-link);
+  }
+}
+
+.article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: clamp(var(--kk-space-5), 4vw, var(--kk-space-6));
+
+  > * {
+    width: 100%;
+    max-width: var(--article-column);
+    min-width: 0;
+  }
+
+  &__head {
+    display: grid;
+    gap: var(--kk-space-3);
+  }
+
+  // The way back: Blog / topic
+  &__path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--kk-space-2);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--kk-space-2);
+      min-height: var(--kk-touch);
+      color: var(--kk-ink-muted);
+      font-weight: 500;
+      text-decoration: none;
+      transition: color var(--kk-dur-fast) var(--kk-ease-out);
+
+      &:hover {
+        color: var(--kk-primary);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.875rem, 1.3rem + 2.6vw, 3rem);
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  // Who · when · how long, on one line that wraps
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-1) var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+    list-style: none;
+
+    > li:not(:last-child)::after {
+      content: '·';
+      margin-inline-start: var(--kk-space-2);
+    }
+  }
+
+  // Wider than the words, like a magazine's opening photo
+  &__photo {
+    max-width: 64rem;
+    margin: 0;
+    border-radius: var(--kk-radius-lg);
+    @include blog-photo('16 / 9');
+  }
+
+  &__foot {
+    display: grid;
+    gap: var(--kk-space-5);
+    padding-top: var(--kk-space-5);
+    // The seam under the article
+    background: repeating-linear-gradient(90deg, var(--kk-line-strong) 0 6px, transparent 6px 10px) left top / 100% 2px no-repeat;
+  }
+
+  &__row {
+    display: grid;
+    gap: var(--kk-space-2);
+  }
+
+  &__label {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+
+  &__share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li[hidden] {
+      display: none;
+    }
+  }
+
+  &__share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--kk-touch);
+    height: var(--kk-touch);
+    padding: 0;
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) var(--kk-ease-out), border-color var(--kk-dur-fast) var(--kk-ease-out),
+      color var(--kk-dur-fast) var(--kk-ease-out), transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover {
+      border-color: var(--kk-primary);
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+}
+
+// The page's one entrance: the opening photo settles into place
+@include motion {
+  .article__photo img {
+    animation: article-photo-settle var(--kk-dur-slow) var(--kk-ease-out) both;
+  }
+}
+
+@keyframes article-photo-settle {
+  from {
+    transform: scale(1.04);
+  }
+}
+
+// ---------- After the article: its product, what to read next ----------
+.article-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-5);
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-2xl);
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    letter-spacing: -0.01em;
+  }
+
+  // One product card, the size it has on a shelf
+  &__product {
+    width: min(100%, 17rem);
+  }
+
+  // The product sits in the reading column, under the article it belongs to
+  &--product {
+    max-width: var(--article-column);
+  }
+}

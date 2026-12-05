@@ -1,0 +1,60 @@
+@model Kokomija.Models.ViewModels.Support.SupportFormViewModel
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@{
+    Layout = "~/Views/Account/_AccountLayout.cshtml";
+    ViewData["Title"] = L["Support_New"];
+    ViewData["AccountSection"] = "support";
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["Support_New"]</h1>
+    <p class="acct-head__lead">@L["Support_NewLead"]</p>
+</header>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="acct-form acct-card" novalidate>
+    <div class="acct-field">
+        <label for="Category">@L["Support_CategoryLabel"]</label>
+        <select id="Category" name="Category">
+            @foreach (var category in SupportCategories.All)
+            {
+                <option value="@category" selected="@(Model.Category == category)">@L[$"Support_Category_{category}"]</option>
+            }
+        </select>
+    </div>
+
+    @if (Model.Orders.Count > 0)
+    {
+        <div class="acct-field">
+            <label for="OrderId">@L["Support_OrderLabel"]</label>
+            <select id="OrderId" name="OrderId">
+                <option value="">@L["Support_NoOrder"]</option>
+                @foreach (var order in Model.Orders)
+                {
+                    <option value="@order.Id" selected="@(Model.OrderId == order.Id)">@order.Number</option>
+                }
+            </select>
+        </div>
+    }
+
+    <div class="acct-field">
+        <label for="Subject">@L["Support_SubjectLabel"]</label>
+        <input id="Subject" name="Subject" value="@Model.Subject" maxlength="200" required aria-invalid="@(Error("Subject") != null ? "true" : null)" />
+        @if (Error("Subject") is string subjectError) { <span class="acct-invalid">@subjectError</span> }
+    </div>
+
+    <div class="acct-field">
+        <label for="Text">@L["Support_TextLabel"]</label>
+        <textarea id="Text" name="Text" rows="6" maxlength="@SupportService.MaxTextLength" required aria-invalid="@(Error("Text") != null ? "true" : null)">@Model.Text</textarea>
+        @if (Error("Text") is string textError) { <span class="acct-invalid">@textError</span> }
+    </div>
+
+    <partial name="_PhotoField" />
+    @if (Error("Photos") is string photoError) { <p class="acct-invalid" role="alert">@photoError</p> }
+
+    <button type="submit" class="acct-button acct-button--primary acct-button--wide">
+        <span class="acct-spinner" aria-hidden="true"></span>@L["Support_Send"]
+    </button>
+</form>

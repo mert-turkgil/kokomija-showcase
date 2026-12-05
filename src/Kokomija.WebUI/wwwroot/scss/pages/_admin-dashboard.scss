@@ -1,0 +1,423 @@
+// ============================================
+// ADMIN DASHBOARD (Views/Admin/Index.cshtml)
+// "What would you like to do?" leads: the jobs staff come for as big buttons, the waiting ones marked with their
+// count. Then the first steps of a new shop, what else needs a look beside today's and this month's sales, the latest
+// orders, the stock running out and the shop at a glance. Two columns from 1100 px (orders across both), one below.
+// ============================================
+
+// ---------- What would you like to do? ----------
+.adm-tasks {
+  margin-bottom: var(--kk-space-5);
+
+  &__title {
+    margin: 0 0 var(--kk-space-3);
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-xl);
+    font-weight: 600;
+  }
+
+  // One under another on a phone, two across from a tablet, four across (two even rows) on a wide screen
+  &__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @include from(sm) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include from(xl) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  li {
+    display: grid;
+  }
+}
+
+.adm-task {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--kk-space-3);
+  min-height: 5.5rem;
+  padding: var(--kk-space-4);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface);
+  color: var(--kk-ink);
+  text-decoration: none;
+  transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease,
+    box-shadow var(--kk-dur-fast) ease, transform var(--kk-dur-fast) var(--kk-ease-out);
+
+  // Four across leaves too little width beside the icon: the icon goes on top
+  @include from(xl) {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+  }
+
+  &__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--kk-primary) 11%, transparent);
+    color: var(--kk-primary);
+    font-size: 1.25rem;
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      font-size: var(--kk-text-lg);
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      line-height: 1.45;
+    }
+  }
+
+  // "3 czekają": the count sits on the corner, in the accent, so waiting work shows from across the room
+  &__count {
+    position: absolute;
+    top: calc(var(--kk-space-2) * -1);
+    right: var(--kk-space-3);
+    padding: 2px var(--kk-space-2);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-accent);
+    color: var(--kk-accent-ink);
+    font-size: var(--kk-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &--waiting {
+    border-color: color-mix(in srgb, var(--kk-accent) 55%, var(--kk-line));
+
+    .adm-task__icon {
+      background-color: color-mix(in srgb, var(--kk-accent) 14%, transparent);
+      color: var(--kk-accent);
+    }
+  }
+
+  &:hover {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-surface-hover);
+    box-shadow: var(--kk-shadow-sm);
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+}
+
+// The first steps panel sits between the buttons and the rest
+.adm-setup {
+  margin-bottom: var(--kk-space-4);
+}
+
+.adm-dash__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(nav) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+// The latest orders get the full width, so numbers and dates stay on one line
+.adm-dash__orders {
+  @include from(nav) {
+    grid-column: 1 / -1;
+  }
+
+  .adm-table th[scope='row'],
+  .adm-table td:nth-child(3) {
+    white-space: nowrap;
+  }
+}
+
+.adm-dash__customer {
+  min-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+// ---------- To do ----------
+.adm-todo {
+  display: grid;
+  gap: var(--kk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--kk-space-3);
+    min-height: 64px;
+    padding: var(--kk-space-3) var(--kk-space-4);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    color: var(--kk-ink);
+    text-decoration: none;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+    --adm-todo: var(--kk-primary);
+
+    &--warn {
+      --adm-todo: var(--kk-warning);
+    }
+
+    &--danger {
+      --adm-todo: var(--kk-danger);
+    }
+
+    &--done {
+      --adm-todo: var(--kk-success);
+    }
+
+    &:hover {
+      border-color: var(--adm-todo);
+      background-color: var(--kk-surface-hover);
+
+      .adm-todo__go {
+        transform: translateX(3px);
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--adm-todo) 13%, transparent);
+    color: var(--adm-todo);
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      font-weight: 650;
+    }
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+
+  &__go {
+    color: var(--kk-ink-muted);
+    transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+  }
+}
+
+// ---------- First steps of a new shop (AdminSetupService) ----------
+.adm-setup {
+  display: grid;
+  gap: var(--kk-space-3);
+
+  &__count {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // A running stitch filling in from the left as steps are done
+  &__track {
+    position: relative;
+    border-top: 2px dashed var(--kk-line-strong);
+
+    span {
+      position: absolute;
+      inset: -2px 0 auto;
+      height: 2px;
+      background-color: var(--kk-success);
+      transform: scaleX(var(--done, 0));
+      transform-origin: left;
+    }
+  }
+
+  &__optional {
+    color: var(--kk-ink-muted);
+    font-weight: 400;
+  }
+}
+
+// ---------- Sales figures ----------
+.adm-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--kk-space-4);
+  margin: 0 0 var(--kk-space-3);
+
+  > div {
+    display: grid;
+    gap: var(--kk-space-1);
+  }
+
+  dt {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  dd {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+  }
+
+  &__value {
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &__meta {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+}
+
+// ---------- Stock running out ----------
+.adm-stock {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--kk-space-3);
+    padding-block: var(--kk-space-2);
+    color: var(--kk-ink);
+    text-decoration: none;
+
+    img,
+    .adm-stock__photo {
+      width: 44px;
+      height: 55px;
+      border-radius: var(--kk-radius-sm);
+      background-color: var(--kk-surface-sunken);
+      object-fit: cover;
+    }
+
+    &:hover .adm-stock__name {
+      color: var(--kk-link);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+      border-radius: var(--kk-radius-sm);
+    }
+  }
+
+  &__photo {
+    display: grid;
+    place-items: center;
+    color: var(--kk-ink-muted);
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+    transition: color var(--kk-dur-fast) ease;
+  }
+}
+
+// ---------- The shop at a glance ----------
+.adm-facts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  li > a,
+  li > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    min-height: 44px;
+    padding-block: var(--kk-space-2);
+    color: var(--kk-ink-muted);
+    text-decoration: none;
+  }
+
+  li > a {
+    transition: color var(--kk-dur-fast) ease;
+
+    &:hover {
+      color: var(--kk-link);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+      border-radius: var(--kk-radius-sm);
+    }
+  }
+
+  strong {
+    color: var(--kk-ink);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+
+  small {
+    color: var(--kk-ink-muted);
+    font-weight: 400;
+  }
+}

@@ -1,0 +1,462 @@
+// ============================================
+// FAQ
+// At the top, a short introduction beside the shop's assistant set into the page (components/_assistant.scss,
+// .assistant--inline); two columns from lg, the chat under the introduction below that. Then every question grouped
+// by topic as native <details>, the delivery rate table inside its answer, and a way to write to the shop.
+// Markup: Views/Home/FAQ.cshtml.
+// ============================================
+
+.faq {
+  padding-block: var(--kk-space-6) clamp(var(--kk-space-7), 6vw, var(--kk-space-8));
+
+  :where(section) {
+    padding: 0; // the legacy global `section` padding
+  }
+
+  &__shell {
+    display: grid;
+    gap: var(--kk-space-6);
+    width: min(100% - 2 * var(--kk-gutter), 50rem);
+    margin-inline: auto;
+
+    // Lined up with the introduction above: the topic index on the left, the questions beside it
+    @include from(lg) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+      align-items: start;
+      column-gap: clamp(var(--kk-space-6), 5vw, var(--kk-space-8));
+      width: min(100% - 2 * var(--kk-gutter), 72rem);
+    }
+  }
+
+  // ---------- Introduction and the chat ----------
+  &__hero {
+    display: grid;
+    gap: var(--kk-space-6);
+    width: min(100% - 2 * var(--kk-gutter), 50rem);
+    margin: 0 auto clamp(var(--kk-space-7), 7vw, var(--kk-space-8));
+
+    // The chat spans both rows; the title sits on top of the middle line and the points under it
+    @include from(lg) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+      grid-template-areas:
+        'intro chat'
+        'more chat';
+      column-gap: clamp(var(--kk-space-6), 5vw, var(--kk-space-8));
+      row-gap: var(--kk-space-5);
+      width: min(100% - 2 * var(--kk-gutter), 72rem);
+    }
+  }
+
+  &__intro {
+    display: grid;
+    gap: var(--kk-space-4);
+
+    @include from(lg) {
+      grid-area: intro;
+      align-self: end;
+    }
+  }
+
+  &__more {
+    display: grid;
+    gap: var(--kk-space-5);
+    align-content: start;
+
+    @include from(lg) {
+      grid-area: more;
+    }
+  }
+
+  &__points {
+    display: grid;
+    gap: var(--kk-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__point {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--kk-space-3);
+    align-items: start;
+  }
+
+  // The icon sits in a ring of running stitch, the shop's seam
+  &__point-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 2px dashed var(--kk-stitch);
+    border-radius: 50%;
+    color: var(--kk-primary);
+    font-size: 0.95rem;
+  }
+
+  &__point-text {
+    display: grid;
+    gap: 0.125rem;
+    max-width: 30rem;
+    color: var(--kk-ink-muted);
+    line-height: 1.5;
+
+    strong {
+      color: var(--kk-ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--kk-link);
+      font-weight: 600;
+      text-underline-offset: 0.2em;
+      overflow-wrap: anywhere;
+
+      &:hover {
+        color: var(--kk-link-hover);
+      }
+    }
+  }
+
+  &__jump {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    justify-self: start;
+    min-height: var(--kk-touch);
+    color: var(--kk-link);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+
+    i {
+      font-size: 0.85em;
+      transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+    }
+
+    &:hover {
+      color: var(--kk-link-hover);
+
+      i {
+        transform: translateY(2px);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+      border-radius: var(--kk-radius-sm);
+    }
+  }
+
+  &__chat {
+    min-width: 0;
+
+    @include from(lg) {
+      grid-area: chat;
+      align-self: center;
+    }
+  }
+
+  // ---------- Every question ----------
+  &__groups {
+    display: grid;
+    gap: var(--kk-space-6);
+    min-width: 0;
+  }
+
+  &__list-title {
+    scroll-margin-top: 6rem;
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(1.75rem, 3.5vw, var(--kk-text-3xl));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+
+    @include from(lg) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: clamp(2rem, 4.5vw, var(--kk-text-display));
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+  }
+
+  &__lead {
+    max-width: var(--kk-measure);
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-lg);
+  }
+
+  &__topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+
+    @include from(lg) {
+      position: sticky;
+      top: 6rem;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: var(--kk-space-1);
+    }
+  }
+
+  &__topic {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: var(--kk-touch);
+    padding-inline: var(--kk-space-4);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-ink);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+    i {
+      color: var(--kk-primary);
+    }
+
+    &:hover {
+      border-color: var(--kk-ink-muted);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    // In the index: plain rows, and the topic being read is marked (js/faq.js)
+    @include from(lg) {
+      padding-inline: var(--kk-space-3);
+      border-color: transparent;
+      border-radius: var(--kk-radius-md);
+
+      &:hover {
+        border-color: transparent;
+      }
+
+      &[aria-current] {
+        background-color: var(--kk-surface-sunken);
+        font-weight: 600;
+      }
+    }
+  }
+
+  &__group {
+    display: grid;
+    gap: var(--kk-space-2);
+    scroll-margin-top: 6rem;
+  }
+
+  &__group-title {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-3);
+    margin: 0 0 var(--kk-space-2);
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-2xl);
+    font-weight: 600;
+
+    i {
+      color: var(--kk-primary);
+      font-size: 0.8em;
+    }
+  }
+
+  // One question: the stitched rule above it, a plus that turns into a minus
+  &__item {
+    border-top: 1px dashed var(--kk-line-strong);
+    scroll-margin-top: 6rem;
+
+    &:last-child {
+      border-bottom: 1px dashed var(--kk-line-strong);
+    }
+
+    summary {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 56px;
+      padding: var(--kk-space-3) var(--kk-space-7) var(--kk-space-3) 0;
+      color: var(--kk-ink);
+      font-size: var(--kk-text-lg);
+      font-weight: 600;
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        right: var(--kk-space-2);
+        top: 50%;
+        width: 14px;
+        height: 2px;
+        border-radius: 1px;
+        background-color: var(--kk-primary);
+        transition: transform var(--kk-dur) var(--kk-ease-out);
+      }
+
+      &::after {
+        transform: rotate(90deg);
+      }
+
+      &:hover {
+        color: var(--kk-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--kk-focus);
+        outline-offset: 2px;
+        border-radius: var(--kk-radius-sm);
+      }
+    }
+
+    &[open] summary::after {
+      transform: rotate(0deg);
+    }
+  }
+
+  &__answer {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding-bottom: var(--kk-space-5);
+    color: var(--kk-ink-muted);
+    line-height: var(--kk-leading-relaxed);
+
+    p {
+      max-width: var(--kk-measure);
+      margin: 0;
+    }
+
+    .faq__item[open] & {
+      @include motion {
+        animation: kk-faq-open var(--kk-dur-slow) var(--kk-ease-out);
+      }
+    }
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__rates {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--kk-text-sm);
+
+    th,
+    td {
+      padding: var(--kk-space-2) var(--kk-space-3);
+      border-bottom: 1px solid var(--kk-line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    thead th {
+      color: var(--kk-ink-muted);
+      font-weight: 600;
+    }
+
+    tbody th {
+      color: var(--kk-ink);
+      font-weight: 600;
+
+      small {
+        display: block;
+        color: var(--kk-ink-muted);
+        font-weight: 400;
+      }
+    }
+
+    td {
+      color: var(--kk-ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  &__contact {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-5);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-navy-800);
+    color: var(--kk-door-ink);
+
+    h2 {
+      margin: 0;
+      font-family: var(--kk-font-display);
+      font-size: var(--kk-text-2xl);
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+      color: var(--kk-door-ink-muted);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-3);
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding-inline: var(--kk-space-5);
+    border: 1px solid var(--kk-door-ink);
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-door-ink);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: var(--kk-door-ink);
+      color: var(--kk-navy-900);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-stitch);
+      outline-offset: 2px;
+    }
+
+    &--primary {
+      background-color: var(--kk-door-ink);
+      color: var(--kk-navy-900);
+
+      &:hover {
+        background-color: var(--kk-door-ink-muted);
+      }
+    }
+  }
+}
+
+@keyframes kk-faq-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

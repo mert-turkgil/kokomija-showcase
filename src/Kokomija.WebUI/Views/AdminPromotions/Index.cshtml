@@ -1,0 +1,112 @@
+@model Kokomija.Models.ViewModels.Admin.AdminPromotionsViewModel
+@using System.Globalization
+@using Kokomija.Services
+@using Kokomija.Models.ViewModels.Admin
+@inject ILocalizationService L
+
+@* Promocje (AdminPromotionsController.Index): what runs now, what is planned, what ended lately. A running one can be ended now;
+   a planned one changed or deleted. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Promotions"];
+    string Days(AdminPromotionRow p)
+    {
+        var from = p.FirstDay.ToDateTime(TimeOnly.MinValue);
+        var until = p.LastDay.ToDateTime(TimeOnly.MinValue);
+        return p.FirstDay == p.LastDay ? until.ToString("d MMM yyyy", CultureInfo.CurrentCulture)
+            : $"{from.ToString(from.Year == until.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture)} – {until.ToString("d MMM yyyy", CultureInfo.CurrentCulture)}";
+    }
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Promotions"]</h1>
+            <p class="adm-head__lead">@L["AdminPromo_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminPromo_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("promotions")" />
+
+    @if (TempData["PromotionsNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["NewsletterOfferId"] is int offerId)
+    {
+        @await Component.InvokeAsync("NewsletterOffer", new { kind = Kokomija.Entity.NewsletterKind.Promotion, id = offerId })
+    }
+
+    @if (Model.Running.Count + Model.Planned.Count + Model.Ended.Count == 0)
+    {
+        <section class="adm-panel">
+            <div class="adm-empty">
+                <i class="fa-solid fa-percent" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminPromo_Empty"]</p>
+                <p>@L["AdminPromo_EmptyHint"]</p>
+                <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminPromo_Add"]</a>
+            </div>
+        </section>
+    }
+    else
+    {
+        foreach (var (key, rows, state) in new[] { ("Running", Model.Running, "running"), ("Planned", Model.Planned, "planned"), ("Ended", Model.Ended, "ended") })
+        {
+            if (rows.Count == 0 && state == "ended") { continue; }
+            <section class="adm-panel adm-panel--flush adm-promo-group" aria-labelledby="promo-@state">
+                <h2 class="adm-panel__title adm-promo-group__title" id="promo-@state">@L["AdminPromo_Group_" + key] <span>@rows.Count</span></h2>
+                @if (rows.Count == 0)
+                {
+                    <p class="adm-field__hint adm-promo-group__none">@L["AdminPromo_None_" + key]</p>
+                }
+                else
+                {
+                    <ul class="adm-cat-list">
+                        @foreach (var promotion in rows)
+                        {
+                            <li class="adm-cat">
+                                <div class="adm-cat__row">
+                                    <span class="adm-coupon-value">−@promotion.Percent %</span>
+                                    <div class="adm-cat__text">
+                                        @if (state == "ended")
+                                        {
+                                            <span class="adm-cat__name">@promotion.Name</span>
+                                        }
+                                        else
+                                        {
+                                            <a class="adm-cat__name" href="@Url.Action("Edit", new { id = promotion.Id })">@promotion.Name</a>
+                                        }
+                                        <span>@promotion.What</span>
+                                        <span>@Days(promotion)@(promotion.EndedEarly ? " · " + L["AdminPromo_EndedEarly"] : null)</span>
+                                    </div>
+                                    <span class="adm-pill @(state switch { "running" => "adm-pill--ok", "planned" => "adm-pill--info", _ => "" })">@L["AdminPromo_State_" + state]</span>
+                                    <div class="adm-cat__actions">
+                                        @if (state != "ended")
+                                        {
+                                            <a class="adm-btn adm-btn--sm" href="@Url.Action("Edit", new { id = promotion.Id })">@L["Draft_EditProduct"]</a>
+                                        }
+                                        @if (state == "running")
+                                        {
+                                            <form asp-action="End" asp-route-id="@promotion.Id" method="post"
+                                                  data-confirm="@string.Format(L["AdminPromo_EndConfirm"], promotion.Name)" data-confirm-ok="@L["AdminPromo_EndNow"]">
+                                                <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@L["AdminPromo_EndNow"]</button>
+                                            </form>
+                                        }
+                                        @if (state == "planned")
+                                        {
+                                            <form asp-action="Delete" asp-route-id="@promotion.Id" method="post"
+                                                  data-confirm="@string.Format(L["AdminPromo_DeleteConfirm"], promotion.Name)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                                                <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], promotion.Name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    }
+</div>

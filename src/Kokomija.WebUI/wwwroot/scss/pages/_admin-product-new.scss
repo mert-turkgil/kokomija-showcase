@@ -1,0 +1,595 @@
+// ============================================
+// ADD A PRODUCT (Views/AdminNewProduct): the drafts page, the six steps and the "published" page.
+// One step per screen inside one panel; the buttons stay at the bottom (adm-actionbar). Behaviour: js/admin/product-new.js
+// ============================================
+
+.adm-new {
+  max-width: 64rem;
+
+  .adm-form > .adm-panel {
+    display: grid;
+    gap: var(--kk-space-5);
+  }
+}
+
+// ---------- Drafts page ----------
+.adm-new__start-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-new__start {
+  display: grid;
+  gap: var(--kk-space-4);
+}
+
+.adm-new__plan {
+  display: grid;
+  gap: var(--kk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--kk-space-3);
+    color: var(--kk-ink-muted);
+  }
+
+  strong {
+    margin-inline-end: var(--kk-space-1);
+    color: var(--kk-ink);
+  }
+}
+
+.adm-new__draft-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-new__draft {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--kk-space-2) var(--kk-space-3);
+  padding-block: var(--kk-space-3);
+
+  & + & {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  img,
+  .adm-new__draft-photo {
+    width: 56px;
+    height: 70px;
+    border-radius: var(--kk-radius-sm);
+    background-color: var(--kk-surface-sunken);
+    object-fit: cover;
+  }
+
+  @include from(md) {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+}
+
+.adm-new__draft-photo {
+  display: grid;
+  place-items: center;
+  color: var(--kk-ink-muted);
+}
+
+.adm-new__draft-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+}
+
+.adm-new__draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  grid-column: 1 / -1;
+
+  form {
+    margin: 0;
+  }
+
+  @include from(md) {
+    grid-column: auto;
+  }
+}
+
+// ---------- Step 1: photos ----------
+.adm-drop {
+  position: relative;
+  display: grid;
+  gap: var(--kk-space-3);
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &__area {
+    display: grid;
+    justify-items: center;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-6) var(--kk-space-4);
+    border: 2px dashed var(--kk-line-strong);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface-sunken);
+    color: var(--kk-ink-muted);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease, opacity var(--kk-dur-fast) ease;
+
+    > i {
+      color: var(--kk-primary);
+      font-size: 2rem;
+    }
+
+    strong {
+      color: var(--kk-ink);
+      font-size: var(--kk-text-lg);
+    }
+  }
+
+  &__input:focus-visible + &__area {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &:hover &__area,
+  &.is-over &__area {
+    border-color: var(--kk-primary);
+    background-color: color-mix(in srgb, var(--kk-primary) 7%, var(--kk-surface-sunken));
+  }
+
+  &.is-busy &__area {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.adm-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--kk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    position: relative;
+    display: grid;
+    gap: var(--kk-space-2);
+
+    img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: var(--kk-radius-md);
+      background-color: var(--kk-surface-sunken);
+      object-fit: cover;
+    }
+  }
+
+  &__main {
+    position: absolute;
+    top: var(--kk-space-2);
+    inset-inline-start: var(--kk-space-2);
+    background-color: var(--kk-surface);
+  }
+
+  &__tools {
+    display: flex;
+    justify-content: center;
+    gap: var(--kk-space-1);
+  }
+}
+
+// ---------- Step 3: packs ----------
+.adm-packs {
+  display: grid;
+  gap: var(--kk-space-2);
+}
+
+.adm-pack {
+  display: grid;
+  gap: var(--kk-space-2) var(--kk-space-4);
+  padding: var(--kk-space-2) var(--kk-space-4);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+  transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+  @include from(md) {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  &[data-pack-on='true'] {
+    border-color: color-mix(in srgb, var(--kk-primary) 50%, var(--kk-line));
+    background-color: color-mix(in srgb, var(--kk-primary) 4%, var(--kk-surface));
+  }
+
+  &[data-pack-on='false'] &__price {
+    display: none;
+  }
+
+  &__price {
+    display: grid;
+    gap: var(--kk-space-1);
+    max-width: 18rem;
+    padding-block: var(--kk-space-2);
+  }
+}
+
+.adm-business {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--kk-space-4);
+
+  > .adm-check,
+  > .adm-field--wide {
+    grid-column: 1 / -1;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// ---------- Step 5: stock ----------
+// ---------- Stock history (the product page's stock section) ----------
+.adm-stock-history {
+  margin-top: var(--kk-space-4);
+
+  &__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: var(--kk-space-3);
+      padding: var(--kk-space-2) 0;
+      border-bottom: 1px solid var(--kk-line);
+    }
+  }
+
+  &__what {
+    display: grid;
+    min-width: 0;
+
+    small {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__delta {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    &.is-down {
+      color: var(--kk-danger);
+    }
+
+    &.is-up {
+      color: var(--kk-success);
+    }
+  }
+
+  &__now {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.adm-stock-grid {
+  display: grid;
+  gap: var(--kk-space-3);
+
+  & + & {
+    padding-top: var(--kk-space-5);
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+  }
+
+  &__fill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    .adm-input {
+      width: 6.5rem;
+    }
+  }
+
+  &__table {
+    th,
+    td {
+      padding: var(--kk-space-2);
+    }
+  }
+
+  &__colour {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    white-space: nowrap;
+  }
+
+  &__input {
+    width: 5.5rem;
+    min-height: 44px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------- Step 6: preview ----------
+.adm-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(lg) {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  &__shelf {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin-top: var(--kk-space-3);
+
+    img,
+    .adm-preview__nophoto {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: var(--kk-radius-md);
+      background-color: var(--kk-surface-sunken);
+      object-fit: cover;
+    }
+  }
+
+  &__nophoto {
+    display: grid;
+    place-items: center;
+    color: var(--kk-ink-muted);
+    font-size: 2.5rem;
+  }
+
+  &__name {
+    margin: 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  &__packs {
+    display: grid;
+    gap: var(--kk-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--kk-space-3);
+      color: var(--kk-ink-muted);
+    }
+
+    strong {
+      color: var(--kk-ink);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__summary {
+    display: grid;
+    gap: var(--kk-space-4);
+  }
+
+  &__publish {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin: 0;
+  }
+}
+
+.adm-summary {
+  display: grid;
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--kk-space-1) var(--kk-space-3);
+    padding-block: var(--kk-space-3);
+    border-bottom: 1px solid var(--kk-line);
+
+    @include from(md) {
+      grid-template-columns: 11rem minmax(0, 1fr) auto;
+    }
+  }
+
+  dt {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+
+  dd {
+    grid-row: 2;
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    @include from(md) {
+      grid-row: auto;
+    }
+  }
+
+  &__text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  a {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+    font-size: var(--kk-text-sm);
+
+    @include from(md) {
+      grid-column: 3;
+    }
+  }
+}
+
+.adm-checks {
+  display: grid;
+  gap: var(--kk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--kk-space-2);
+    color: var(--kk-ink-muted);
+
+    i {
+      margin-top: 0.2em;
+      color: var(--kk-primary);
+    }
+  }
+
+  &__warn i {
+    color: var(--kk-warning);
+  }
+}
+
+// ---------- Published ----------
+.adm-new__done {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.adm-new__done-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background-color: var(--kk-success);
+  color: var(--kk-surface);
+  font-size: 1.5rem;
+  outline: 2px dashed var(--kk-stitch);
+  outline-offset: 4px;
+
+  @include motion {
+    animation: kk-adm-dialog var(--kk-dur-slow) var(--kk-ease-out) both;
+  }
+}
+
+.adm-published {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+    padding: var(--kk-space-3) var(--kk-space-5);
+
+    & + & {
+      border-top: 1px solid var(--kk-line);
+    }
+
+    img {
+      width: 56px;
+      height: 70px;
+      border-radius: var(--kk-radius-sm);
+      object-fit: cover;
+    }
+
+    @include from(md) {
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+    }
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+
+    span {
+      color: var(--kk-ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    grid-column: 1 / -1;
+
+    @include from(md) {
+      grid-column: auto;
+    }
+  }
+}
+
+.adm-new__next {
+  margin-top: var(--kk-space-5);
+
+  form {
+    margin: 0;
+  }
+}

@@ -1,0 +1,186 @@
+// ============================================
+// CUSTOM MIXINS
+// ============================================
+
+// Responsive font size
+@mixin responsive-font($min-size, $max-size) {
+  font-size: calc(#{$min-size} + (#{$max-size} - #{$min-size}) * ((100vw - 320px) / (1920 - 320)));
+  
+  @media (max-width: 320px) {
+    font-size: $min-size;
+  }
+  
+  @media (min-width: 1920px) {
+    font-size: $max-size;
+  }
+}
+
+// Truncate text with ellipsis
+@mixin truncate($lines: 1) {
+  @if $lines == 1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  } @else {
+    display: -webkit-box;
+    -webkit-line-clamp: $lines;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+// Aspect ratio box
+@mixin aspect-ratio($width, $height) {
+  position: relative;
+  
+  &::before {
+    display: block;
+    content: "";
+    width: 100%;
+    padding-top: ($height / $width) * 100%;
+  }
+  
+  > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+}
+
+// Custom scrollbar
+@mixin custom-scrollbar($width: 8px, $track-color: #f1f1f1, $thumb-color: #888) {
+  &::-webkit-scrollbar {
+    width: $width;
+    height: $width;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: $track-color;
+    border-radius: $width / 2;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: $thumb-color;
+    border-radius: $width / 2;
+    
+    &:hover {
+      background: darken($thumb-color, 10%);
+    }
+  }
+}
+
+// Smooth gradient overlay
+@mixin gradient-overlay($direction: to bottom, $start-color: rgba(0,0,0,0), $end-color: rgba(0,0,0,0.7)) {
+  position: relative;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient($direction, $start-color, $end-color);
+    pointer-events: none;
+  }
+}
+
+// Centered flex container
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Glass morphism effect
+@mixin glass-morphism($blur: 10px, $opacity: 0.1) {
+  background: rgba(255, 255, 255, $opacity);
+  backdrop-filter: blur($blur);
+  -webkit-backdrop-filter: blur($blur);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+// Hover lift effect
+@mixin hover-lift($translate-y: -5px, $shadow: 0 10px 30px rgba(0,0,0,0.15)) {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  
+  &:hover {
+    transform: translateY($translate-y);
+    box-shadow: $shadow;
+  }
+}
+
+// Breakpoint mixins on the $kk-breakpoints map (_tokens.scss): mobile first.
+// @include from(nav) { … }  → min-width;  @include until(nav) { … } → below it
+@mixin from($name) {
+  @media (min-width: map-get($kk-breakpoints, $name)) { @content; }
+}
+
+@mixin until($name) {
+  @media (max-width: map-get($kk-breakpoints, $name) - 0.02px) { @content; }
+}
+
+@mixin between($from, $until) {
+  @media (min-width: map-get($kk-breakpoints, $from)) and (max-width: map-get($kk-breakpoints, $until) - 0.02px) { @content; }
+}
+
+// Motion only for visitors who haven't asked for less
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) { @content; }
+}
+
+// The running stitch: Kokomija's signature underline, a seam sewn in from the left on hover.
+@mixin stitch($color: currentColor, $offset: 0.3em) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: $offset;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, $color 0 6px, transparent 6px 10px);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--kk-dur-slow) var(--kk-ease-out);
+    pointer-events: none;
+  }
+}
+
+@mixin stitch-on {
+  &::after {
+    transform: scaleX(1);
+  }
+}
+
+// A product without a photo: a woven field with a sewn-in label (the running stitch) and the logo mark.
+// Shared with the product page gallery. The element must be position: relative.
+@mixin kk-sewn-placeholder($logo-width: 44%, $logo-max: 9rem) {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 9px, color-mix(in srgb, var(--kk-line) 45%, transparent) 9px 10px),
+    var(--kk-surface-sunken);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: $logo-width;
+    max-width: $logo-max;
+    aspect-ratio: 5 / 3;
+    margin: auto;
+    background: url('../img/brand/kokomija-logo.png') center / contain no-repeat;
+    filter: var(--kk-logo-filter);
+    opacity: 0.34;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: var(--kk-space-3);
+    border: 2px dashed color-mix(in srgb, var(--kk-navy-300) 55%, transparent);
+    border-radius: var(--kk-radius-sm);
+    pointer-events: none;
+  }
+}

@@ -1,0 +1,64 @@
+@model List<Kokomija.Models.ViewModels.Admin.AdminQrRow>
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Payment by QR (AdminPaymentQrController.Index): the latest codes. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_PaymentQr"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Pill(string state) => state switch { "paid" => "adm-pill--ok", "open" => "adm-pill--info", _ => "" };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_PaymentQr"]</h1>
+            <p class="adm-head__lead">@L["AdminQr_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-qrcode" aria-hidden="true"></i>@L["AdminQr_New"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("paymentqr")" />
+
+    @if (TempData["QrNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_PaymentQr"]">
+        @if (Model.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminQr_Empty"]</p>
+                <p>@L["AdminQr_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var row in Model)
+                {
+                    <li class="adm-cat">
+                        <div class="adm-cat__row">
+                            <span class="adm-coupon-value">@row.Total.ToString("C2", pl)</span>
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("Show", new { id = row.Id })">@(row.Note ?? string.Format(L["AdminMoney_Pieces"], row.Pieces))</a>
+                                <span>@ShopClock.ToShopTime(row.CreatedAt).ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture) @(row.Ships ? "· " + L["AdminQr_ShipsYes"] : null)</span>
+                            </div>
+                            <span class="adm-pill @Pill(row.State)">@L["AdminQr_State_" + row.State]</span>
+                            @if (row.OrderId is int orderId)
+                            {
+                                <div class="adm-cat__actions">
+                                    <a class="adm-btn adm-btn--sm" href="@Url.Action("Details", "AdminOrders", new { id = orderId })">@L["AdminQr_SeeOrder"]</a>
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

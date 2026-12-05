@@ -1,0 +1,9 @@
+{
+  "name": "kokomija-e2e",
+  "private": true,
+  "description": "The money paths in a real browser (money-paths.mjs, .github/workflows/e2e.yml)",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "24.10.0"
+  }
+}

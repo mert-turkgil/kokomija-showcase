@@ -1,0 +1,139 @@
+@model Kokomija.Models.ViewModels.CarouselSlideCollectionViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.IPhotoCatalog Photos
+@using System.Text.Json
+
+@*
+    Campaign slides managed in the admin panel (Carousel). The home page leads with the category doors,
+    so this is a campaign band further down. Nothing renders when there are no slides.
+*@
+@if (Model.Slides != null && Model.Slides.Count > 0)
+{
+    var slides = Model.Slides;
+    var multiple = slides.Count > 1;
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    string Absolute(string path) => path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : origin + path;
+
+    @JsonLd.Script(new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "ImageGallery",
+        ["name"] = $"Kokomija – {L["Carousel_Banner"]}",
+        ["image"] = slides.Select(s => new Dictionary<string, string>
+        {
+            ["@type"] = "ImageObject",
+            ["contentUrl"] = Absolute(s.FullImagePath),
+            ["name"] = s.Title,
+            ["caption"] = s.ImageAlt
+        }).ToList()
+    })
+
+    <section class="campaign" aria-label="@L["Homepage_Carousel"]">
+        <div class="site-container">
+            <div class="campaign__frame swiper" data-campaign
+                 data-multiple="@(multiple ? "true" : "false")"
+                 data-label-prev="@L["Previous_Slide"]" data-label-next="@L["Next_Slide"]"
+                 data-label-pause="@L["Carousel_Pause"]" data-label-play="@L["Carousel_Play"]"
+                 data-label-slide="@L["Carousel_GoToSlide"]">
+                <div class="swiper-wrapper">
+                    @for (var i = 0; i < slides.Count; i++)
+                    {
+                        var slide = slides[i];
+                        var effect = slide.AnimationType is "zoom" or "ken-burns" ? "campaign__img--drift" : null;
+                        var align = slide.TextAlignment == "center" ? "campaign__copy--center" : null;
+                        var href = !string.IsNullOrEmpty(slide.LinkUrl)
+                            ? slide.LinkUrl
+                            : !string.IsNullOrEmpty(slide.ControllerName) && !string.IsNullOrEmpty(slide.ActionName)
+                                ? Url.Action(slide.ActionName, slide.ControllerName, new { area = slide.AreaName })
+                                : null;
+                        <div class="swiper-slide campaign__slide" data-swiper-autoplay="@slide.Duration"
+                             role="group" aria-roledescription="slide" aria-label="@(i + 1) @L["Of"] @slides.Count">
+                            @* Each image carries its own width/height, so the slide keeps its shape before the image loads. Each has its
+                               WebP sizes first (PhotoSizes), and the JPEG after for a browser without WebP. *@
+                            @{
+                                var mobile = Photos.Find(slide.FullMobileImagePath);
+                                var tablet = Photos.Find(slide.FullTabletImagePath);
+                                var desktop = Photos.Find(slide.FullImagePath);
+                            }
+                            <picture class="campaign__media">
+                                @if (mobile != null)
+                                {
+                                    @if (mobile.SrcSet != null)
+                                    {
+                                        <source media="(max-width: 575.98px)" type="image/webp" srcset="@mobile.SrcSet" sizes="100vw"
+                                                width="@slide.MobileImageSize?.Width" height="@slide.MobileImageSize?.Height" />
+                                    }
+                                    <source media="(max-width: 575.98px)" srcset="@mobile.Url"
+                                            width="@slide.MobileImageSize?.Width" height="@slide.MobileImageSize?.Height" />
+                                }
+                                @if (tablet != null)
+                                {
+                                    @if (tablet.SrcSet != null)
+                                    {
+                                        <source media="(max-width: 991.98px)" type="image/webp" srcset="@tablet.SrcSet" sizes="100vw"
+                                                width="@slide.TabletImageSize?.Width" height="@slide.TabletImageSize?.Height" />
+                                    }
+                                    <source media="(max-width: 991.98px)" srcset="@tablet.Url"
+                                            width="@slide.TabletImageSize?.Width" height="@slide.TabletImageSize?.Height" />
+                                }
+                                @if (desktop?.SrcSet != null)
+                                {
+                                    <source type="image/webp" srcset="@desktop.SrcSet" sizes="@PhotoLayouts.Campaign"
+                                            width="@slide.ImageSize?.Width" height="@slide.ImageSize?.Height" />
+                                }
+                                <img class="campaign__img @effect" src="@(desktop?.Url ?? slide.FullImagePath)" alt="@slide.ImageAlt"
+                                     width="@slide.ImageSize?.Width" height="@slide.ImageSize?.Height"
+                                     loading="lazy" decoding="async" />
+                            </picture>
+                            @if (!string.IsNullOrEmpty(slide.Title) || !string.IsNullOrEmpty(slide.ButtonText))
+                            {
+                                <div class="campaign__copy @align">
+                                    <div class="campaign__words">
+                                        @if (!string.IsNullOrEmpty(slide.Title))
+                                        {
+                                            <h2 class="campaign__title">@slide.Title</h2>
+                                        }
+                                        @if (!string.IsNullOrEmpty(slide.Subtitle))
+                                        {
+                                            <p class="campaign__text">@slide.Subtitle</p>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(slide.ButtonText) && href != null)
+                                    {
+                                        <a class="kk-btn kk-btn--primary campaign__cta" href="@href">
+                                            @slide.ButtonText <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (multiple)
+                {
+                    <div class="campaign__controls">
+                        <button type="button" class="icon-btn campaign__btn" data-campaign-prev aria-label="@L["Previous_Slide"]">
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <div class="campaign__dots" data-campaign-dots></div>
+                        <button type="button" class="icon-btn campaign__btn" data-campaign-pause aria-label="@L["Carousel_Pause"]" aria-pressed="false">
+                            <i class="fa-solid fa-pause" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="icon-btn campaign__btn" data-campaign-next aria-label="@L["Next_Slide"]">
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    @if (multiple)
+    {
+        @* Swiper only drives several slides, so it loads only then; deferred scripts run in order *@
+        <link rel="stylesheet" href="~/lib/swiper/swiper-bundle.min.css" asp-append-version="true" />
+        <script src="~/lib/swiper/swiper-bundle.min.js" asp-append-version="true" defer></script>
+        <script src="~/js/campaign.js" asp-append-version="true" defer></script>
+    }
+}

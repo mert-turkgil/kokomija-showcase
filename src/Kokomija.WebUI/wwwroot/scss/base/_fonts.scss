@@ -1,0 +1,40 @@
+// ============================================
+// FONTS: self-hosted (no Google Fonts request, nothing sent to a third party)
+// Inter (text, variable weight) and Poppins (display, 400–700), each in two subsets: latin, and the letters
+// latin lacks (ą ć ę ł ń ś ź ż…). Inter's second file is cut to the Central European letters by
+// tools/fonts/subset-inter.py (8 KB instead of 85 KB); Poppins' latin-ext files are small as they are. The browser
+// downloads a subset only when the page uses a character from its range. Files: wwwroot/fonts (`npm run copy:fonts`).
+// The layout preloads Inter and Poppins 600 so the first paint uses them.
+// ============================================
+
+$kk-latin: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+  U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+// Polish, Czech, Slovak and Hungarian letters (tools/fonts/subset-inter.py prints this list)
+$kk-central-european: U+0104-0107, U+010C-010F, U+0118-011B, U+0139-013A, U+013D-013E, U+0141-0144, U+0147-0148,
+  U+0150-0151, U+0154-0155, U+0158-0159, U+015A-015B, U+0160-0161, U+0164-0165, U+016E-0171, U+0179-017E;
+$kk-latin-ext: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+  U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+
+@each $subset, $range in (latin: $kk-latin, ce: $kk-central-european) {
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/inter-#{$subset}-wght-normal.woff2') format('woff2');
+    unicode-range: $range;
+  }
+}
+
+@each $subset, $range in (latin: $kk-latin, latin-ext: $kk-latin-ext) {
+  @each $weight in (400, 500, 600, 700) {
+    @font-face {
+      font-family: 'Poppins';
+      font-style: normal;
+      font-weight: $weight;
+      font-display: swap;
+      src: url('../fonts/poppins-#{$subset}-#{$weight}-normal.woff2') format('woff2');
+      unicode-range: $range;
+    }
+  }
+}

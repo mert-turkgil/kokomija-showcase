@@ -1,0 +1,932 @@
+// ============================================
+// ADMIN UI: the shared vocabulary of every reworked admin page (roadmap phase 4)
+// Page head, buttons, panels, tables, status labels, empty states, the confirm dialog and toast tones.
+// Operate mode: one look for the same job on every screen, plain states, quick motion that only shows change.
+// ============================================
+
+// ---------- Page head ----------
+.adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--kk-space-3) var(--kk-space-5);
+  margin-bottom: var(--kk-space-5);
+
+  &__text {
+    display: grid;
+    gap: var(--kk-space-1);
+    min-width: 0;
+    max-width: var(--kk-measure);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: var(--kk-leading-tight);
+    text-wrap: balance;
+  }
+
+  &__lead {
+    margin: 0;
+    color: var(--kk-ink-muted);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+  }
+}
+
+// ---------- Buttons ----------
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kk-space-2);
+  min-height: 44px;
+  padding: var(--kk-space-2) var(--kk-space-5);
+  border: 1px solid var(--kk-line-strong);
+  border-radius: var(--kk-radius-pill);
+  background-color: var(--kk-surface);
+  color: var(--kk-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease,
+    box-shadow var(--kk-dur-fast) ease, transform var(--kk-dur-fast) var(--kk-ease-out);
+
+  &:hover {
+    border-color: var(--kk-primary);
+    color: var(--kk-primary);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  &--primary {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+
+    &:hover {
+      border-color: var(--kk-primary-hover);
+      background-color: var(--kk-primary-hover);
+      color: var(--kk-primary-ink);
+      box-shadow: var(--kk-shadow-md);
+    }
+  }
+
+  &--danger {
+    border-color: var(--kk-danger);
+    background-color: var(--kk-danger);
+    color: var(--kk-surface);
+
+    &:hover {
+      border-color: var(--kk-danger);
+      background-color: color-mix(in srgb, var(--kk-danger) 86%, var(--kk-ink));
+      color: var(--kk-surface);
+    }
+  }
+
+  &--ghost {
+    border-color: transparent;
+    background: transparent;
+
+    &:hover {
+      border-color: var(--kk-line);
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+  }
+
+  &--sm {
+    min-height: 36px;
+    padding: var(--kk-space-1) var(--kk-space-4);
+    font-size: var(--kk-text-sm);
+  }
+
+  // Busy: a spinner replaces nothing, the label stays readable
+  &.is-loading {
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      width: 1em;
+      height: 1em;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: kk-adm-spin 0.7s linear infinite;
+    }
+  }
+}
+
+// ---------- Panels ----------
+.adm-panel {
+  min-width: 0;
+  padding: var(--kk-space-5);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kk-space-2) var(--kk-space-4);
+    margin-bottom: var(--kk-space-4);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-lg);
+    font-weight: 650;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &--flush {
+    padding: 0;
+    overflow: hidden;
+
+    .adm-panel__head {
+      margin: 0;
+      padding: var(--kk-space-5) var(--kk-space-5) var(--kk-space-3);
+    }
+  }
+}
+
+.adm-link {
+  color: var(--kk-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+  transition: color var(--kk-dur-fast) ease, text-decoration-color var(--kk-dur-fast) ease;
+
+  &:hover {
+    color: var(--kk-link-hover);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+// ---------- Tables ----------
+.adm-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+
+  th,
+  td {
+    padding: var(--kk-space-3) var(--kk-space-4);
+    border-bottom: 1px solid var(--kk-line);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    transition: background-color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:last-child td,
+    &:last-child th {
+      border-bottom: 0;
+    }
+  }
+
+  .is-num {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .is-muted {
+    color: var(--kk-ink-muted);
+  }
+}
+
+// Under 768 px a table with --stack shows each row as a small block: the first cell as its title, every other
+// cell as "label: value" (the label comes from data-label on the cell)
+.adm-table--stack {
+  @include until(md) {
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      gap: var(--kk-space-1);
+      padding: var(--kk-space-3) var(--kk-space-4);
+      border-bottom: 1px solid var(--kk-line);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    th,
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--kk-space-3);
+      padding: 0;
+      border: 0;
+      text-align: end;
+      white-space: normal;
+    }
+
+    th[scope='row'] {
+      text-align: start;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      text-align: start;
+    }
+  }
+}
+
+// ---------- Status labels ----------
+.adm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kk-space-1);
+  padding: 0.125rem var(--kk-space-2);
+  border-radius: var(--kk-radius-pill);
+  background-color: color-mix(in srgb, var(--adm-pill) 13%, transparent);
+  color: var(--adm-pill);
+  font-size: var(--kk-text-xs);
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  --adm-pill: var(--kk-ink-muted);
+
+  &--ok {
+    --adm-pill: var(--kk-success);
+  }
+
+  &--warn {
+    --adm-pill: var(--kk-warning);
+  }
+
+  &--info {
+    --adm-pill: var(--kk-primary);
+  }
+
+  &--danger {
+    --adm-pill: var(--kk-danger);
+  }
+
+  // A running promotion (the shop's sale colour)
+  &--sale {
+    --adm-pill: var(--kk-accent);
+  }
+}
+
+// ---------- Messages (saved, failed) ----------
+.adm-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kk-space-2);
+  margin: 0 0 var(--kk-space-4);
+  padding: var(--kk-space-3) var(--kk-space-4);
+  border-radius: var(--kk-radius-md);
+  background-color: color-mix(in srgb, var(--adm-alert) 11%, var(--kk-surface));
+  color: var(--kk-ink);
+
+  --adm-alert: var(--kk-primary);
+
+  > i {
+    margin-top: 0.2em;
+    color: var(--adm-alert);
+  }
+
+  &--ok {
+    --adm-alert: var(--kk-success);
+  }
+
+  &--warn {
+    --adm-alert: var(--kk-warning);
+  }
+
+  &--error {
+    --adm-alert: var(--kk-danger);
+  }
+}
+
+// A notice straight under a panel's title keeps its distance from it
+.adm-panel__title + .adm-alert {
+  margin-top: var(--kk-space-3);
+}
+
+// ---------- Empty state ----------
+.adm-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--kk-space-2);
+  padding: var(--kk-space-6) var(--kk-space-4);
+  color: var(--kk-ink-muted);
+  text-align: center;
+
+  > i {
+    color: var(--kk-primary);
+    font-size: 1.5rem;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--kk-ink);
+    font-weight: 650;
+  }
+
+  p {
+    max-width: 48ch;
+    margin: 0;
+  }
+}
+
+// ---------- Confirm dialog ----------
+.adm-confirm {
+  width: min(28rem, calc(100% - 2 * var(--kk-gutter)));
+  margin: auto;   // the global reset removes the browser's centring of modal dialogs
+  padding: 0;
+  border: 0;
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface-raised);
+  color: var(--kk-ink);
+  box-shadow: var(--kk-shadow-lg);
+
+  &::backdrop {
+    background-color: var(--kk-scrim);
+  }
+
+  &[open] {
+    @include motion {
+      animation: kk-adm-dialog var(--kk-dur) var(--kk-ease-out);
+    }
+  }
+
+  &__box {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-5);
+  }
+
+  &__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--kk-danger) 12%, transparent);
+    color: var(--kk-danger);
+    font-size: 1.125rem;
+  }
+
+  &--primary &__mark {
+    background-color: color-mix(in srgb, var(--kk-primary) 12%, transparent);
+    color: var(--kk-primary);
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-lg);
+    font-weight: 650;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    white-space: pre-line;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--kk-space-2);
+    margin-top: var(--kk-space-2);
+  }
+}
+
+// ---------- Toast tones (the toast itself: components/_controls) ----------
+.kk-toast--success {
+  background-color: var(--kk-success);
+  color: var(--kk-surface);
+}
+
+.kk-toast--error {
+  background-color: var(--kk-danger);
+  color: var(--kk-surface);
+}
+
+@keyframes kk-adm-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes kk-adm-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// ---------- Forms ----------
+.adm-form {
+  display: grid;
+  gap: var(--kk-space-5);
+}
+
+.adm-field {
+  display: grid;
+  gap: var(--kk-space-2);
+  min-width: 0;
+
+  > label,
+  &__label {
+    color: var(--kk-ink);
+    font-weight: 600;
+  }
+
+  &__optional {
+    color: var(--kk-ink-muted);
+    font-weight: 400;
+  }
+
+  &__hint {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__error {
+    display: flex;
+    gap: var(--kk-space-2);
+    margin: 0;
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+}
+
+.adm-input,
+.adm-select,
+.adm-textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--kk-space-2) var(--kk-space-3);
+  border: 1px solid var(--kk-line-strong);
+  border-radius: var(--kk-radius-md);
+  background-color: var(--kk-surface);
+  color: var(--kk-ink);
+  font: inherit;
+  transition: border-color var(--kk-dur-fast) ease, box-shadow var(--kk-dur-fast) ease;
+
+  &::placeholder {
+    color: var(--kk-ink-muted);
+    opacity: 0.8;
+  }
+
+  &:hover {
+    border-color: var(--kk-ink-muted);
+  }
+
+  &:focus {
+    border-color: var(--kk-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--kk-focus) 30%, transparent);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--kk-danger);
+  }
+
+  &:disabled {
+    background-color: var(--kk-surface-sunken);
+    cursor: not-allowed;
+  }
+}
+
+.adm-textarea {
+  min-height: 9rem;
+  line-height: var(--kk-leading-base, 1.5);
+  resize: vertical;
+}
+
+// Money and counts: a unit after the field ("zł", "szt.")
+.adm-unit {
+  display: flex;
+  align-items: stretch;
+
+  .adm-input {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  > span {
+    display: grid;
+    place-items: center;
+    padding-inline: var(--kk-space-3);
+    border: 1px solid var(--kk-line-strong);
+    border-inline-start: 0;
+    border-start-end-radius: var(--kk-radius-md);
+    border-end-end-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+    color: var(--kk-ink-muted);
+  }
+}
+
+// A real checkbox with a 44 px row
+.adm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kk-space-3);
+  min-height: 44px;
+  padding-block: var(--kk-space-2);
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15em;
+    accent-color: var(--kk-primary);
+    cursor: pointer;
+  }
+
+  &__text {
+    display: grid;
+    gap: 2px;
+
+    strong {
+      font-weight: 600;
+    }
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+  }
+}
+
+// Choice chips: checkboxes drawn as pills (sizes, colours, packs)
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adm-chip {
+  position: relative;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-4);
+    border: 1px solid var(--kk-line-strong);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    color: var(--kk-ink);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+  }
+
+  &:hover span {
+    border-color: var(--kk-primary);
+  }
+
+  input:checked + span {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-primary);
+    color: var(--kk-primary-ink);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  // A colour dot inside a chip; the colour comes from the database (validated hex)
+  &__dot {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid color-mix(in srgb, var(--kk-ink) 20%, transparent);
+    border-radius: 50%;
+    background-color: var(--swatch, transparent);
+  }
+}
+
+// ---------- Steps ----------
+// The step number (or a check once done) is markup: .adm-steps__n
+.adm-steps {
+  display: flex;
+  gap: var(--kk-space-1);
+  margin: 0 0 var(--kk-space-5);
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+
+  li {
+    flex: 1 0 auto;
+  }
+
+  a,
+  > li > span {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border-bottom: 3px solid var(--kk-line);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+  }
+
+  &__n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background-color: var(--kk-surface-sunken);
+    font-size: var(--kk-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  a:hover {
+    color: var(--kk-ink);
+  }
+
+  a:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: -3px;
+  }
+
+  .is-done a {
+    border-color: color-mix(in srgb, var(--kk-primary) 45%, transparent);
+    color: var(--kk-ink);
+
+    .adm-steps__n {
+      background-color: color-mix(in srgb, var(--kk-primary) 15%, transparent);
+      color: var(--kk-primary);
+    }
+  }
+
+  [aria-current='step'] {
+    border-color: var(--kk-primary);
+    color: var(--kk-primary);
+
+    .adm-steps__n {
+      background-color: var(--kk-primary);
+      color: var(--kk-primary-ink);
+    }
+  }
+}
+
+// ---------- Action bar: the form's buttons stay in reach at the bottom of the screen ----------
+.adm-actionbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2) var(--kk-space-3);
+  margin-top: var(--kk-space-5);
+  padding: var(--kk-space-3) 0;
+  border-top: 1px solid var(--kk-line);
+  background-color: var(--kk-surface-sunken);
+
+  &__status {
+    margin-inline-end: auto;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin-inline-start: auto;
+  }
+}
+
+// ---------- "How it works" under a page title (Views/Shared/_AdminHelp) ----------
+.adm-help {
+  margin-bottom: var(--kk-space-5);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+  background-color: var(--kk-surface);
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-4);
+    border-radius: var(--kk-radius-md);
+    color: var(--kk-ink);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > i:first-child {
+      color: var(--kk-primary);
+    }
+
+    &:hover {
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__chevron {
+    margin-left: auto;
+    color: var(--kk-ink-muted);
+    transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    .adm-help[open] & {
+      transform: rotate(180deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--kk-space-3) var(--kk-space-5);
+    margin: 0;
+    padding: var(--kk-space-1) var(--kk-space-4) var(--kk-space-4);
+    counter-reset: adm-help;
+    list-style: none;
+
+    li {
+      display: grid;
+      grid-template-columns: 1.75rem minmax(0, 1fr);
+      gap: var(--kk-space-2);
+      align-items: start;
+      color: var(--kk-ink);
+      font-size: var(--kk-text-sm);
+      line-height: 1.5;
+      counter-increment: adm-help;
+
+      &::before {
+        content: counter(adm-help);
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background-color: color-mix(in srgb, var(--kk-primary) 12%, transparent);
+        color: var(--kk-primary);
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+}
+
+// ---------- A photo field in Polish (Views/Shared/_AdminFile) ----------
+.adm-file {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2) var(--kk-space-3);
+  min-height: 48px;
+  padding: var(--kk-space-2);
+  border: 1px dashed var(--kk-line-strong);
+  border-radius: var(--kk-radius-md);
+  background-color: var(--kk-surface);
+  cursor: pointer;
+  transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+  &:hover {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-surface-hover);
+  }
+
+  &:focus-within {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+
+  &:has([aria-invalid="true"]) {
+    border-color: var(--kk-danger);
+  }
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 36px;
+    padding: 0 var(--kk-space-3);
+    border-radius: var(--kk-radius-pill);
+    background-color: color-mix(in srgb, var(--kk-primary) 12%, transparent);
+    color: var(--kk-primary);
+    font-weight: 600;
+  }
+
+  &__name {
+    min-width: 0;
+    color: var(--kk-ink-muted);
+    font-weight: 400;
+    font-size: var(--kk-text-sm);
+    overflow-wrap: anywhere;
+  }
+}

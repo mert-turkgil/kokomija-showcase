@@ -1,0 +1,238 @@
+@model Kokomija.Models.ViewModels.Blog.BlogDetailsViewModel
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* One article (BlogController.Details and the staff preview, both built by BlogPageService): a single reading column.
+   The words come from the editor and are shown only through SafeHtml.CleanArticle; components/_article-body.scss
+   styles everything the editor can make. *@
+@{
+    ViewData["Title"] = Model.Title;
+
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var photoUrl = Model.Photo == null ? null : Model.Photo.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? Model.Photo : origin + Model.Photo;
+    var isPreview = Model.PreviewOf.HasValue;
+
+    // The layout writes the description, robots, canonical and share tags once; this page only says what they are
+    if (!string.IsNullOrWhiteSpace(Model.MetaDescription))
+    {
+        ViewData["MetaDescription"] = Model.MetaDescription;
+        ViewData["OgDescription"] = Model.MetaDescription;
+    }
+    if (!string.IsNullOrWhiteSpace(Model.MetaKeywords)) { ViewData["MetaKeywords"] = Model.MetaKeywords; }
+    ViewData["Robots"] = isPreview ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+    ViewData["OgTitle"] = Model.Title;
+    ViewData["OgType"] = "article";
+    if (photoUrl != null) { ViewData["OgImage"] = photoUrl; }
+    if (!isPreview && !string.IsNullOrEmpty(Model.CanonicalUrl)) { ViewData["CanonicalUrl"] = Model.CanonicalUrl; }
+
+    string Iso(DateTime utc) => DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+    string Day(DateTime shopTime) => shopTime.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    var articleLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BlogPosting",
+        ["mainEntityOfPage"] = new Dictionary<string, object?> { ["@type"] = "WebPage", ["@id"] = Model.CanonicalUrl },
+        ["headline"] = Model.Title,
+        ["description"] = string.IsNullOrWhiteSpace(Model.MetaDescription) ? null : Model.MetaDescription,
+        ["image"] = photoUrl,
+        ["author"] = new Dictionary<string, object?> { ["@type"] = Model.AuthorName == "Kokomija" ? "Organization" : "Person", ["name"] = Model.AuthorName },
+        ["publisher"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "Organization",
+            ["name"] = "Kokomija",
+            ["logo"] = new Dictionary<string, object?> { ["@type"] = "ImageObject", ["url"] = origin + "/img/brand/kokomija-logo.png" }
+        },
+        ["datePublished"] = Model.PublishedUtc.HasValue ? Iso(Model.PublishedUtc.Value) : null,
+        ["dateModified"] = Iso(Model.UpdatedUtc),
+        ["articleSection"] = string.IsNullOrEmpty(Model.TopicName) ? null : Model.TopicName,
+        ["keywords"] = Model.Tags.Count > 0 ? string.Join(", ", Model.Tags.Select(tag => tag.Name)) : null,
+        ["wordCount"] = Model.WordCount,
+        ["inLanguage"] = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+    };
+    var crumbs = new List<(string Name, string? Url)> { (L["Home"], LocalizedUrl.GetHomeUrl()), (L["Blog_Title"], Model.BlogUrl) };
+    if (Model.TopicUrl != null) { crumbs.Add((Model.TopicName, Model.TopicUrl)); }
+    crumbs.Add((Model.Title, null));
+    var breadcrumbLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = crumbs.Select((crumb, i) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["name"] = crumb.Name,
+            ["item"] = crumb.Url != null ? origin + crumb.Url : null
+        }).ToArray()
+    };
+
+    var shareUrl = Uri.EscapeDataString(Model.CanonicalUrl);
+    var shareTitle = Uri.EscapeDataString(Model.Title);
+    var relatedLevel = new ViewDataDictionary(ViewData) { { "Level", 3 } };
+}
+
+@section Meta {
+    @if (!isPreview)
+    {
+        @if (Model.PublishedUtc.HasValue)
+        {
+            <meta property="article:published_time" content="@Iso(Model.PublishedUtc.Value)">
+        }
+        <meta property="article:modified_time" content="@Iso(Model.UpdatedUtc)">
+        @if (!string.IsNullOrEmpty(Model.TopicName))
+        {
+            <meta property="article:section" content="@Model.TopicName">
+        }
+        @foreach (var tag in Model.Tags)
+        {
+            <meta property="article:tag" content="@tag.Name">
+        }
+        @JsonLd.Script(articleLd)
+        @JsonLd.Script(breadcrumbLd)
+    }
+}
+
+<div class="article-page" data-blog-post>
+    @if (Model.PreviewOf is int draft)
+    {
+        <p class="article-preview" role="status">
+            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+            <span>@L["AdminBlog_PreviewNote"] <a href="@Url.Action("Edit", "AdminBlog", new { id = draft })">@L["AdminBlog_BackToEdit"]</a></span>
+        </p>
+    }
+
+    <article class="article">
+        <header class="article__head">
+            <p class="article__path">
+                <a href="@Model.BlogUrl"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> @L["Blog_Title"]</a>
+                @if (Model.TopicUrl != null)
+                {
+                    <span aria-hidden="true">/</span>
+                    <a href="@Model.TopicUrl">@Model.TopicName</a>
+                }
+            </p>
+            <h1 class="article__title">@Model.Title</h1>
+            <ul class="article__meta">
+                <li>@Model.AuthorName</li>
+                @if (Model.Published is DateTime published)
+                {
+                    <li><time datetime="@published.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@Day(published)</time></li>
+                }
+                <li><i class="fa-regular fa-clock" aria-hidden="true"></i> @Model.ReadingMinutes @L["Blog_MinRead"]</li>
+                @if (Model.Updated is DateTime updated)
+                {
+                    <li>@L["Blog_Updated"]: <time datetime="@updated.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@Day(updated)</time></li>
+                }
+            </ul>
+        </header>
+
+        @if (Model.Photo != null)
+        {
+            <figure class="article__photo">
+                <img kk-photo="@Model.Photo" sizes="@PhotoLayouts.Article" alt="" fetchpriority="high" decoding="async" data-photo-missing="remove" />
+            </figure>
+        }
+
+        <div class="article__body article-body" data-article-body data-table-hint="@L["Blog_TableHint"]">
+            @Html.Raw(Kokomija.Services.SafeHtml.CleanArticle(Model.Content))
+        </div>
+
+        <footer class="article__foot">
+            @if (Model.Tags.Count > 0)
+            {
+                <div class="article__row">
+                    <h2 class="article__label" id="article-tags">@L["Blog_Tags"]</h2>
+                    <ul class="blog-tags" aria-labelledby="article-tags">
+                        @foreach (var tag in Model.Tags)
+                        {
+                            <li><a class="blog-tag" href="@tag.Url">#@tag.Name</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (!isPreview)
+            {
+                <div class="article__row">
+                    <h2 class="article__label" id="article-share">@L["Blog_Share"]</h2>
+                    <ul class="article__share" aria-labelledby="article-share">
+                        <li hidden data-blog-share-native>
+                            <button type="button" class="article__share-btn" data-blog-share data-title="@Model.Title" data-url="@Model.CanonicalUrl"
+                                    aria-label="@L["Blog_ShareNative"]" title="@L["Blog_ShareNative"]">
+                                <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <a class="article__share-btn" href="https://www.facebook.com/sharer/sharer.php?u=@shareUrl" target="_blank" rel="noopener"
+                               aria-label="@L["Blog_ShareFacebook"]" title="@L["Blog_ShareFacebook"]">
+                                <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="article__share-btn" href="https://pinterest.com/pin/create/button/?url=@shareUrl&description=@shareTitle" target="_blank" rel="noopener"
+                               aria-label="@L["Blog_SharePinterest"]" title="@L["Blog_SharePinterest"]">
+                                <i class="fa-brands fa-pinterest-p" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="article__share-btn" href="https://twitter.com/intent/tweet?url=@shareUrl&text=@shareTitle" target="_blank" rel="noopener"
+                               aria-label="@L["Blog_ShareTwitter"]" title="@L["Blog_ShareTwitter"]">
+                                <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <button type="button" class="article__share-btn" data-blog-copy="@Model.CanonicalUrl"
+                                    data-copied="@L["Blog_LinkCopied"]" data-failed="@L["Blog_CopyFailed"]"
+                                    aria-label="@L["Blog_CopyLink"]" title="@L["Blog_CopyLink"]">
+                                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            }
+        </footer>
+    </article>
+
+    @if (Model.ProductId is int productId)
+    {
+        <section class="article-more article-more--product" aria-labelledby="article-product">
+            <h2 class="article-more__title" id="article-product">@L["Blog_FeaturedProduct"]</h2>
+            <div class="article-more__product">
+                @await Component.InvokeAsync("ProductCard", new { productId })
+            </div>
+        </section>
+    }
+
+    @if (Model.Related.Count > 0)
+    {
+        <section class="article-more" aria-labelledby="article-related">
+            <h2 class="article-more__title" id="article-related">@L["Blog_RelatedPosts"]</h2>
+            <ul class="blog__grid">
+                @foreach (var post in Model.Related)
+                {
+                    <li><partial name="_BlogCard" model="post" view-data="relatedLevel" /></li>
+                }
+            </ul>
+        </section>
+    }
+
+    <p class="article-page__back">
+        <a class="kk-btn kk-btn--ghost" href="@Model.BlogUrl"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> @L["Blog_BackToBlog"]</a>
+    </p>
+</div>
+
+@section Scripts {
+    <script src="~/js/blog-post.js" asp-append-version="true"></script>
+    @if (Model.ProductId.HasValue)
+    {
+        <script src="~/js/product-card.js" asp-append-version="true"></script>
+    }
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-blog.css" asp-append-version="true" />
+}

@@ -1,0 +1,20 @@
+@model (string OrderStatus, string PaymentStatus)
+@inject Kokomija.Services.ILocalizationService L
+@* An order's state as staff need it, in one label: a refund or a failed payment wins over the shipping state.
+   Words from AdminStatus_{state}; tones from components/_admin-ui (.adm-pill). *@
+@{
+    var payment = (Model.PaymentStatus ?? string.Empty).ToLowerInvariant();
+    var order = (Model.OrderStatus ?? string.Empty).ToLowerInvariant();
+    var state = payment is "refunded" or "failed" ? payment : order;
+    var tone = state switch
+    {
+        "processing" or "paid" => "warn",
+        "shipped" => "info",
+        "delivered" => "ok",
+        "failed" => "danger",
+        _ => "muted"
+    };
+    var key = "AdminStatus_" + state;
+    var label = L[key];
+}
+<span class="adm-pill adm-pill--@tone">@(label == key ? state : label)</span>

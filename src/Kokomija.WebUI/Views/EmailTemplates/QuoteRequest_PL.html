@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zapytanie hurtowe - Kokomija</title>
+</head>
+<!-- Sent to the shop inbox by ShopInquiryService when a shopper asks the assistant for a wholesale quote.
+     Placeholders are HTML-encoded by the service; empty optional fields arrive as a dash. -->
+<body style="margin: 0; padding: 0; background-color: #F3F6F8; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #15232D;">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #F3F6F8;">
+        <tr>
+            <td style="padding: 24px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border-radius: 10px; overflow: hidden;">
+                    <tr>
+                        <td style="background-color: #2C5F7E; padding: 24px 28px; border-bottom: 3px dashed #F4A261;">
+                            <p style="margin: 0; color: #FFFFFF; font-size: 13px; letter-spacing: 2px;">KOKOMIJA</p>
+                            <h1 style="margin: 6px 0 0; color: #FFFFFF; font-size: 22px; font-weight: 600;">Nowe zapytanie hurtowe</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 24px 28px 8px;">
+                            <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.6;">
+                                Klient poprosił o wycenę przez asystenta na stronie. Aby odpowiedzieć, kliknij <strong>Odpowiedz</strong>:
+                                wiadomość trafi prosto na jego adres e-mail.
+                            </p>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="font-size: 15px; line-height: 1.5;">
+                                <tr><td style="padding: 8px 0; color: #52616C; width: 38%; vertical-align: top;">Firma</td><td style="padding: 8px 0; font-weight: 600;">{{COMPANY}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">NIP</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{NIP}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">E-mail</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{EMAIL}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">Telefon</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{PHONE}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">Produkty</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{PRODUCTS}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">Ilość</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{QUANTITY}}</td></tr>
+                                <tr><td style="padding: 8px 0; color: #52616C; vertical-align: top; border-top: 1px solid #DCE4E9;">Uwagi</td><td style="padding: 8px 0; border-top: 1px solid #DCE4E9;">{{MESSAGE}}</td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 16px 28px 24px; color: #52616C; font-size: 12px; line-height: 1.6;">
+                            Język klienta: {{LANGUAGE}} · Strona: {{PAGE}} · {{DATE}}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

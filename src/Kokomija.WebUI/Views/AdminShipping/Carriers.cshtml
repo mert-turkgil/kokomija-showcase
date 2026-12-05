@@ -1,0 +1,122 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCarriersViewModel
+@using Kokomija.Services.Carriers
+@inject Kokomija.Services.ILocalizationService L
+
+@* The carriers behind the delivery options, and how labels are made (AdminShippingController.Carriers). Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Carriers"];
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Carriers"]</h1>
+            <p class="adm-head__lead">@L["AdminCarriers_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("CreateCarrier")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminCarrier_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("carriers")" />
+
+    @if (TempData["ShippingNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["ShippingError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    @* Labels (ShipmentLabelService): by hand as before, by the order's button, or by themselves after payment *@
+    <section class="adm-panel" aria-labelledby="label-mode">
+        <h2 class="adm-panel__title" id="label-mode">@L["AdminLabelMode_Title"]</h2>
+        <p class="adm-panel__hint">@L["AdminLabelMode_Lead"]</p>
+        <form class="adm-form" asp-action="SetLabelMode" method="post">
+            <fieldset class="adm-fieldset">
+                <legend>@L["AdminLabelMode_Choice"]</legend>
+                @foreach (var mode in new[] { LabelMode.Off, LabelMode.Button, LabelMode.Automatic })
+                {
+                    <label class="adm-check">
+                        <input type="radio" name="mode" value="@mode" checked="@(Model.LabelMode == mode ? "checked" : null)" />
+                        <span class="adm-check__text"><strong>@L["AdminLabelMode_" + mode]</strong><span>@L["AdminLabelMode_" + mode + "_Hint"]</span></span>
+                    </label>
+                }
+            </fieldset>
+            @if (Model.Connected.Count > 0)
+            {
+                @* Each connected carrier: real or test labels now, and whether the keys for them are there (CarrierAccess) *@
+                <ul class="adm-label-keys">
+                    @foreach (var carrier in Model.Connected)
+                    {
+                        var ready = carrier.Keys == CarrierKeys.Ready;
+                        var state = ready ? (carrier.System == CarrierSystem.Real ? "AdminLabelKeys_Real" : "AdminLabelKeys_Test")
+                            : carrier.Keys == CarrierKeys.TestMissing ? "AdminLabelKeys_NoTest" : "AdminLabelKeys_NoReal";
+                        <li><span>@carrier.Name</span><span class="adm-pill @(ready ? "adm-pill--ok" : "adm-pill--warn")">@L[state]</span></li>
+                    }
+                </ul>
+                <p class="adm-field__hint">
+                    @L[Model.RealPayments ? "AdminLabelKeys_RealHint" : "AdminLabelKeys_TestHint"]
+                    @if (Model.Connected.Any(c => c.Keys != CarrierKeys.Ready)) { @L["AdminLabelKeys_MissingHint"] }
+                </p>
+                <p class="adm-field__hint">
+                    @string.Format(L["AdminLabelMode_Connected"], string.Join(", ", Model.Connected.Select(c => c.Name)))
+                    @L["AdminLabelMode_Before"]
+                </p>
+            }
+            else
+            {
+                <p class="adm-field__hint">@L["AdminLabelMode_NoneConnected"] @L["AdminLabelMode_Before"]</p>
+            }
+            <div>
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminEdit_Save"]</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Carriers"]">
+        @if (Model.Carriers.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminCarriers_Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @foreach (var carrier in Model.Carriers)
+                {
+                    <li class="adm-cat @(carrier.IsActive ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("EditCarrier", new { id = carrier.Id })">@carrier.Name</a>
+                                <span>
+                                    @string.Format(L["AdminCarrier_Counts"], carrier.Rates, carrier.Shipments)
+                                    @if (!carrier.HasTracking) { <text> · @L["AdminCarrier_NoTracking"]</text> }
+                                </span>
+                            </div>
+                            <span class="adm-pill @(carrier.IsActive ? "adm-pill--ok" : "")">@(carrier.IsActive ? L["AdminCarrier_On"] : L["AdminCoupon_State_off"])</span>
+                            <div class="adm-cat__actions">
+                                <form asp-action="TestCarrier" asp-route-id="@carrier.Id" method="post">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@L["AdminCarrier_Test"]</button>
+                                </form>
+                                <a class="adm-btn adm-btn--sm" href="@Url.Action("EditCarrier", new { id = carrier.Id })">@L["Draft_EditProduct"]</a>
+                                <form asp-action="ToggleCarrier" asp-route-id="@carrier.Id" method="post">
+                                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(carrier.IsActive ? L["AdminCoupon_TurnOff"] : L["AdminCoupon_TurnOn"])</button>
+                                </form>
+                                @if (carrier.Shipments == 0)
+                                {
+                                    <form asp-action="DeleteCarrier" asp-route-id="@carrier.Id" method="post"
+                                          data-confirm="@string.Format(L["AdminCarrier_DeleteConfirm"], carrier.Name)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                                        <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], carrier.Name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

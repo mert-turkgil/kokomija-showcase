@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kokomija.Entities/Kokomija.Entities.csproj" />
+    <Project Path="src/Kokomija.DataAccess/Kokomija.DataAccess.csproj" />
+    <Project Path="src/Kokomija.Business/Kokomija.Business.csproj" />
+    <Project Path="src/Kokomija.WebUI/Kokomija.WebUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kokomija.Tests/Kokomija.Tests.csproj" />
+  </Folder>
+</Solution>

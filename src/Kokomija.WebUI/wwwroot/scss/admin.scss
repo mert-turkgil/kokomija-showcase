@@ -1,0 +1,17 @@
+// ============================================
+// KOKOMIJA - Admin stylesheet (wwwroot/css/admin.css): the core and the admin's own pages, nothing from the shop.
+// ============================================
+
+@import 'core';
+
+// The admin frame and its shared parts
+@import 'layout/admin-shell';
+@import 'components/admin-ui';
+@import 'components/admin-form-extras';
+@import 'components/admin-scan';
+@import 'pages/admin-dashboard';
+@import 'pages/admin-product-new';
+@import 'pages/admin-products';
+@import 'pages/admin-orders';
+@import 'pages/admin-catalogue';
+@import 'pages/admin-print';

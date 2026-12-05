@@ -1,0 +1,81 @@
+@model Kokomija.Models.ViewModels.Support.AdminSupportListViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The shop's inbox: who is waiting for an answer. A complaint shows the days left of its 14. *@
+@{
+    ViewData["Title"] = L["AdminNav_Support"];
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Support"]</h1>
+            <p class="adm-head__lead">@L["AdminSupport_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("support")" />
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "waiting" })" aria-current="@(Model.Tab == "waiting" ? "page" : null)">@L["AdminSupport_TabWaiting"] <span>@Model.Waiting</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "answered" })" aria-current="@(Model.Tab == "answered" ? "page" : null)">@L["AdminSupport_TabAnswered"] <span>@Model.Answered</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "closed" })" aria-current="@(Model.Tab == "closed" ? "page" : null)">@L["AdminSupport_TabClosed"] <span>@Model.Closed</span></a>
+    </nav>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Support"]">
+        @if (Model.Tickets.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-regular fa-comments" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L[Model.Tab == "waiting" ? "AdminSupport_EmptyWaiting" : "AdminSupport_Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminSupport_Subject"]</th>
+                            <th scope="col">@L["AdminOrders_Customer"]</th>
+                            <th scope="col">@L["AdminSupport_Kind"]</th>
+                            <th scope="col">@L["AdminSupport_LastMessage"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ticket in Model.Tickets)
+                        {
+                            <tr>
+                                <th scope="row"><a class="adm-cat__name" href="@Url.Action("Ticket", new { id = ticket.Id })">@ticket.Subject</a></th>
+                                <td data-label="@L["AdminOrders_Customer"]">@ticket.Customer</td>
+                                <td data-label="@L["AdminSupport_Kind"]">
+                                    @L[$"Support_Category_{ticket.Category}"]
+                                    @if (ticket.DaysLeft is int days)
+                                    {
+                                        <span class="adm-pill @(days <= 3 ? "adm-pill--danger" : "adm-pill--warn")">@(days >= 0 ? string.Format(L["AdminSupport_DaysLeft"], days) : L["AdminSupport_Overdue"])</span>
+                                    }
+                                </td>
+                                <td class="is-muted" data-label="@L["AdminSupport_LastMessage"]">@ShopClock.ToShopTime(ticket.LastMessageAt).ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page - 1 })">@L["AdminProducts_Previous"]</a>
+            }
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page + 1 })">@L["AdminProducts_Next"]</a>
+            }
+        </nav>
+    }
+</div>

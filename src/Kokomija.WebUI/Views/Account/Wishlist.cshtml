@@ -1,0 +1,40 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Wishlist"];
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Wishlist"]</h1>
+    @if (Model.WishlistProductIds.Count > 0)
+    {
+        <p class="acct-head__lead">@L["AccountPage_WishlistLead"]</p>
+    }
+</header>
+
+@await Component.InvokeAsync("WishlistAlerts")
+
+@if (Model.WishlistProductIds.Count > 0)
+{
+    <ul class="acct-grid">
+        @foreach (var productId in Model.WishlistProductIds)
+        {
+            <li>@await Component.InvokeAsync("ProductCard", new { productId })</li>
+        }
+    </ul>
+}
+else
+{
+    <div class="acct-empty acct-card">
+        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+        <p>@L["AccountPage_NoWishlist"]</p>
+        <a class="acct-button acct-button--primary" href="@LocalizedUrl.GetProductsUrl()">@L["AccountPage_StartShopping"]</a>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/product-card.js" asp-append-version="true"></script>
+}

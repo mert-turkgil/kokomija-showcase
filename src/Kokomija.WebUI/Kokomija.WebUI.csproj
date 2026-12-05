@@ -1,0 +1,127 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Keep the original names: IIS starts Kokomija.dll, and the resx resources are embedded as
+         Kokomija.Resources.* (IStringLocalizer looks them up by that name). -->
+    <AssemblyName>Kokomija</AssemblyName>
+    <RootNamespace>Kokomija</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;publish/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kokomija.Entities\Kokomija.Entities.csproj" />
+    <ProjectReference Include="..\Kokomija.DataAccess\Kokomija.DataAccess.csproj" />
+    <ProjectReference Include="..\Kokomija.Business\Kokomija.Business.csproj" />
+  </ItemGroup>
+
+  <!-- Local secrets must never ship: production config is written by the deploy workflow -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!-- Configure dotnet watch to monitor .resx file changes -->
+  <ItemGroup>
+    <Watch Include="Resources/**/*.resx" />
+  </ItemGroup>
+  
+  <!-- Exclude Blog upload folders from dotnet watch hot reload -->
+  <ItemGroup>
+    <Content Update="wwwroot\img\Blog\**\*">
+      <Watch>false</Watch>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Explicitly exclude wwwroot image folders from watch -->
+  <ItemGroup>
+    <Watch Remove="wwwroot\img\**\*" />
+    <Watch Remove="wwwroot\img\Blog\**" />
+    <Watch Remove="wwwroot\img\Blog\Temp\**" />
+  </ItemGroup>
+  
+  <!-- Email templates are read from disk at runtime (EmailService / EmailTemplateService:
+       ContentRoot/Views/EmailTemplates/*.html). The Web SDK doesn't publish .html outside wwwroot. -->
+  <ItemGroup>
+    <Content Include="Views/EmailTemplates/*.html" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- SkiaSharp ships ~90 MB debug symbols (.pdb) per native runtime. They are useless on the server
+       and only slow down the FTP upload, so keep native symbols out of the publish output. -->
+  <Target Name="DropNativeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' and $([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('runtimes/'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Include resource files in publish output -->
+  <ItemGroup>
+    <Content Include="Resources/**/*.resx" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="HtmlSanitizer" Version="11.0.75" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    
+    <!-- External Authentication Providers -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.15" />
+    <PackageReference Include="AspNet.Security.OAuth.Apple" Version="10.1.0" />
+  </ItemGroup>
+
+  <!--
+    Styles are compiled from wwwroot/scss (shop.scss, admin.scss) on every build instead of being committed,
+    so the CSS can never drift from its source (The_VI_House ViteBuild pattern, for the same reason):
+    MapStaticAssets serves only files in the static web assets manifest, which the SDK builds from @(Content)
+    in ResolveProjectStaticWebAssets, and @(Content) is evaluated before any target runs. So Sass runs before
+    that scan and its output is added to Content here (Remove-then-Include keeps one item per file when a
+    previous build's CSS is already on disk). Incremental: skipped when no .scss changed. Skipped for
+    design-time builds. Needs `npm ci` once (CI does it before building).
+  -->
+  <ItemGroup>
+    <SassSource Include="wwwroot/scss/**/*.scss" />
+    <SassOutput Include="wwwroot\css\shop.css;wwwroot\css\admin.css" />
+  </ItemGroup>
+
+  <Target Name="NpmInstall" Condition="!Exists('node_modules/.bin/sass') and '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="npm ci" />
+  </Target>
+
+  <Target Name="CompileSass" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="NpmInstall" Condition="'$(DesignTimeBuild)' != 'true'" Inputs="@(SassSource);package.json" Outputs="@(SassOutput)">
+    <Exec Command="npm run build:sass" />
+  </Target>
+
+  <Target Name="IncludeCompiledCss" AfterTargets="CompileSass" BeforeTargets="ResolveProjectStaticWebAssets" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Content Remove="@(SassOutput)" />
+      <Content Include="@(SassOutput)" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+      <!-- The shop's page stylesheets (wwwroot/scss/shop-pages → css/shop-*.css): found after Sass has written them -->
+      <ShopPageCss Include="wwwroot\css\shop-*.css" />
+      <Content Remove="@(ShopPageCss)" />
+      <Content Include="@(ShopPageCss)" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Out of the published site: EF's design tools, which only `dotnet ef` uses, and libraries for other systems -->
+  <Target Name="DropDesignTimeFiles" AfterTargets="Publish">
+    <ItemGroup>
+      <DesignTimeFolders Include="$(PublishDir)BuildHost-net472;$(PublishDir)BuildHost-netcore" />
+      <!-- The host is Windows: libraries for other systems are never loaded -->
+      <DesignTimeFolders Include="$(PublishDir)runtimes/linux-arm64;$(PublishDir)runtimes/linux-musl-x64;$(PublishDir)runtimes/linux-x64;$(PublishDir)runtimes/osx;$(PublishDir)runtimes/osx-arm64;$(PublishDir)runtimes/osx-x64;$(PublishDir)runtimes/unix" />
+    </ItemGroup>
+    <RemoveDir Directories="@(DesignTimeFolders)" />
+  </Target>
+
+</Project>

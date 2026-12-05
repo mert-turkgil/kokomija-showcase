@@ -1,0 +1,37 @@
+@model Kokomija.ViewComponents.AdminNavViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The admin side menu (AdminNavViewComponent): the daily work open, the other groups folded. A folded group opens on its
+   own pages, remembers being opened (js/admin/admin.js) and shows what waits inside it. A badge counts what is waiting. *@
+<div class="adm-nav__body">
+    @foreach (var group in Model.Sections)
+    {
+        if (!group.Folds)
+        {
+            <div class="adm-nav__group">
+                @if (group.TitleKey != null)
+                {
+                    <h2 class="adm-nav__heading">@L[group.TitleKey]</h2>
+                }
+                <partial name="Components/AdminNav/_Links" model="group.Items" />
+            </div>
+        }
+        else
+        {
+            <details class="adm-nav__group adm-nav__fold" data-admin-nav-group="@group.Key" open="@(group.HoldsCurrent ? "open" : null)"
+                     data-admin-nav-holds-current="@(group.HoldsCurrent ? "true" : null)">
+                <summary class="adm-nav__summary">
+                    <span>@L[group.TitleKey!]</span>
+                    @if (group.Waiting > 0)
+                    {
+                        <span class="adm-nav__badge adm-nav__badge--folded" title="@string.Format(L["AdminNav_Waiting"], group.Waiting)">
+                            @group.Waiting<span class="visually-hidden"> @L["AdminNav_WaitingShort"]</span>
+                        </span>
+                    }
+                    <i class="fa-solid fa-chevron-down adm-nav__chevron" aria-hidden="true"></i>
+                </summary>
+                <partial name="Components/AdminNav/_Links" model="group.Items" />
+            </details>
+        }
+    }
+</div>

@@ -1,0 +1,62 @@
+@model Kokomija.Models.ViewModels.NewsletterResultViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* Where a newsletter or wishlist-alert link lands. With a token it asks before turning anything off; for the newsletter it
+   first offers to choose what to get. Reuses the result-page styles (pages/_checkout-result). *@
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+<div class="result">
+    <div class="result__shell result__shell--narrow">
+        <header class="result__head">
+            <span class="result__mark result__mark--@Model.Mark" aria-hidden="true">
+                <i class="fa-solid @Model.Icon"></i>
+            </span>
+            <h1 class="result__title">@Model.Title</h1>
+            <p class="result__lead">@Model.Lead</p>
+        </header>
+
+        @if (TempData["NewsletterNotice"] is string notice)
+        {
+            <p class="result__note" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> @notice</p>
+        }
+
+        @if (Model.UnsubscribeToken != null && Model.Topics is { } topics)
+        {
+            <form asp-controller="Newsletter" asp-action="Preferences" method="post" class="result__choices">
+                <input type="hidden" name="token" value="@Model.UnsubscribeToken" />
+                <fieldset>
+                    <legend>@L["Newsletter_ChooseTitle"]</legend>
+                    <label><input type="checkbox" name="discounts" value="true" checked="@(topics.Discounts ? "checked" : null)" /> @L["Notice_TopicDiscounts"]</label>
+                    <label><input type="checkbox" name="products" value="true" checked="@(topics.Products ? "checked" : null)" /> @L["Notice_TopicProducts"]</label>
+                    <label><input type="checkbox" name="articles" value="true" checked="@(topics.Articles ? "checked" : null)" /> @L["Notice_TopicArticles"]</label>
+                </fieldset>
+                <button type="submit" class="result__button result__button--primary">@L["Newsletter_ChooseSave"]</button>
+            </form>
+            <h2 class="result__heading">@L["Newsletter_LeaveTitle"]</h2>
+        }
+
+        @if (Model.UnsubscribeToken != null)
+        {
+            <form asp-controller="@Model.Controller" asp-action="@Model.Action" method="post" class="result__actions">
+                <input type="hidden" name="token" value="@Model.UnsubscribeToken" />
+                <button type="submit" class="result__button @(Model.Topics == null ? "result__button--primary" : null)">@(Model.Confirm ?? L["Newsletter_UnsubYes"])</button>
+                <a class="result__button" href="@LocalizedUrl.GetHomeUrl()">@(Model.Keep ?? L["Newsletter_UnsubKeep"])</a>
+            </form>
+        }
+        else
+        {
+            <div class="result__actions">
+                <a class="result__button result__button--primary" href="@LocalizedUrl.GetHomeUrl()">@L["Status_Home"]</a>
+            </div>
+        }
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

@@ -1,0 +1,2018 @@
+// ============================================
+// THE ADMIN'S LIST PAGES (AdminCategories, AdminBanner, AdminReviews, AdminCoupons, AdminBlog, AdminUser, AdminShipping,
+// AdminMoney, AdminSettings, AdminTranslations, AdminDeveloper): rows, the deleted bin in a fold, one narrow form.
+// ============================================
+
+.adm-catalogue {
+  min-width: 0;
+
+  .adm-form {
+    display: grid;
+    gap: var(--kk-space-4);
+    max-width: 46rem;
+  }
+
+  .adm-form--wide {
+    max-width: 62rem;
+  }
+
+  .adm-form--full {
+    max-width: none;
+  }
+
+  .adm-panel__title {
+    margin-bottom: var(--kk-space-3);
+  }
+
+  .adm-input--short {
+    max-width: 12rem;
+  }
+
+  .ck-editor {
+    min-width: 0;
+  }
+
+  .ck-editor__editable {
+    min-height: 16rem;
+    color: var(--kk-ink);
+  }
+
+  &__search {
+    display: flex;
+    gap: var(--kk-space-2);
+    margin-bottom: var(--kk-space-4);
+
+    .adm-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  &__total {
+    margin-top: var(--kk-space-3);
+  }
+
+  &__section {
+    margin-top: var(--kk-space-4);
+  }
+
+  &__uses {
+    max-width: 46rem;
+    margin-top: var(--kk-space-4);
+  }
+
+  &__deleted {
+    margin-top: var(--kk-space-4);
+  }
+
+  &__bin {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--kk-space-2);
+      min-width: 0;
+    }
+
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__preview {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    height: auto;
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    object-fit: cover;
+
+    &--phone {
+      max-width: 9rem;
+    }
+  }
+
+  &__dates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-3);
+
+    @include from(sm) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+// ---------- Rows ----------
+.adm-cat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &--children {
+    margin-left: var(--kk-space-5);
+    border-left: 1px solid var(--kk-line);
+  }
+}
+
+.adm-cat {
+  min-width: 0;
+
+  & + & {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &--child + &--child {
+    border-top-color: var(--kk-line);
+  }
+
+  &.is-hidden > &__row {
+    .adm-cat__name,
+    .adm-cat__photo {
+      opacity: 0.6;
+    }
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+    padding: var(--kk-space-3) var(--kk-space-4);
+  }
+
+  &__order {
+    display: flex;
+    gap: var(--kk-space-1);
+  }
+
+  &__photo {
+    flex: none;
+    width: 56px;
+    height: 42px;
+    border-radius: var(--kk-radius-sm);
+    background-color: var(--kk-surface-sunken);
+    object-fit: cover;
+
+    &--wide {
+      width: 120px;
+      height: 68px;
+    }
+
+    &--none {
+      display: grid;
+      place-items: center;
+      color: var(--kk-ink-muted);
+    }
+  }
+
+  &__text {
+    display: grid;
+    flex: 1 1 12rem;
+    gap: 2px;
+    min-width: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__name {
+    color: var(--kk-ink);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      color: var(--kk-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2);
+  }
+}
+
+// The up and down buttons sit flat in the row
+.adm-icon-btn--flat {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+// ---------- Reviews ----------
+.adm-reviews {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-review {
+  display: grid;
+  gap: var(--kk-space-2);
+  min-width: 0;
+  padding: var(--kk-space-4);
+
+  & + & {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &.is-hidden &__text {
+    color: var(--kk-ink-muted);
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+  }
+
+  &__stars {
+    color: var(--kk-warning);
+    white-space: nowrap;
+  }
+
+  &__meta {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__text {
+    max-width: 70ch;
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  &__reply {
+    display: grid;
+    gap: var(--kk-space-2);
+    max-width: 46rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--kk-space-2);
+  }
+}
+
+// ---------- Banner: the own-address field shows only when it is picked ----------
+.adm-review__decide,
+.adm-review__reject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2);
+  min-width: 0;
+}
+
+// The reason's long labels must not set the card's width
+.adm-review__reject .adm-input {
+  flex: 1 1 12rem;
+  width: 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.adm-banner-link {
+  display: grid;
+  gap: var(--kk-space-4);
+
+  &__custom {
+    display: none;
+  }
+
+  &:has(option[value='custom']:checked) &__custom {
+    display: block;
+  }
+}
+
+// ---------- Coupons ----------
+.adm-coupon-value {
+  flex: none;
+  min-width: 5.5rem;
+  color: var(--kk-primary);
+  font-size: var(--kk-text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-coupon-code {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.adm-coupon-money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// What can't change once the coupon exists
+.adm-coupon-fixed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include from(sm) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  li {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  span {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+  }
+}
+
+// The conditions for the chosen kind of coupon; the rest stay out of the way
+.adm-coupon-kind {
+  display: grid;
+  gap: var(--kk-space-4);
+
+  > .adm-field {
+    display: none;
+  }
+
+  &[data-kind='new_user'] > .adm-coupon-kind__new_user,
+  &[data-kind='birthday'] > .adm-coupon-kind__birthday,
+  &[data-kind='vip'] > .adm-coupon-kind__vip {
+    display: grid;
+  }
+}
+
+.adm-form:has(#CouponType option[value='new_user']:checked) .adm-coupon-kind__new_user,
+.adm-form:has(#CouponType option[value='birthday']:checked) .adm-coupon-kind__birthday,
+.adm-form:has(#CouponType option[value='vip']:checked) .adm-coupon-kind__vip {
+  display: grid;
+}
+
+// The ready values follow the kind of discount: percents, or złoty; a złoty discount has no largest amount
+.adm-form .adm-quick--amount,
+.adm-form:has(input[name='DiscountType'][value='fixed_amount']:checked) .adm-quick--percent,
+.adm-form:has(input[name='DiscountType'][value='fixed_amount']:checked) .adm-coupon-max {
+  display: none;
+}
+
+.adm-form:has(input[name='DiscountType'][value='fixed_amount']:checked) .adm-quick--amount {
+  display: inline-flex;
+}
+
+// ---------- Promotions ----------
+// Running, planned and ended: one panel each, its count beside the title
+.adm-promo-group {
+  margin-bottom: var(--kk-space-4);
+
+  &__title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: var(--kk-space-4) var(--kk-space-4) var(--kk-space-2);
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__none {
+    margin: 0;
+    padding: 0 var(--kk-space-4) var(--kk-space-4);
+  }
+}
+
+// What gets cheaper: the part for the chosen kind shows, the others stay out of the way (works without the script)
+.adm-promo {
+  &__products,
+  &__category,
+  &__shop {
+    display: none;
+  }
+
+  &:has(input[name='Scope'][value='products']:checked) &__products,
+  &:has(input[name='Scope'][value='category']:checked) &__category {
+    display: grid;
+  }
+
+  &:has(input[name='Scope'][value='shop']:checked) &__shop {
+    display: block;
+  }
+
+  &__none {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  // The chosen products: name, price, take out
+  &__picked {
+    display: grid;
+    gap: var(--kk-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &:empty {
+      display: none;
+    }
+
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: var(--kk-space-3);
+      min-height: var(--kk-touch);
+      padding: 0 0 0 var(--kk-space-3);
+      border: 1px solid var(--kk-line);
+      border-radius: var(--kk-radius-md);
+      background-color: var(--kk-surface);
+    }
+
+    // Picked again: the row it already has says so
+    li.is-again {
+      border-color: var(--kk-primary);
+
+      @include motion {
+        animation: adm-promo-again var(--kk-dur-slow) var(--kk-ease-out);
+      }
+    }
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__price {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  // What the shop does by itself, in plain words
+  &__rules {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: var(--kk-space-2);
+    }
+
+    i {
+      color: var(--kk-primary);
+    }
+  }
+
+  // Ending a running one, apart from saving it
+  &__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    margin-top: var(--kk-space-4);
+    padding: var(--kk-space-4);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+
+    p {
+      flex: 1 1 18rem;
+      margin: 0;
+    }
+  }
+}
+
+@keyframes adm-promo-again {
+  from {
+    transform: scale(1.02);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+// ---------- Money: the figures ----------
+.adm-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--kk-space-3);
+  margin: 0 0 var(--kk-space-4);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--kk-space-4);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    background-color: var(--kk-surface);
+  }
+
+  span {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  strong {
+    font-size: var(--kk-text-xl);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__main strong {
+    color: var(--kk-primary);
+  }
+}
+
+.adm-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--bars), minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  height: 11rem;
+  margin: var(--kk-space-3) 0 var(--kk-space-2);
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--kk-line);
+
+  li {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+    min-width: 0;
+  }
+
+  &__fill {
+    display: block;
+    width: 100%;
+    min-height: 1px;
+    border-radius: var(--kk-radius-sm) var(--kk-radius-sm) 0 0;
+    background-color: var(--kk-primary);
+  }
+
+  &__scale {
+    display: flex;
+    justify-content: space-between;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+}
+
+// ---------- Settings and a customer's card ----------
+.adm-settings {
+  display: grid;
+  gap: var(--kk-space-3);
+  min-width: 0;
+
+  .adm-panel__title {
+    margin-bottom: 0;
+  }
+
+  & + & {
+    margin-top: var(--kk-space-4);
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+  }
+
+  &__facts {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--kk-space-1) var(--kk-space-3);
+      min-width: 0;
+    }
+
+    span {
+      color: var(--kk-ink-muted);
+    }
+
+    strong {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+  }
+
+  &__task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-2) var(--kk-space-4);
+    padding-top: var(--kk-space-3);
+    border-top: 1px solid var(--kk-line);
+
+    > div {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+
+    .adm-field__hint {
+      margin: 0;
+    }
+  }
+
+  // Panel access on a customer: the levels under each other, the button below them
+  &__access {
+    align-items: flex-start;
+
+    fieldset {
+      flex: 1 1 100%;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      margin: 0;
+      padding: 0;
+      font-size: var(--kk-text-base);
+      font-weight: 600;
+    }
+
+    .adm-field__hint {
+      margin-bottom: var(--kk-space-2);
+    }
+  }
+
+  &__inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2);
+
+    .adm-select {
+      width: auto;
+    }
+  }
+}
+
+.adm-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+  align-items: start;
+
+  @include from(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__col {
+    display: grid;
+    gap: var(--kk-space-4);
+    min-width: 0;
+  }
+
+  .adm-settings + .adm-settings {
+    margin-top: 0;
+  }
+
+  .adm-form {
+    max-width: none;
+  }
+}
+
+// ---------- Translations: one row per sentence ----------
+// ---------- The site's errors (Dla dewelopera → Błędy strony) ----------
+.adm-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__row {
+    display: grid;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-4);
+    border-bottom: 1px solid var(--kk-line);
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+
+    form {
+      margin-inline-start: auto;
+    }
+  }
+
+  &__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__when,
+  &__where {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  &__message {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__where {
+    margin: 0;
+  }
+
+  &__detail {
+    max-height: 24rem;
+    margin: 0;
+    padding: var(--kk-space-3);
+    overflow: auto;
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+    font-size: var(--kk-text-xs);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+// A text's buttons: save, and when it was changed here, its mark and the way back
+.adm-words__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2);
+}
+
+.adm-words {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .adm-textarea {
+    min-height: 4.5rem;
+  }
+
+  li + li {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-3);
+    align-items: end;
+    padding: var(--kk-space-4);
+
+    @include from(lg) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+  }
+}
+
+// ---------- Payment by QR ----------
+.adm-qr-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem 7rem 44px;
+  align-items: center;
+  gap: var(--kk-space-2) var(--kk-space-3);
+  padding: var(--kk-space-3) var(--kk-space-4);
+
+  @include until(sm) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+
+    .adm-cat__text {
+      grid-column: 1 / -1;
+    }
+  }
+
+  & + & {
+    border-top: 1px solid var(--kk-line);
+  }
+
+  .adm-input {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.adm-qr-none {
+  margin: 0;
+  padding: var(--kk-space-5);
+  color: var(--kk-ink-muted);
+  text-align: center;
+}
+
+.adm-qr-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-2);
+  width: 100%;
+
+  .adm-input {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+}
+
+.adm-qr-delivery {
+  display: none;
+}
+
+form:has(input[name='Ships'][type='checkbox']:checked) .adm-qr-delivery {
+  display: grid;
+}
+
+.adm-coupon-product {
+  display: none;
+}
+
+.adm-form:has(#AppliesTo option[value='p']:checked) .adm-coupon-product {
+  display: grid;
+}
+
+// ---------- Finding one product among thousands (js/admin/lookup.js) ----------
+.adm-lookup {
+  position: relative;
+  min-width: 0;
+
+  &__chosen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+
+    span {
+      min-width: 0;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__results {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + var(--kk-space-1));
+    right: 0;
+    left: 0;
+    max-height: 20rem;
+    margin: 0;
+    padding: var(--kk-space-1);
+    overflow-y: auto;
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface);
+    box-shadow: var(--kk-shadow-md);
+    list-style: none;
+  }
+
+  &__option {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border-radius: var(--kk-radius-sm);
+    cursor: pointer;
+
+    &:hover,
+    &[aria-selected='true'] {
+      background-color: var(--kk-surface-sunken);
+    }
+
+    strong {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--kk-ink-muted);
+    }
+  }
+
+  &__price {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__none {
+    padding: var(--kk-space-3);
+    color: var(--kk-ink-muted);
+  }
+}
+
+// ---------- Printing a product code: only the code and its name ----------
+.adm-qr-print {
+  display: grid;
+  justify-items: center;
+  gap: var(--kk-space-2);
+  text-align: center;
+}
+
+@media print {
+  #adm-nav,
+  .adm-top,
+  .adm-head,
+  .adm-no-print {
+    display: none !important;
+  }
+
+  .adm-content,
+  .adm-qr-print {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .adm-qr__code {
+    width: 8cm;
+    padding: 0;
+  }
+}
+
+.adm-qr-total {
+  font-size: var(--kk-text-lg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.adm-qr {
+  display: grid;
+  justify-items: center;
+  gap: var(--kk-space-3);
+  text-align: center;
+
+  &__code {
+    width: min(100%, 22rem);
+    padding: var(--kk-space-3);
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-qr-paper);
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  &__say {
+    margin: 0;
+    font-size: var(--kk-text-lg);
+    font-weight: 600;
+  }
+
+  &__mark {
+    font-size: 5rem;
+    color: var(--kk-ink-muted);
+
+    &--paid {
+      color: var(--kk-success);
+    }
+  }
+}
+
+// The home page doors: which two categories, then a photo for each
+.adm-door-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-3) var(--kk-space-4);
+  align-items: end;
+
+  @include from(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .adm-select {
+    width: 100%;
+  }
+
+  &__hint {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+.adm-door-grid {
+  margin-top: var(--kk-space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.adm-door {
+  display: grid;
+  align-content: start;
+  gap: var(--kk-space-4);
+
+  &__preview {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    p {
+      display: grid;
+      gap: var(--kk-space-2);
+      justify-items: center;
+      margin: 0;
+      padding: var(--kk-space-4);
+      color: var(--kk-ink-muted);
+      text-align: center;
+
+      i {
+        font-size: 1.75rem;
+      }
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: var(--kk-space-2);
+    justify-items: start;
+
+    .adm-field,
+    .adm-input,
+    .adm-lookup {
+      width: 100%;
+    }
+  }
+
+  &__picks-empty {
+    margin: 0;
+    color: var(--kk-ink-muted);
+  }
+
+  &__thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: var(--kk-space-2);
+  }
+
+  &__thumb {
+    min-height: 44px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--kk-line);
+    border-radius: var(--kk-radius-sm);
+    background: none;
+    cursor: pointer;
+    transition: border-color var(--kk-dur-fast) ease, transform var(--kk-dur-fast) var(--kk-ease-out);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--kk-primary);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+  }
+}
+
+// ---------- Zdjęcia na stronie głównej (AdminBanner/Index): the banner, then the wardrobes ----------
+// The two parts of the page sit apart, as the home page's own parts do
+.adm-home-doors {
+  margin-top: var(--kk-space-5);
+}
+
+// What hangs in a wardrobe, as small silhouettes in their colour with their names
+.adm-home-hangs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-1) var(--kk-space-3);
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-1);
+  }
+
+  &__item--none {
+    color: var(--kk-ink-muted);
+    font-style: italic;
+  }
+
+  &__shape {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: var(--swatch);
+    stroke: var(--kk-line-strong);
+    stroke-width: 0.02;
+    stroke-linejoin: round;
+  }
+}
+
+// ---------- The home page wardrobes (AdminBanner/Doors) ----------
+// Each wardrobe: three slots of what hangs (an object, its silhouette, a colour), then the photo; at the bottom, a request
+// for a new object. The silhouette is the rail's own outline (WardrobeShapes) in the chosen colour.
+.adm-door__heading {
+  margin: var(--kk-space-2) 0 0;
+  font-size: var(--kk-text-base);
+  font-weight: 600;
+}
+
+.adm-wardrobe {
+  display: grid;
+  gap: var(--kk-space-3);
+  justify-items: start;
+
+  > .adm-field__hint {
+    margin: 0;
+    max-width: 65ch;
+  }
+
+  &__slot {
+    display: grid;
+    gap: var(--kk-space-3);
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: var(--kk-space-2) var(--kk-space-4) var(--kk-space-4);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+  }
+
+  &__legend {
+    padding: 0 var(--kk-space-1);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+  }
+
+  &__row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--kk-space-3);
+  }
+
+  &__shape {
+    flex: none;
+    width: 4.25rem;
+    height: 4.25rem;
+    padding: var(--kk-space-2);
+    border-radius: var(--kk-radius-sm);
+    background-color: var(--kk-surface-sunken);
+    fill: var(--swatch);
+    stroke: var(--kk-line-strong);
+    stroke-width: 0.012;
+    stroke-linejoin: round;
+    transition: fill var(--kk-dur) var(--kk-ease-out);
+  }
+
+  &__what {
+    flex: 1;
+    min-width: 0;
+
+    .adm-select {
+      width: 100%;
+    }
+  }
+
+  &__colours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__colours-label {
+    margin-bottom: var(--kk-space-1);
+    padding: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  // A colour: its swatch and its name, a pill; the radio itself stays in the keyboard's way but out of sight
+  &__colour {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: 0 var(--kk-space-3) 0 var(--kk-space-2);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-surface);
+    font-size: var(--kk-text-sm);
+    cursor: pointer;
+    transition: border-color var(--kk-dur-fast) ease, background-color var(--kk-dur-fast) ease;
+
+    input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &:hover {
+      border-color: var(--kk-line-strong);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:active {
+      background-color: var(--kk-surface-sunken);
+    }
+
+    &:has(input:checked) {
+      border-color: var(--kk-primary);
+      box-shadow: inset 0 0 0 1px var(--kk-primary);
+      font-weight: 600;
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    &:has(input:disabled) {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  // An optional slot left empty: nothing to show
+  &__slot.is-empty &__shape {
+    background-color: transparent;
+    border: 1px dashed var(--kk-line-strong);
+  }
+}
+
+.adm-wardrobe-request {
+  display: grid;
+  gap: var(--kk-space-3);
+  margin-top: var(--kk-space-4);
+
+  &__lead {
+    margin: 0;
+    max-width: 65ch;
+    color: var(--kk-ink-muted);
+  }
+
+  &__form {
+    display: grid;
+    gap: var(--kk-space-3);
+    justify-items: start;
+    max-width: 48rem;
+
+    .adm-field,
+    .adm-textarea {
+      width: 100%;
+    }
+  }
+}
+
+// Requests sent to the developer: what was asked, when, by whom, and whether it is done
+.adm-requests {
+  display: grid;
+  max-width: 48rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    padding: var(--kk-space-3) 0;
+    border-top: 1px solid var(--kk-line);
+  }
+
+  &__text {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-3);
+    margin: var(--kk-space-1) 0 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__done {
+    margin-inline-start: auto;
+  }
+}
+
+// CKEditor (blog form) draws with its own colour variables, white by default: in dark mode the text followed the theme
+// and turned pale on white. Pointing them at the tokens covers the editor and its dropdowns, which sit outside the form.
+.ck {
+  --ck-color-base-background: var(--kk-surface);
+  --ck-color-base-foreground: var(--kk-surface-sunken);
+  --ck-color-base-border: var(--kk-line-strong);
+  --ck-color-text: var(--kk-ink);
+  --ck-color-toolbar-background: var(--kk-surface-sunken);
+  --ck-color-toolbar-border: var(--kk-line-strong);
+  --ck-color-button-default-hover-background: var(--kk-surface-hover);
+  --ck-color-button-on-background: var(--kk-surface-hover);
+  --ck-color-button-on-hover-background: var(--kk-surface-hover);
+  --ck-color-dropdown-panel-background: var(--kk-surface);
+  --ck-color-dropdown-panel-border: var(--kk-line-strong);
+  --ck-color-panel-background: var(--kk-surface);
+  --ck-color-panel-border: var(--kk-line-strong);
+  --ck-color-list-background: var(--kk-surface);
+  --ck-color-list-button-hover-background: var(--kk-surface-hover);
+  --ck-color-input-background: var(--kk-surface);
+  --ck-color-input-text: var(--kk-ink);
+  --ck-color-labeled-field-label-background: var(--kk-surface);
+}
+
+// ---------- Sizes & Colours (AdminSizesColours) ----------
+.adm-sizes {
+  display: grid;
+  gap: var(--kk-space-5);
+  align-items: start;
+
+  @include from(lg) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-4) var(--kk-space-4) var(--kk-space-2);
+  }
+}
+
+// The colour itself, from the database: a value, not a style, so it comes through --swatch
+.adm-swatch {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--kk-line-strong);
+  border-radius: 50%;
+  background-color: var(--swatch);
+}
+
+.adm-colour-pick {
+  width: 5rem;
+  height: 3rem;
+  padding: var(--kk-space-1);
+  border: 1px solid var(--kk-line-strong);
+  border-radius: var(--kk-radius-md);
+  background-color: var(--kk-surface);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+}
+
+// ---------- Kody EAN (product edit) ----------
+.adm-swatch--sm {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.adm-ean {
+  overflow-x: auto;
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--kk-text-sm);
+
+    th {
+      padding: var(--kk-space-2) var(--kk-space-3);
+      border-bottom: 1px solid var(--kk-line-strong);
+      color: var(--kk-ink-muted);
+      font-weight: 600;
+      text-align: start;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: var(--kk-space-2) var(--kk-space-3);
+      border-bottom: 1px solid var(--kk-line);
+      vertical-align: middle;
+    }
+  }
+
+  &__colour {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  &__sku {
+    color: var(--kk-ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &__input {
+    min-width: 11rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  // A phone: each row stacks, so the code field is in view instead of past a sideways scroll
+  @include until(md) {
+    overflow-x: visible;
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--kk-space-1) var(--kk-space-3);
+      padding: var(--kk-space-3) 0;
+      border-bottom: 1px solid var(--kk-line);
+    }
+
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    td:last-child {
+      grid-column: 1 / -1;
+    }
+
+    &__colour {
+      min-height: 0;
+    }
+
+    &__sku {
+      justify-self: end;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: end;
+    }
+
+    &__input {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}
+
+// ---------- Logs: Wysłane e-maile, Zdarzenia Stripe (AdminEmailLog, AdminStripeEvents) ----------
+// Stripe events: the line under the list that sends the rest to Stripe
+.adm-events__more {
+  margin-top: var(--kk-space-3);
+
+  i {
+    margin-inline-start: 0.35em;
+    font-size: 0.75em;
+  }
+}
+
+.adm-mail {
+  &__waiting {
+    > div {
+      display: grid;
+      gap: var(--kk-space-2);
+      justify-items: start;
+    }
+  }
+
+  &__waiting-text {
+    margin: 0;
+  }
+
+  &__test {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--kk-space-3);
+    margin-top: var(--kk-space-3);
+
+    .adm-field {
+      flex: 1 1 16rem;
+      min-width: 0;
+      margin: 0;
+    }
+  }
+
+  &__subject {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__to {
+    overflow-wrap: anywhere;
+  }
+
+  &__note {
+    display: block;
+    margin-top: var(--kk-space-1);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 400;
+  }
+
+  &__id {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  // What the server said: its own words, so they stay readable but don't shout
+  &__error {
+    max-width: 48ch;
+    margin: var(--kk-space-2) 0;
+    color: var(--kk-danger);
+    font-size: var(--kk-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  form {
+    margin-top: var(--kk-space-2);
+  }
+
+  // On a phone the stacked table puts each cell's label beside its value. The title and the state hold several
+  // lines (an id, the server's words, a button), so they wrap at full width instead of squeezing into a column.
+  @include until(md) {
+    th[scope='row'] {
+      display: block;
+    }
+
+    td:last-child {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      column-gap: var(--kk-space-2);
+      text-align: start;
+
+      &::before {
+        flex-basis: 100%;
+      }
+
+      > p,
+      > form {
+        flex-basis: 100%;
+        max-width: none;
+      }
+    }
+  }
+}
+
+// ---------- Newsletter (AdminNewsletter) ----------
+.adm-news {
+  &__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--kk-space-3);
+    margin: var(--kk-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // One of the four things to announce: a whole-tile link
+  &__choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--kk-space-3);
+    height: 100%;
+    min-height: var(--kk-touch);
+    padding: var(--kk-space-4);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-lg);
+    color: var(--kk-ink);
+    text-decoration: none;
+    transition: border-color var(--kk-dur-fast) var(--kk-ease-out), background-color var(--kk-dur-fast) var(--kk-ease-out);
+
+    > i {
+      flex: none;
+      margin-top: 0.15em;
+      color: var(--kk-primary);
+      font-size: 1.25rem;
+    }
+
+    > span {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    small {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+    }
+
+    &:hover {
+      border-color: var(--kk-primary);
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__title {
+    padding: var(--kk-space-4) var(--kk-space-4) 0;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2);
+    margin-top: var(--kk-space-3);
+  }
+
+  &__previews {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-4);
+    margin-top: var(--kk-space-4);
+
+    @include from(xl) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  // The e-mail as subscribers get it; a mail keeps its own light colours in both themes
+  &__frame {
+    display: block;
+    width: 100%;
+    height: 44rem;
+    margin-top: var(--kk-space-3);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+  }
+}
+
+// The offer to announce what was just saved (NewsletterOffer component)
+.adm-news__offer a {
+  color: var(--kk-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+// ---------- Zespół: the people with panel access (AdminTeam) ----------
+.adm-team {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__title {
+    padding: var(--kk-space-4) var(--kk-space-4) 0;
+
+    &--split {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--kk-space-2) var(--kk-space-4);
+      padding-bottom: var(--kk-space-2);
+
+      .adm-panel__title {
+        margin: 0;
+      }
+    }
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-2);
+    align-items: center;
+    padding: var(--kk-space-3) var(--kk-space-4);
+    border-bottom: 1px solid var(--kk-line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    @include from(lg) {
+      grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) auto;
+      gap: var(--kk-space-4);
+    }
+  }
+
+  &__who {
+    display: grid;
+    min-width: 0;
+
+    span {
+      color: var(--kk-ink-muted);
+      font-size: var(--kk-text-sm);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .adm-pill {
+    justify-self: start;
+  }
+
+  &__last {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+
+    a[aria-current='true'] {
+      color: var(--kk-ink);
+      font-weight: 650;
+    }
+  }
+
+  &__pages {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-3) var(--kk-space-4);
+  }
+}
+
+// ---------- Who did what: an order's history and the team's (StaffAction) ----------
+.adm-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kk-space-1) var(--kk-space-3);
+    padding-block: var(--kk-space-2);
+
+    & + & {
+      border-top: 1px solid var(--kk-line);
+    }
+
+    @include from(sm) {
+      grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+
+  &--page &__row {
+    padding-inline: var(--kk-space-4);
+
+    @include from(sm) {
+      grid-template-columns: 11rem minmax(0, 1fr) auto;
+    }
+  }
+
+  &__when {
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__what {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    strong {
+      font-weight: 650;
+    }
+  }
+
+  // A 44 px target in a row of text
+  &__open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+// Which main categories the shop's top bar shows (it has room for four): one quiet line above the tree
+.adm-catalogue__topbar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kk-space-2);
+  margin: 0 0 var(--kk-space-4);
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-sm);
+  overflow-wrap: anywhere;
+
+  i {
+    flex: none;
+  }
+}
+
+// ---------- Menu i kategorie (AdminShopMenu): numbered places ----------
+// The top bar's four side by side on a wide screen; each home place a row: what its card shows now, the category, its favourite
+.adm-picks {
+  display: grid;
+  gap: var(--kk-space-4);
+  margin-top: var(--kk-space-5);
+
+  &__list {
+    display: grid;
+    gap: var(--kk-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &--bar {
+      @include from(md) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      @include from(xl) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+  }
+
+  &__home {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: var(--kk-space-3);
+    align-items: end;
+    padding-top: var(--kk-space-3);
+    border-top: 1px solid var(--kk-line);
+
+    &:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    // The favourite's search under the category on a phone, beside it from a tablet
+    > .adm-field:last-of-type {
+      grid-column: 1 / -1;
+    }
+
+    @include from(md) {
+      grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.25fr);
+
+      > .adm-field:last-of-type {
+        grid-column: auto;
+      }
+    }
+  }
+
+  &__photo {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    width: 56px;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--kk-radius-md);
+    background-color: var(--kk-surface-sunken);
+    color: var(--kk-ink-muted);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    picture {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    @include from(md) {
+      width: 64px;
+    }
+  }
+
+  &__error {
+    grid-column: 1 / -1;
+  }
+
+  &__state {
+    display: flex;
+    gap: var(--kk-space-2);
+    align-items: baseline;
+    margin: var(--kk-space-3) 0 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+// Przewoźnicy → Etykiety na paczki: each connected carrier, and real or test labels now (CarrierAccess)
+.adm-label-keys {
+  display: grid;
+  gap: var(--kk-space-2);
+  margin: 0 0 var(--kk-space-3);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-1) var(--kk-space-3);
+    min-width: 0;
+  }
+}

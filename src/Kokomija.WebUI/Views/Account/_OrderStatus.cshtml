@@ -1,0 +1,16 @@
+@model string
+@inject Kokomija.Services.ILocalizationService L
+@* An order status as a small coloured label; the text comes from AccountPage_Status_{status} *@
+@{
+    var status = (Model ?? "pending").ToLowerInvariant();
+    var tone = status switch
+    {
+        "delivered" or "completed" => "ok",
+        "shipped" => "info",
+        "cancelled" or "refunded" => "muted",
+        _ => "progress"
+    };
+    var key = "AccountPage_Status_" + status;
+    var label = L[key];
+}
+<span class="acct-status acct-status--@tone">@(label == key ? Model : label)</span>

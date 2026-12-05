@@ -1,0 +1,275 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCouponFormViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Adding or changing a coupon (AdminCouponsController). In front only what every coupon needs: the discount, who it is for and
+   when it works, with ready values; the rest waits under "Więcej opcji", open when it holds something. The conditions for each kind
+   appear through CSS (:has on the chosen option). Code, discount and kind are fixed once created. A sentence above Save says what the
+   coupon does (js/admin/coupon-form.js). Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? string.Format(L["AdminCoupon_EditTitle"], Model.Code) : L["AdminCoupon_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    string? Date(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    var types = new[] { "general", "new_user", "first_purchase", "birthday", "vip" };
+    string TypeName(string t) => L["AdminCoupon_Type_" + t];
+    var moreKeys = new[] { "Code", "ProductId", "MinimumOrder", "MaximumDiscount", "UsageLimit", "UsageLimitPerUser" };
+    var moreOpen = (!editing && !string.IsNullOrWhiteSpace(Model.Code)) || !string.IsNullOrEmpty(Model.AppliesTo)
+        || !string.IsNullOrWhiteSpace(Model.MinimumOrder) || !string.IsNullOrWhiteSpace(Model.MaximumDiscount)
+        || Model.UsageLimit != null || Model.UsageLimitPerUser != null || !string.IsNullOrWhiteSpace(Model.Description)
+        || moreKeys.Any(k => Error(k) != null);
+    var showMaximum = !editing || Model.DiscountType != "fixed_amount";
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminCoupon_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Coupons"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+    @if (TempData["CouponsWarning"] is string warning)
+    {
+        <p class="adm-alert adm-alert--warn" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@warning</span></p>
+    }
+    @if (editing && Model.State is "ended" or "offline")
+    {
+        <p class="adm-alert adm-alert--warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>@L["AdminCoupon_Explain_" + Model.State]</span></p>
+    }
+
+    @if (Model.UserId != null)
+    {
+        <p class="adm-alert adm-alert--ok"><i class="fa-solid fa-user" aria-hidden="true"></i><span>@string.Format(L["AdminCoupon_OnlyFor"], Model.UserEmail)</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Save" data-dirty-guard novalidate data-coupon-form
+          data-fixed-type="@(editing ? Model.DiscountType : null)" data-fixed-value="@(editing ? Model.DiscountValue : null)"
+          data-fixed-who="@(editing ? TypeName(Model.CouponType) : null)" data-fixed-code="@(editing ? Model.Code : null)">
+        @if (Model.UserId != null)
+        {
+            <input type="hidden" name="UserId" value="@Model.UserId" />
+        }
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <ul class="adm-coupon-fixed">
+                <li><span>@L["AdminCoupon_Code"]</span><strong>@Model.Code</strong></li>
+                <li><span>@L["AdminCoupon_Discount"]</span><strong>@Model.DiscountValue</strong></li>
+                <li><span>@L["AdminCoupon_ForWhom"]</span><strong>@TypeName(Model.CouponType)</strong></li>
+            </ul>
+            <p class="adm-field__hint">@L["AdminCoupon_FixedHint"]</p>
+        }
+        else
+        {
+            <fieldset class="adm-fieldset">
+                <legend>@L["AdminCoupon_Discount"]</legend>
+                <div class="adm-chips">
+                    <label class="adm-chip"><input type="radio" name="DiscountType" value="percentage" checked="@(Model.DiscountType != "fixed_amount" ? "checked" : null)" /><span>@L["AdminCoupon_Percent"]</span></label>
+                    <label class="adm-chip"><input type="radio" name="DiscountType" value="fixed_amount" checked="@(Model.DiscountType == "fixed_amount" ? "checked" : null)" /><span>@L["AdminCoupon_Amount"]</span></label>
+                </div>
+                <div class="adm-field">
+                    <label for="DiscountValue">@L["AdminCoupon_ValueLabel"]</label>
+                    <input class="adm-input adm-input--short" id="DiscountValue" name="DiscountValue" value="@Model.DiscountValue" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("DiscountValue") != null ? "true" : null)" />
+                    @* Ready values: the script sets the field; the percent ones or the złoty ones show, after the choice above *@
+                    <div class="adm-quick" role="group" aria-label="@L["AdminCoupon_QuickValues"]" data-quick-values hidden>
+                        @foreach (var percent in new[] { 5, 10, 15, 20 })
+                        {
+                            <button type="button" class="adm-btn adm-btn--sm adm-quick--percent" data-quick-value="@percent" aria-pressed="false">@percent %</button>
+                        }
+                        @foreach (var amount in new[] { 10, 20, 50 })
+                        {
+                            <button type="button" class="adm-btn adm-btn--sm adm-quick--amount" data-quick-value="@amount" aria-pressed="false">@amount zł</button>
+                        }
+                    </div>
+                    @if (Error("DiscountValue") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+                </div>
+            </fieldset>
+
+            <div class="adm-field">
+                <label for="CouponType">@L["AdminCoupon_ForWhom"]</label>
+                <select class="adm-select" id="CouponType" name="CouponType">
+                    @foreach (var type in types)
+                    {
+                        <option value="@type" selected="@(Model.CouponType == type ? "selected" : null)">@TypeName(type)</option>
+                    }
+                </select>
+            </div>
+        }
+
+        @* A new coupon shows these from the kind picked above; an existing one from its fixed kind *@
+        <div class="adm-coupon-kind" data-kind="@(editing ? Model.CouponType : null)">
+            <div class="adm-field adm-coupon-kind__new_user">
+                <label for="AccountAgeDays">@L["AdminCoupon_AccountAge"]</label>
+                <p class="adm-field__hint">@L["AdminCoupon_AccountAgeHint"]</p>
+                <input class="adm-input adm-input--short" type="number" min="1" max="3650" id="AccountAgeDays" name="AccountAgeDays" value="@Model.AccountAgeDays" />
+            </div>
+            <div class="adm-field adm-coupon-kind__birthday">
+                <label for="DaysBefore">@L["AdminCoupon_BirthdayDays"]</label>
+                <p class="adm-field__hint">@L["AdminCoupon_BirthdayHint"]</p>
+                <div class="adm-catalogue__dates">
+                    <input class="adm-input" type="number" min="0" max="60" id="DaysBefore" name="DaysBefore" value="@Model.DaysBefore" aria-label="@L["AdminCoupon_DaysBefore"]" />
+                    <input class="adm-input" type="number" min="0" max="60" name="DaysAfter" value="@Model.DaysAfter" aria-label="@L["AdminCoupon_DaysAfter"]" />
+                </div>
+            </div>
+            <div class="adm-field adm-coupon-kind__vip">
+                <label for="VipTier">@L["AdminCoupon_VipTier"]</label>
+                <select class="adm-select" id="VipTier" name="VipTier">
+                    @foreach (var tier in VipTiers.Ladder)
+                    {
+                        <option value="@tier.Tier" selected="@(Model.VipTier == tier.Tier ? "selected" : null)">@tier.Tier</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <fieldset class="adm-fieldset">
+            <legend>@L["AdminCoupon_When"]</legend>
+            <p class="adm-field__hint">@L["AdminCoupon_WhenHint"]</p>
+            <div class="adm-quick" role="group" aria-label="@L["AdminCoupon_When"]" data-quick-dates hidden>
+                <button type="button" class="adm-btn adm-btn--sm" data-quick-days="0" aria-pressed="false">@L["AdminCoupon_When_Open"]</button>
+                <button type="button" class="adm-btn adm-btn--sm" data-quick-days="7" aria-pressed="false">@L["AdminCoupon_When_Week"]</button>
+                <button type="button" class="adm-btn adm-btn--sm" data-quick-days="30" aria-pressed="false">@L["AdminCoupon_When_Month"]</button>
+            </div>
+            <div class="adm-catalogue__dates">
+                <div class="adm-field">
+                    <label for="ValidFrom">@L["AdminBanner_From"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <input class="adm-input" type="date" id="ValidFrom" name="ValidFrom" value="@Date(Model.ValidFrom)" />
+                </div>
+                <div class="adm-field">
+                    <label for="ValidUntil">@L["AdminBanner_To"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <input class="adm-input" type="date" id="ValidUntil" name="ValidUntil" value="@Date(Model.ValidUntil)" aria-invalid="@(Error("ValidUntil") != null ? "true" : null)" />
+                    @if (Error("ValidUntil") is string e7) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e7</p> }
+                </div>
+            </div>
+        </fieldset>
+
+        <details class="adm-fold" open="@(moreOpen ? "open" : null)">
+            <summary>@L["AdminForm_More"] <span class="adm-field__optional">@L[editing ? "AdminCoupon_MoreHintEdit" : "AdminCoupon_MoreHint"]</span></summary>
+            <div class="adm-fold__body">
+                @if (!editing)
+                {
+                    <div class="adm-field">
+                        <label for="Code">@L["AdminCoupon_Code"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                        <p class="adm-field__hint">@L["AdminCoupon_CodeHint"]</p>
+                        <input class="adm-input adm-coupon-code" id="Code" name="Code" value="@Model.Code" maxlength="30" autocomplete="off" aria-invalid="@(Error("Code") != null ? "true" : null)" />
+                        @if (Error("Code") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+                    </div>
+                }
+
+                <div class="adm-field">
+                    <label for="AppliesTo">@L["AdminCoupon_AppliesTo"]</label>
+                    <p class="adm-field__hint">@L["AdminCoupon_AppliesToHint"]</p>
+                    <select class="adm-select" id="AppliesTo" name="AppliesTo">
+                        <option value="">@L["AdminCoupon_AppliesAll"]</option>
+                        <optgroup label="@L["AdminNav_Categories"]">
+                            @foreach (var option in Model.Categories)
+                            {
+                                <option value="@option.Value" selected="@(Model.AppliesTo == option.Value ? "selected" : null)">@option.Label</option>
+                            }
+                        </optgroup>
+                        <option value="p" selected="@(Model.AppliesTo == "p" ? "selected" : null)">@L["AdminCoupon_AppliesProduct"]</option>
+                    </select>
+                </div>
+
+                <div class="adm-field adm-coupon-product">
+                    <label for="coupon-product">@L["AdminLookup_Product"]</label>
+                    <partial name="_AdminProductPicker" model="@(new Kokomija.Models.ViewModels.Admin.AdminProductPicker("ProductId", "coupon-product", Model.ProductId, Model.ProductName))" />
+                    @if (Error("ProductId") is string e8) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e8</p> }
+                </div>
+
+                <div class="adm-catalogue__dates">
+                    <div class="adm-field">
+                        <label for="MinimumOrder">@L["AdminCoupon_Minimum"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                        <div class="adm-unit"><input class="adm-input" id="MinimumOrder" name="MinimumOrder" value="@Model.MinimumOrder" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("MinimumOrder") != null ? "true" : null)" /><span>zł</span></div>
+                        @if (Error("MinimumOrder") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+                    </div>
+                    @if (showMaximum)
+                    {
+                        <div class="adm-field adm-coupon-max">
+                            <label for="MaximumDiscount">@L["AdminCoupon_Maximum"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                            <div class="adm-unit"><input class="adm-input" id="MaximumDiscount" name="MaximumDiscount" value="@Model.MaximumDiscount" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("MaximumDiscount") != null ? "true" : null)" /><span>zł</span></div>
+                            @if (Error("MaximumDiscount") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+                        </div>
+                    }
+                    <div class="adm-field">
+                        <label for="UsageLimit">@L["AdminCoupon_LimitTotal"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                        <input class="adm-input" type="number" min="1" id="UsageLimit" name="UsageLimit" value="@Model.UsageLimit" aria-invalid="@(Error("UsageLimit") != null ? "true" : null)" />
+                        @if (Error("UsageLimit") is string e5) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e5</p> }
+                    </div>
+                    <div class="adm-field">
+                        <label for="UsageLimitPerUser">@L["AdminCoupon_LimitPerCustomer"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                        <input class="adm-input" type="number" min="1" id="UsageLimitPerUser" name="UsageLimitPerUser" value="@Model.UsageLimitPerUser" aria-invalid="@(Error("UsageLimitPerUser") != null ? "true" : null)" />
+                        @if (Error("UsageLimitPerUser") is string e6) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e6</p> }
+                    </div>
+                </div>
+
+                <div class="adm-field">
+                    <label for="Description">@L["AdminCoupon_Description"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                    <p class="adm-field__hint">@L["AdminCoupon_DescriptionHint"]</p>
+                    <input class="adm-input" id="Description" name="Description" value="@Model.Description" maxlength="200" autocomplete="off" />
+                </div>
+            </div>
+        </details>
+
+        <label class="adm-check">
+            <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsActive ? "checked" : null)" />
+            <input type="hidden" name="IsActive" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminCoupon_On"]</strong><span>@L["AdminCoupon_OnHint"]</span></span>
+        </label>
+
+        @* What the coupon does, in one plain sentence, kept up to date as staff fill the form (js/admin/coupon-form.js) *@
+        <p class="adm-says" aria-live="polite" data-coupon-says hidden
+           data-lang="@CultureInfo.CurrentUICulture.Name"
+           data-label="@L["AdminCoupon_Says_Label"]"
+           data-percent="@L["AdminCoupon_Says_Percent"]" data-amount="@L["AdminCoupon_Says_Amount"]" data-no-value="@L["AdminCoupon_Says_NoValue"]"
+           data-cart="@L["AdminCoupon_Says_Cart"]" data-minimum="@L["AdminCoupon_Says_Minimum"]" data-who="@L["AdminCoupon_Says_Who"]"
+           data-always="@L["AdminCoupon_Says_Always"]" data-from="@L["AdminCoupon_Says_From"]" data-until="@L["AdminCoupon_Says_Until"]" data-range="@L["AdminCoupon_Says_Range"]"
+           data-code="@L["AdminCoupon_Says_Code"]" data-code-auto="@L["AdminCoupon_Says_CodeAuto"]" data-off="@L["AdminCoupon_Says_Off"]"></p>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminCoupon_Add"])</button>
+            </div>
+        </div>
+    </form>
+
+    @if (editing)
+    {
+        <section class="adm-panel adm-catalogue__uses" aria-labelledby="coupon-uses">
+            <h2 class="adm-panel__title" id="coupon-uses">@L["AdminCoupon_Uses"]</h2>
+            @if (Model.Uses.Count == 0)
+            {
+                <p class="adm-field__hint">@L["AdminCoupon_NoUses"]</p>
+            }
+            else
+            {
+                <p class="adm-field__hint">@string.Format(L["AdminCoupons_TotalGiven"], Model.TotalGiven.ToString("C2", pl))</p>
+                <ul class="adm-catalogue__bin">
+                    @foreach (var use in Model.Uses)
+                    {
+                        <li>
+                            <span><a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = use.OrderId })">@use.OrderNumber</a> · @use.Customer · @ShopClock.ToShopTime(use.UsedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture)</span>
+                            <strong class="adm-coupon-money">@use.Amount.ToString("C2", pl)</strong>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+    <script src="~/js/admin/coupon-form.js" asp-append-version="true"></script>
+}

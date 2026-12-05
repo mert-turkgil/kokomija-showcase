@@ -1,0 +1,12 @@
+@model Kokomija.ViewComponents.NewsletterOfferViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The offer to tell newsletter subscribers about what was just saved (NewsletterOfferViewComponent). Only a link to the
+   Newsletter page, which shows the e-mail before anything is sent. *@
+<p class="adm-alert adm-news__offer" role="status">
+    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+    <span>
+        @string.Format(L["AdminNewsletter_Offer_" + Model.Kind], Model.Recipients)
+        <a href="@Url.Action("Compose", "AdminNewsletter", new { kind = Model.Kind, id = Model.Id })">@L["AdminNewsletter_OfferLink"]</a>
+    </span>
+</p>

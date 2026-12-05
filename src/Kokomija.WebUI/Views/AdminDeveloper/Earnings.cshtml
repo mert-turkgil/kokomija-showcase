@@ -1,0 +1,77 @@
+@model Kokomija.Models.ViewModels.Admin.AdminEarningsViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Root only: commission order by order, reversals included. Styles: components/_admin-ui (.adm-table). *@
+@{
+    ViewData["Title"] = L["AdminNav_Earnings"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString("C2", pl);
+    string Pill(string state) => state switch { "Processed" => "adm-pill--ok", "Pending" => "adm-pill--warn", "Failed" => "adm-pill--danger", _ => "" };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Earnings"]</h1>
+            <p class="adm-head__lead">@L["AdminEarnings_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Commission"]</a>
+        </div>
+    </header>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Earnings"]">
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-coins" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminEarnings_Empty"]</p>
+            </div>
+        }
+        else
+        {
+            <table class="adm-table adm-table--stack">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["AdminOrders_Number"]</th>
+                        <th scope="col">@L["AdminEarnings_Date"]</th>
+                        <th scope="col">@L["AdminEarnings_Order"]</th>
+                        <th scope="col">@L["AdminEarnings_Commission"]</th>
+                        <th scope="col">@L["AdminEarnings_Reversed"]</th>
+                        <th scope="col">@L["AdminEarnings_State"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td data-label="@L["AdminOrders_Number"]"><a class="adm-link" href="@Url.Action("Details", "AdminOrders", new { id = row.OrderId })">@row.OrderNumber</a></td>
+                            <td data-label="@L["AdminEarnings_Date"]">@ShopClock.ToShopTime(row.EarnedAt).ToString("d MMM yyyy", CultureInfo.CurrentCulture)</td>
+                            <td data-label="@L["AdminEarnings_Order"]" class="adm-coupon-money">@Money(row.Gross)</td>
+                            <td data-label="@L["AdminEarnings_Commission"]" class="adm-coupon-money">@Money(row.Commission)</td>
+                            <td data-label="@L["AdminEarnings_Reversed"]" class="adm-coupon-money">@(row.Reversed > 0 ? Money(row.Reversed) : "–")</td>
+                            <td data-label="@L["AdminEarnings_State"]"><span class="adm-pill @Pill(row.State)">@L["AdminEarnings_State_" + row.State]</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Earnings", new { page = Model.Page - 1 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminProducts_Previous"]</a>
+            }
+            <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.Pages)</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Earnings", new { page = Model.Page + 1 })">@L["AdminProducts_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            }
+        </nav>
+    }
+</div>

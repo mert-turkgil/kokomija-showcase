@@ -1,0 +1,67 @@
+@model Kokomija.Models.ViewModels.PaymentQrViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* What a buyer sees after scanning (PaymentQrController). Reuses the result-page styles (pages/_checkout-result). *@
+@{
+    ViewData["Title"] = L["Qr_Title"];
+    ViewData["Robots"] = "noindex, nofollow";
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    var mark = Model.State switch { "paid" => null, "open" => "result__mark--info", _ => "result__mark--error" };
+    var icon = Model.State switch { "paid" => "fa-circle-check", "open" => "fa-qrcode", _ => "fa-clock" };
+}
+
+<div class="result">
+    <div class="result__shell result__shell--narrow">
+        <header class="result__head">
+            <span class="result__mark @mark" aria-hidden="true"><i class="fa-solid @icon"></i></span>
+            <h1 class="result__title">@L["Qr_Heading_" + Model.State]</h1>
+            <p class="result__lead">@(Model.State == "paid" && Model.Ships ? L["Qr_Text_paid_ships"] : L["Qr_Text_" + Model.State])</p>
+        </header>
+
+        @if (TempData["QrError"] != null)
+        {
+            <p class="acct-alert acct-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["Qr_PayFailed"]</span></p>
+        }
+
+        @if (Model.State != "closed")
+        {
+            <ul class="qr-lines">
+                @foreach (var line in Model.Lines)
+                {
+                    <li>
+                        <span>@line.Quantity × @line.Name @(string.IsNullOrEmpty(line.Details) ? null : "· " + line.Details)</span>
+                        <strong>@((line.UnitPrice * line.Quantity).ToString("C2", pl))</strong>
+                    </li>
+                }
+                @if (Model.Ships)
+                {
+                    <li><span>@L["Qr_Delivery"]</span><strong>@Model.DeliveryCost.ToString("C2", pl)</strong></li>
+                }
+                <li class="qr-lines__total"><span>@L["Qr_Total"]</span><strong>@Model.Total.ToString("C2", pl)</strong></li>
+            </ul>
+        }
+
+        @if (Model.State == "open")
+        {
+            <form method="post" action="@Url.Action("Pay", new { token = Model.Token })" class="result__actions">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="result__button result__button--primary">@(Model.NeedsSignIn ? L["Qr_SignIn"] : string.Format(L["Qr_Pay"], Model.Total.ToString("C2", pl)))</button>
+            </form>
+            <p class="qr-note">@L["Qr_Note"]</p>
+        }
+        else
+        {
+            <div class="result__actions">
+                <a class="result__button" href="@LocalizedUrl.GetHomeUrl()">@L["Status_Home"]</a>
+            </div>
+        }
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

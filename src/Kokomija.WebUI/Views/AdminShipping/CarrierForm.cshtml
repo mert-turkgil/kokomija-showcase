@@ -1,0 +1,49 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCarrierFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* A carrier's name and tracking link (AdminShippingController). Technical keys stay in the server's settings, never here. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? L["AdminCarrier_EditTitle"] : L["AdminCarrier_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Carriers")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Carriers"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="SaveCarrier" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+        <div class="adm-field">
+            <label for="Name">@L["AdminCarrier_Name"]</label>
+            <input class="adm-input" id="Name" name="Name" value="@Model.Name" maxlength="100" autocomplete="off" aria-invalid="@(Error("Name") != null ? "true" : null)" />
+            @if (Error("Name") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+        <div class="adm-field">
+            <label for="TrackingUrl">@L["AdminCarrier_Tracking"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint">@L["AdminCarrier_TrackingHint"]</p>
+            <input class="adm-input" id="TrackingUrl" name="TrackingUrl" value="@Model.TrackingUrl" maxlength="500" inputmode="url" autocomplete="off" aria-invalid="@(Error("TrackingUrl") != null ? "true" : null)" />
+            @if (Error("TrackingUrl") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Carriers")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminCarrier_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

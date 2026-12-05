@@ -1,0 +1,8 @@
+// The home page (Views/Home/Index): the doors, the campaign carousel, the bands.
+// After the base stylesheet (shop.css), so its rules win where both style an element.
+
+@import '../page-kit';
+
+@import '../components/campaign';
+@import '../components/fabric-scene';
+@import '../pages/home';

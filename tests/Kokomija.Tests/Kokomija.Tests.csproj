@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <!-- SkiaSharp's native library for the Linux CI runner (PhotoSizesTests draw and encode real pictures); the site runs on Windows -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kokomija.Business\Kokomija.Business.csproj" />
+    <ProjectReference Include="..\..\src\Kokomija.DataAccess\Kokomija.DataAccess.csproj" />
+    <ProjectReference Include="..\..\src\Kokomija.Entities\Kokomija.Entities.csproj" />
+    <!-- The web project, only so StaffRolesTests can check every admin page's lock -->
+    <ProjectReference Include="..\..\src\Kokomija.WebUI\Kokomija.WebUI.csproj" />
+  </ItemGroup>
+
+</Project>

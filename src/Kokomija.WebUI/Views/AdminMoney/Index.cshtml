@@ -1,0 +1,93 @@
+@model Kokomija.Models.ViewModels.Admin.AdminMoneyViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* The money page (AdminMoneyController): only figures the shop holds. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Money"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString("C2", pl);
+    var periods = new[] { "today", "week", "month", "year", "all" };
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Money"]</h1>
+            <p class="adm-head__lead">@L["AdminMoney_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Export", new { period = Model.Period })"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>@L["AdminMoney_Export"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("money")" />
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminMoney_PeriodLabel"]">
+        @foreach (var period in periods)
+        {
+            <a class="adm-order-tabs__link" href="@Url.Action("Index", new { period })" aria-current="@(Model.Period == period ? "page" : null)">@L["AdminMoney_Period_" + period]</a>
+        }
+    </nav>
+
+    @if (Model.Summary.Orders == 0)
+    {
+        <section class="adm-panel">
+            <div class="adm-empty">
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminMoney_Empty"]</p>
+                <p>@L["AdminMoney_EmptyHint"]</p>
+            </div>
+        </section>
+    }
+    else
+    {
+        <ul class="adm-money">
+            <li class="adm-money__main"><span>@L["AdminMoney_Kept"]</span><strong>@Money(Model.Summary.Kept)</strong><small>@L["AdminMoney_KeptHint"]</small></li>
+            <li><span>@L["AdminMoney_Sales"]</span><strong>@Money(Model.Summary.Sales)</strong><small>@string.Format(L["AdminMoney_OrdersCount"], Model.Summary.Orders)</small></li>
+            <li><span>@L["AdminMoney_Refunds"]</span><strong>@Money(Model.Summary.Refunds)</strong><small>@L["AdminMoney_RefundsHint"]</small></li>
+            <li><span>@L["AdminMoney_Vat"]</span><strong>@Money(Model.Summary.Vat)</strong><small>@L["AdminMoney_VatHint"]</small></li>
+            <li><span>@L["AdminMoney_Average"]</span><strong>@Money(Model.Summary.AverageOrder)</strong><small>@string.Format(L["AdminMoney_ItemsSold"], Model.ItemsSold)</small></li>
+            <li><span>@L["AdminMoney_Delivery"]</span><strong>@Money(Model.Summary.Delivery)</strong><small>@L["AdminMoney_DeliveryHint"]</small></li>
+            <li><span>@L["AdminMoney_Discounts"]</span><strong>@Money(Model.Summary.Discounts)</strong><small>@L["AdminMoney_DiscountsHint"]</small></li>
+            @if (Model.DeveloperCommission is decimal commission)
+            {
+                <li><span>@L["AdminMoney_Commission"]</span><strong>@Money(commission)</strong><small>@L["AdminMoney_CommissionHint"]</small></li>
+            }
+        </ul>
+
+        @if (Model.Bars.Count > 1)
+        {
+            <section class="adm-panel adm-catalogue__section" aria-labelledby="money-chart">
+                <h2 class="adm-panel__title" id="money-chart">@L["AdminMoney_ChartTitle"]</h2>
+                <ol class="adm-bars" style="--bars: @Model.Bars.Count">
+                    @foreach (var bar in Model.Bars)
+                    {
+                        <li title="@bar.Label: @Money(bar.Amount)">
+                            <span class="adm-bars__fill" style="height: @(bar.Percent)%"></span>
+                            <span class="visually-hidden">@bar.Label: @Money(bar.Amount)</span>
+                        </li>
+                    }
+                </ol>
+                <div class="adm-bars__scale"><span>@Model.Bars[0].Label</span><span>@Model.Bars[^1].Label</span></div>
+            </section>
+        }
+
+        @if (Model.TopProducts.Count > 0)
+        {
+            <section class="adm-panel adm-catalogue__section" aria-labelledby="money-top">
+                <h2 class="adm-panel__title" id="money-top">@L["AdminMoney_TopTitle"]</h2>
+                <ul class="adm-catalogue__bin">
+                    @foreach (var product in Model.TopProducts)
+                    {
+                        <li>
+                            <span>@product.Name · @string.Format(L["AdminMoney_Pieces"], product.Quantity)</span>
+                            <strong class="adm-coupon-money">@Money(product.Amount)</strong>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+
+    <p class="adm-field__hint adm-catalogue__total">@L["AdminMoney_FeesNote"]</p>
+</div>

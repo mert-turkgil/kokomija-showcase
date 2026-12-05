@@ -1,0 +1,107 @@
+@model Kokomija.Models.ViewModels.Listing.ProductListingViewModel
+@using Kokomija.Models.ViewModels.Listing
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    ViewData["Title"] = Model.Title;
+    if (Model.Kind == ListingKind.Search || Model.Query.HasFilters)
+    {
+        ViewData["Robots"] = "noindex, follow";
+    }
+
+    // A category speaks for itself in search results: its own description, and the path to it
+    if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        var lead = Kokomija.Services.ShopStructuredData.Plain(Model.Description);
+        ViewData["MetaDescription"] = lead.Length > 160 ? lead[..157].TrimEnd() + "…" : lead;
+    }
+    var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var breadcrumbLd = Model.Breadcrumbs.Count < 2 ? null : new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = Model.Breadcrumbs.Select((crumb, i) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["name"] = crumb.Name,
+            ["item"] = crumb.Current || string.IsNullOrEmpty(crumb.Url) ? null : origin + crumb.Url
+        }).ToArray()
+    };
+}
+
+@section Meta {
+    @JsonLd.Script(breadcrumbLd)
+}
+
+@* All products, a category or a search: header, then the swappable body (filters + results, _ListingBody) that
+   js/listing.js refreshes in place. Without JavaScript the filter form submits and every link is a plain page. *@
+<div class="listing" data-listing>
+    <header class="listing__head site-container">
+        <nav class="listing__crumbs" aria-label="@L["PP_Breadcrumb"]">
+            <ol>
+                @foreach (var crumb in Model.Breadcrumbs)
+                {
+                    <li>
+                        @if (crumb.Current)
+                        {
+                            <span aria-current="page">@crumb.Name</span>
+                        }
+                        else
+                        {
+                            <a href="@crumb.Url">@crumb.Name</a>
+                        }
+                    </li>
+                }
+            </ol>
+        </nav>
+
+        <h1 class="listing__title">@Model.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="listing__lead">@Model.Description</p>
+        }
+
+        @if (Model.Subcategories.Count > 0)
+        {
+            <nav class="listing__subcats" aria-label="@(Model.MainCategoryLinks ? L["Listing_Categories"] : L["Listing_Subcategories"])">
+                @foreach (var link in Model.Subcategories)
+                {
+                    <a class="listing__subcat @(link.PhotoUrl != null ? "listing__subcat--photo" : null)" href="@link.Url" aria-current="@(link.Current ? "page" : null)">
+                        @if (link.PhotoUrl != null)
+                        {
+                            <img class="listing__subcat-photo" kk-photo="@link.PhotoUrl" sizes="32px" alt="" width="32" height="32" loading="lazy" decoding="async" />
+                        }
+                        <span>@link.Name</span>
+                    </a>
+                }
+            </nav>
+        }
+
+        @if (Model.Coupons.Count > 0)
+        {
+            <section class="listing__coupons" aria-label="@L["Listing_Coupons"]">
+                <div class="coupon-list coupon-list--wide">
+                    @foreach (var coupon in Model.Coupons)
+                    {
+                        <partial name="_CouponCard" model="coupon" />
+                    }
+                </div>
+            </section>
+        }
+    </header>
+
+    <div class="listing__body site-container" data-listing-body>
+        <partial name="_ListingBody" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/product-card.js" asp-append-version="true"></script>
+    <script src="~/js/listing.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-listing.css" asp-append-version="true" />
+}

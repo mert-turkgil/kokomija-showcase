@@ -1,0 +1,507 @@
+// ============================================
+// ADMIN SHELL (Views/Shared/_AdminLayout.cshtml, Components/AdminNav)
+// The navy side menu of the shop's shell beside a quiet work area. From 992 px the menu stays in place; below it
+// the menu is a drawer opened from the top bar (js/admin/admin.js). The current page is marked with a lighter
+// field and an amber icon, the shop's seam colour on navy.
+// ============================================
+
+// The admin is a work tool: pages open at once, without the shop's cross-fade between pages
+@view-transition {
+  navigation: none;
+}
+
+.adm-body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background-color: var(--kk-surface-sunken);
+  color: var(--kk-ink);
+  font-family: var(--kk-font-body);
+  overflow-x: clip;
+}
+
+.adm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  @include from(lg) {
+    grid-template-columns: var(--kk-admin-nav-width) minmax(0, 1fr);
+  }
+}
+
+// ---------- Side menu ----------
+.adm-nav {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--kk-admin-nav);
+  color: var(--kk-admin-nav-ink);
+  scrollbar-color: var(--kk-admin-nav-current) transparent;
+  scrollbar-width: thin;
+
+  @include from(lg) {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @include until(lg) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: calc(var(--kk-z-admin-nav) + 1);
+    width: min(calc(var(--kk-admin-nav-width) + 2rem), 86vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform var(--kk-dur) var(--kk-ease-out), visibility 0s linear var(--kk-dur);
+
+    &.is-open {
+      visibility: visible;
+      transform: none;
+      box-shadow: var(--kk-shadow-lg);
+      transition: transform var(--kk-dur) var(--kk-ease-out), visibility 0s;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kk-admin-nav-ink);
+    outline-offset: 2px;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-5) var(--kk-space-4) var(--kk-space-4);
+  }
+
+  &__brand {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--kk-space-1);
+    color: var(--kk-admin-nav-ink-muted);
+    font-size: var(--kk-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+
+    img {
+      width: 112px;
+      height: auto;
+      filter: var(--kk-logo-filter-on-dark);
+    }
+  }
+
+  &__close {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--kk-radius-pill);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease;
+
+    &:hover {
+      background-color: var(--kk-admin-nav-hover);
+    }
+
+    @include from(lg) {
+      display: none;
+    }
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--kk-space-1);
+    padding-inline: var(--kk-space-3);
+  }
+
+  // The open groups keep their room; the folded ones sit close, like a short list of chapters
+  &__group:not(.adm-nav__fold) {
+    margin-bottom: var(--kk-space-3);
+  }
+
+  &__heading {
+    margin: 0 0 var(--kk-space-1);
+    padding-inline: var(--kk-space-3);
+    color: var(--kk-admin-nav-ink-muted);
+    font-family: var(--kk-font-body);
+    font-size: var(--kk-text-xs);
+    font-weight: 600;
+  }
+
+  &__list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // A group that folds: its heading is a full-width button with a chevron; what waits inside shows on it while folded
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: var(--kk-space-1) var(--kk-space-3);
+    border-radius: var(--kk-radius-md);
+    color: var(--kk-admin-nav-ink-muted);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > span:first-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &:hover {
+      background-color: var(--kk-admin-nav-hover);
+      color: var(--kk-admin-nav-ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kk-stitch);
+      outline-offset: 2px;
+    }
+  }
+
+  &__chevron {
+    font-size: 0.75rem;
+    transition: transform var(--kk-dur) var(--kk-ease-out);
+  }
+
+  &__fold[open] > &__summary &__chevron {
+    transform: rotate(180deg);
+  }
+
+  // The total waiting inside matters only while the group is folded
+  &__fold[open] &__badge--folded {
+    display: none;
+  }
+
+  &__fold > &__list {
+    margin-top: 2px;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    gap: var(--kk-space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border: 0;
+    border-radius: var(--kk-radius-md);
+    background: transparent;
+    color: var(--kk-admin-nav-ink-muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    > i:first-child {
+      width: 1.25rem;
+      text-align: center;
+      transition: transform var(--kk-dur-fast) var(--kk-ease-out);
+    }
+
+    > span:not(.adm-nav__badge) {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &:hover {
+      background-color: var(--kk-admin-nav-hover);
+      color: var(--kk-admin-nav-ink);
+
+      > i:first-child {
+        transform: translateX(2px);
+      }
+    }
+
+    &:active {
+      background-color: var(--kk-admin-nav-current);
+    }
+
+    &[aria-current='page'] {
+      background-color: var(--kk-admin-nav-current);
+      color: var(--kk-admin-nav-ink);
+      font-weight: 600;
+
+      > i:first-child {
+        color: var(--kk-stitch);
+      }
+    }
+  }
+
+  &__badge {
+    min-width: 1.5rem;
+    padding: 0.125rem 0.45rem;
+    border-radius: var(--kk-radius-pill);
+    background-color: var(--kk-accent);
+    color: var(--kk-accent-ink);
+    font-size: var(--kk-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  &__foot {
+    display: grid;
+    gap: 2px;
+    margin-top: auto;
+    padding: var(--kk-space-5) var(--kk-space-3) var(--kk-space-4);
+    border-top: 1px solid var(--kk-admin-nav-current);
+  }
+
+  &__prefs {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    padding: var(--kk-space-1) var(--kk-space-3);
+  }
+
+  &__langs {
+    display: flex;
+    gap: var(--kk-space-1);
+
+    a {
+      display: inline-grid;
+      place-items: center;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--kk-radius-md);
+      color: var(--kk-admin-nav-ink-muted);
+      font-size: var(--kk-text-sm);
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+      &:hover {
+        background-color: var(--kk-admin-nav-hover);
+        color: var(--kk-admin-nav-ink);
+      }
+
+      &[aria-current='true'] {
+        background-color: var(--kk-admin-nav-current);
+        color: var(--kk-admin-nav-ink);
+      }
+    }
+  }
+
+  &__theme {
+    width: 44px;
+    height: 44px;
+    color: var(--kk-admin-nav-ink-muted);
+
+    &:hover {
+      background-color: var(--kk-admin-nav-hover);
+      color: var(--kk-admin-nav-ink);
+    }
+  }
+
+  &__signout {
+    margin: 0;
+  }
+}
+
+.adm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--kk-z-admin-nav);
+  background-color: var(--kk-scrim);
+
+  @include motion {
+    animation: kk-adm-fade var(--kk-dur) var(--kk-ease-out);
+  }
+
+  @include from(lg) {
+    display: none;
+  }
+}
+
+.adm-nav-open {
+  @include until(lg) {
+    overflow: hidden;
+  }
+}
+
+// ---------- Work area ----------
+.adm-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.adm-top {
+  position: sticky;
+  top: 0;
+  z-index: var(--kk-z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-3);
+  min-height: 56px;
+  padding: var(--kk-space-2) var(--kk-gutter);
+  border-bottom: 1px solid var(--kk-line);
+  background-color: var(--kk-surface);
+
+  &__menu {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding-inline: var(--kk-space-3);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-pill);
+    background: transparent;
+    color: var(--kk-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+    &:hover {
+      border-color: var(--kk-line-strong);
+      background-color: var(--kk-surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+
+    @include from(lg) {
+      display: none;
+    }
+  }
+
+  // The shop as customers see it, one click from any admin page
+  &__shop {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    margin-inline-start: auto;
+    padding-inline: var(--kk-space-3);
+    border: 1px solid var(--kk-line);
+    border-radius: var(--kk-radius-pill);
+    color: var(--kk-ink);
+    font-size: var(--kk-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+    > i:last-child {
+      color: var(--kk-ink-muted);
+      font-size: 0.75rem;
+    }
+
+    &:hover {
+      border-color: var(--kk-line-strong);
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &__user {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-width: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+
+    > span {
+      overflow: hidden;
+      max-width: 18rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @include until(sm) {
+      > span {
+        display: none;
+      }
+    }
+  }
+}
+
+// The shop is closed for customers (SiteClosure): always visible to staff
+.adm-closed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--kk-space-1) var(--kk-space-3);
+  border-radius: var(--kk-radius-md);
+  background-color: color-mix(in srgb, var(--kk-warning) 14%, transparent);
+  color: var(--kk-warning);
+  font-size: var(--kk-text-sm);
+  text-decoration: none;
+  transition: background-color var(--kk-dur-fast) ease;
+
+  span {
+    overflow-wrap: anywhere;
+  }
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--kk-warning) 22%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+  }
+}
+
+.adm-content {
+  flex: 1;
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: clamp(var(--kk-space-4), 3vw, var(--kk-space-6)) var(--kk-gutter) var(--kk-space-8);
+
+  &:focus {
+    outline: none;
+  }
+
+  // The old global `section { padding: 4rem 0 }` (core) would pad every new section; panels set their own padding
+  :where(section) {
+    padding-block: 0;
+  }
+}
+
+@keyframes kk-adm-fade {
+  from {
+    opacity: 0;
+  }
+}

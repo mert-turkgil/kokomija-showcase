@@ -1,0 +1,115 @@
+@model Kokomija.Models.ViewModels.Account.ReturnRequestDetailsViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountSection"] = "returns";
+    ViewData["Title"] = L["AccountPage_Returns"];
+    string Date(DateTime? d) => d.HasValue ? d.Value.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture) : "";
+    string Money(decimal v) => v.ToString("N2", CultureInfo.CurrentCulture) + " zł";
+    var key = "AccountPage_ReturnStatus_" + Model.Status;
+    var canWithdraw = Model.Status == "Pending";
+    var lastDay = Model.LastDay.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
+
+    // The road a return takes; a refused or called-off one has left it
+    var reached = Model.Status switch { "Pending" => 1, "UnderReview" => 2, "Approved" or "Completed" => 4, _ => -1 };
+    var steps = new[]
+    {
+        L["AccountPage_ReturnStep_Sent"],
+        L["AccountPage_ReturnStep_Parcel"],
+        L["AccountPage_ReturnStep_Refund"],
+        L["AccountPage_ReturnStep_Money"]
+    };
+}
+
+<a class="acct-back" asp-action="Returns"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AccountPage_AllReturns"]</a>
+
+<header class="acct-head acct-head--row">
+    <div>
+        <h1 class="acct-head__title">@(Model.OrderItem?.ProductName ?? L["AccountPage_Returns"])</h1>
+        <p class="acct-head__lead">
+            <a class="acct-link" asp-action="OrderDetails" asp-route-id="@Model.OrderId">@string.Format(L["AccountPage_OrderNo"], Model.OrderNumber)</a>
+            · @string.Format(L["AccountPage_ReturnRequested"], Date(Model.RequestedAt))
+        </p>
+    </div>
+    <span class="acct-status acct-status--@(Model.Status is "Completed" or "Approved" ? "ok" : Model.Status is "Rejected" or "Cancelled" ? "muted" : "progress")">@(L[key] == key ? Model.Status : L[key])</span>
+</header>
+
+@if (reached >= 0)
+{
+    <ol class="acct-timeline" aria-label="@L["AccountPage_Returns"]">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            <li class="@(i <= reached ? "is-done" : null) @(i == reached ? "is-current" : null)" aria-current="@(i == reached ? "step" : null)">
+                <span class="acct-timeline__mark" aria-hidden="true">@if (i < reached) {<i class="fa-solid fa-check"></i>} else {@(i + 1)}</span>
+                <span class="acct-timeline__label">@steps[i]</span>
+            </li>
+        }
+    </ol>
+}
+
+@if (Model.Status == "Pending")
+{
+    <section class="acct-card" aria-labelledby="return-how">
+        <h2 class="acct-card__title" id="return-how">@L["AccountPage_ReturnHowTitle"]</h2>
+        <p class="acct-prose">@string.Format(L["AccountPage_ReturnSendBy"], lastDay, Model.OrderNumber)</p>
+        @if (string.IsNullOrWhiteSpace(Model.ReturnsTo))
+        {
+            <p class="acct-prose">@L["AccountPage_ReturnNoAddress"] <a class="acct-link" asp-controller="Support" asp-action="New" asp-route-orderId="@Model.OrderId">@L["AccountPage_ReturnAskAddress"]</a></p>
+        }
+        else
+        {
+            <address class="acct-return-address">@Model.ReturnsTo</address>
+        }
+        <p class="acct-note">@L["AccountPage_ReturnCost"]</p>
+        <p class="acct-note">@string.Format(L["AccountPage_ReturnMoneyNote"], lastDay)</p>
+        <p class="acct-note">@L["AccountPage_ReturnProof"] <a class="acct-link" asp-controller="Support" asp-action="New" asp-route-orderId="@Model.OrderId">@L["AccountPage_ReturnProofLink"]</a></p>
+    </section>
+}
+
+<section class="acct-card">
+    <dl class="acct-facts">
+        <div><dt>@L["AccountPage_Reason"]</dt><dd>@Kokomija.Services.ReturnReasons.Label(Model.Reason, L)</dd></div>
+        <div><dt>@L["AccountPage_ReturnPieces"]</dt><dd>@Model.OrderItem?.Quantity</dd></div>
+        <div><dt>@string.Format(L["AccountPage_ReturnAmount"], "").TrimEnd(' ', ':')</dt><dd>@Money(Model.RequestedAmount)</dd></div>
+        @if (Model.RefundedAmount.HasValue)
+        {
+            <div><dt>@string.Format(L["AccountPage_Refunded"], "").TrimEnd(' ', ':')</dt><dd>@Money(Model.RefundedAmount.Value)</dd></div>
+        }
+        @if (Model.ReviewedAt.HasValue)
+        {
+            <div><dt>@string.Format(L["AccountPage_ReturnReviewed"], "").Trim()</dt><dd>@Date(Model.ReviewedAt)</dd></div>
+        }
+    </dl>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <h2 class="acct-card__title">@L["AccountPage_Description"]</h2>
+        @* Older requests were rich text from an editor: sanitized before rendering *@
+        <div class="acct-prose">@Html.Raw(Kokomija.Services.SafeHtml.Clean(Model.Description))</div>
+    }
+
+    @if (Model.Images.Count > 0)
+    {
+        <ul class="acct-previews acct-previews--large">
+            @foreach (var image in Model.Images)
+            {
+                <li><a href="@image" target="_blank" rel="noopener"><img src="@image" alt="" loading="lazy" /></a></li>
+            }
+        </ul>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ReviewNotes))
+    {
+        <h2 class="acct-card__title">@L["AccountPage_ReturnAnswer"]</h2>
+        <p class="acct-prose">@Model.ReviewNotes</p>
+    }
+</section>
+
+@if (canWithdraw)
+{
+    <form asp-action="CancelReturnRequest" asp-route-id="@Model.Id" method="post" data-account-confirm="@L["AccountPage_ReturnWithdrawConfirm"]">
+        <button type="submit" class="acct-button acct-button--danger"><i class="fa-solid fa-xmark" aria-hidden="true"></i>@L["AccountPage_ReturnWithdraw"]</button>
+    </form>
+}

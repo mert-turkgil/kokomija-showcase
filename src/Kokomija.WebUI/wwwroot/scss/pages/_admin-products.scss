@@ -1,0 +1,318 @@
+// ============================================
+// PRODUCTS (Views/AdminProduct/Index, Views/AdminProductEdit/Index)
+// The list: a filter bar, one row per product (stacked on phones). Changing a product: its head, the section
+// tabs (a column from 1100 px, a scrolling row below) and one task per screen.
+// ============================================
+
+// ---------- Filter bar ----------
+.adm-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-3);
+  margin-bottom: var(--kk-space-4);
+  padding: var(--kk-space-4);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface);
+
+  @include from(md) {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .adm-field > label {
+    font-size: var(--kk-text-sm);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+
+    @include from(md) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// ---------- List ----------
+.adm-products__table {
+  tr.is-hidden .adm-products__name strong {
+    color: var(--kk-ink-muted);
+  }
+}
+
+.adm-products__name {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--kk-space-3);
+  min-width: 14rem;
+  color: var(--kk-ink);
+  text-decoration: none;
+
+  img,
+  .adm-products__photo {
+    width: 44px;
+    height: 55px;
+    border-radius: var(--kk-radius-sm);
+    background-color: var(--kk-surface-sunken);
+    object-fit: cover;
+  }
+
+  > span {
+    display: grid;
+    justify-items: start;
+    gap: var(--kk-space-1);
+  }
+
+  strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    transition: color var(--kk-dur-fast) ease;
+  }
+
+  &:hover strong {
+    color: var(--kk-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--kk-focus);
+    outline-offset: 2px;
+    border-radius: var(--kk-radius-sm);
+  }
+}
+
+// The category sits under the name (it was a column of its own and pushed the row's buttons out of sight)
+.adm-products__category {
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-sm);
+  font-weight: 400;
+
+  // Left without one when its category was deleted: staff give it a new one
+  &--none {
+    color: var(--kk-warning);
+    font-weight: 600;
+  }
+}
+
+.adm-products__photo {
+  display: grid;
+  place-items: center;
+  color: var(--kk-ink-muted);
+}
+
+.adm-products__per {
+  display: block;
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-xs);
+}
+
+.adm-products__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--kk-space-1);
+  white-space: nowrap;
+
+  form {
+    margin: 0;
+  }
+
+  @include until(md) {
+    justify-content: flex-start;
+    padding-top: var(--kk-space-2);
+  }
+}
+
+.adm-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kk-space-3);
+  padding: var(--kk-space-4);
+  border-top: 1px solid var(--kk-line);
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-sm);
+}
+
+// ---------- Changing a product ----------
+.adm-edit__head {
+  align-items: center;
+  justify-content: flex-start;
+
+  .adm-head__text {
+    flex: 1 1 18rem;
+  }
+}
+
+.adm-edit__photo {
+  width: 64px;
+  height: 80px;
+  border-radius: var(--kk-radius-md);
+  object-fit: cover;
+}
+
+.adm-edit__head .adm-head__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kk-space-2);
+}
+
+.adm-edit__head .adm-head__actions form {
+  margin: 0;
+}
+
+.adm-edit__delete {
+  color: var(--kk-danger);
+
+  &:hover {
+    color: var(--kk-danger);
+  }
+}
+
+.adm-edit__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kk-space-4);
+
+  @include from(nav) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-edit__body {
+  display: grid;
+  gap: var(--kk-space-4);
+  min-width: 0;
+}
+
+.adm-edit__warn {
+  display: flex;
+  gap: var(--kk-space-2);
+  color: var(--kk-warning);
+}
+
+.adm-edit__ean {
+  max-width: 16rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+// The section links: a column beside the form on wide screens, a scrolling row above it on small ones
+.adm-tabs {
+  display: flex;
+  gap: var(--kk-space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  @include from(nav) {
+    position: sticky;
+    top: calc(56px + var(--kk-space-4));
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  &__link {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--kk-space-2);
+    min-height: 44px;
+    padding: var(--kk-space-2) var(--kk-space-3);
+    border-radius: var(--kk-radius-md);
+    color: var(--kk-ink-muted);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--kk-dur-fast) ease, color var(--kk-dur-fast) ease;
+
+    > i {
+      width: 1.25rem;
+      text-align: center;
+    }
+
+    &:hover {
+      background-color: var(--kk-surface-hover);
+      color: var(--kk-ink);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--kk-focus);
+      outline-offset: -3px;
+    }
+
+    &[aria-current='page'] {
+      background-color: var(--kk-surface);
+      color: var(--kk-primary);
+      box-shadow: var(--kk-shadow-sm);
+    }
+  }
+}
+
+.adm-history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    padding-block: var(--kk-space-2);
+    border-bottom: 1px solid var(--kk-line);
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  strong {
+    color: var(--kk-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.adm-photos__missing {
+  display: grid;
+  place-items: center;
+  gap: var(--kk-space-1);
+  aspect-ratio: 4 / 5;
+  border: 1px dashed var(--kk-line-strong);
+  border-radius: var(--kk-radius-md);
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-sm);
+}
+
+.adm-stock-grid__none {
+  color: var(--kk-ink-muted);
+}
+
+// Size guide editor: column names in the head, measurements per size
+.adm-guide {
+  th,
+  td {
+    padding: var(--kk-space-2);
+    vertical-align: middle;
+  }
+
+  .adm-input {
+    min-width: 7rem;
+    min-height: 44px;
+  }
+
+  thead th:first-child .adm-input {
+    min-width: 6rem;
+    background-color: var(--kk-surface-sunken);
+  }
+}
+
+.adm-edit__packs .adm-panel__hint {
+  margin-bottom: var(--kk-space-3);
+}

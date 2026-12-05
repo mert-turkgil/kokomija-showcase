@@ -1,0 +1,94 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCompanyFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* One form: the owner's company details. The NIP can fill the rest from the public register (js/admin/company.js). *@
+@{
+    ViewData["Title"] = L["AdminNav_Company"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div>
+            <h1 class="adm-head__title">@L["AdminNav_Company"]</h1>
+            <p class="adm-head__lead">@L["AdminCompany_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("company")" />
+
+    @if (TempData["CompanyNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (Model.Missing.Count > 0)
+    {
+        <p class="adm-alert adm-alert--warn" role="status">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <span>@L["AdminCompany_MissingLead"] @string.Join(", ", Model.Missing.Select(name => L[$"AdminCompany_{name}"])).</span>
+        </p>
+    }
+
+    <form class="adm-panel adm-form" asp-action="Save" method="post" data-dirty-guard data-company-form data-lookup-url="@Url.Action("Lookup")" data-lookup-error="@L["AdminCompany_LookupError"]">
+        <div class="adm-field">
+            <label for="Nip">@L["AdminCompany_Nip"]</label>
+            <p class="adm-field__hint" id="NipHint">@L["AdminCompany_NipHint"]</p>
+            <input class="adm-input" id="Nip" name="Nip" value="@Model.Nip" inputmode="numeric" autocomplete="off" maxlength="13" aria-describedby="NipHint" />
+            @if (Error("Nip") is string nipError) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@nipError</p> }
+            <div>
+                <button type="button" class="adm-btn" data-company-lookup><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>@L["AdminCompany_Lookup"]</button>
+            </div>
+            <p class="adm-field__hint" role="status" data-company-status></p>
+        </div>
+
+        <div class="adm-field">
+            <label for="LegalName">@L["AdminCompany_LegalName"]</label>
+            <p class="adm-field__hint" id="LegalNameHint">@L["AdminCompany_LegalNameHint"]</p>
+            <input class="adm-input" id="LegalName" name="LegalName" value="@Model.LegalName" maxlength="300" aria-describedby="LegalNameHint" data-company-field="legalName" />
+            @if (Error("LegalName") is string nameError) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@nameError</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="Address">@L["AdminCompany_Address"]</label>
+            <textarea class="adm-textarea" id="Address" name="Address" rows="2" maxlength="300" data-company-field="address">@Model.Address</textarea>
+            @if (Error("Address") is string addressError) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@addressError</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="Regon">@L["AdminCompany_Regon"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <input class="adm-input" id="Regon" name="Regon" value="@Model.Regon" inputmode="numeric" autocomplete="off" maxlength="14" data-company-field="regon" />
+        </div>
+
+        <div class="adm-field">
+            <label for="Krs">@L["AdminCompany_Krs"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <input class="adm-input" id="Krs" name="Krs" value="@Model.Krs" inputmode="numeric" autocomplete="off" maxlength="10" data-company-field="krs" />
+        </div>
+
+        <div class="adm-field">
+            <label for="ShareCapital">@L["AdminCompany_ShareCapital"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint" id="ShareCapitalHint">@L["AdminCompany_ShareCapitalHint"]</p>
+            <input class="adm-input" id="ShareCapital" name="ShareCapital" value="@Model.ShareCapital" maxlength="60" aria-describedby="ShareCapitalHint" />
+        </div>
+
+        <div class="adm-field">
+            <label for="Phone">@L["AdminCompany_Phone"]</label>
+            <p class="adm-field__hint" id="PhoneHint">@L["AdminCompany_PhoneHint"]</p>
+            <input class="adm-input" id="Phone" name="Phone" type="tel" value="@Model.Phone" autocomplete="off" maxlength="30" aria-describedby="PhoneHint" />
+        </div>
+
+        <div class="adm-field">
+            <label for="ReturnsAddress">@L["AdminCompany_ReturnsAddress"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint" id="ReturnsHint">@L["AdminCompany_ReturnsHint"]</p>
+            <textarea class="adm-textarea" id="ReturnsAddress" name="ReturnsAddress" rows="2" maxlength="300" aria-describedby="ReturnsHint">@Model.ReturnsAddress</textarea>
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <button type="submit" class="adm-btn adm-btn--primary">@L["AdminEdit_Save"]</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/company.js" asp-append-version="true"></script>
+}

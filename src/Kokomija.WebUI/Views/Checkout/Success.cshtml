@@ -1,0 +1,141 @@
+@model Kokomija.Models.ViewModels.Checkout.CheckoutSuccessViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* After Stripe: the buyer sees the order, what happens next and where to follow it; anyone else (the address was
+   shared, or the buyer is signed out) sees only the order number and a sign-in link. Styles: pages/_checkout-result. *@
+@{
+    string Money(decimal value) => value.ToString("N2", CultureInfo.CurrentCulture) + " zł";
+    string Image(string path) => path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : Url.Content("~/" + path.TrimStart('~', '/'));
+    var orderUrl = Url.Action("OrderDetails", "Account", new { id = Model.OrderId });
+    var address = new[]
+    {
+        Model.CustomerName, Model.ShippingAddress,
+        string.Join(" ", new[] { Model.ShippingPostalCode, Model.ShippingCity }.Where(v => !string.IsNullOrWhiteSpace(v))),
+        Model.ShippingCountry,
+    }.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+}
+
+<div class="result">
+    <div class="result__shell">
+        <header class="result__head">
+            <span class="result__mark result__mark--ok" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+            <h1 class="result__title">@L["Result_ThanksTitle"]</h1>
+            @if (Model.IsOwner)
+            {
+                <p class="result__lead">@string.Format(L["Result_ThanksLead"], Model.OrderNumber, Model.CustomerEmail)</p>
+            }
+            else
+            {
+                <p class="result__lead">@string.Format(L["Result_ThanksLeadGuest"], Model.OrderNumber)</p>
+                <div class="result__actions">
+                    <a class="result__button result__button--primary" href="@(LocalizedUrl.GetLoginUrl() + "?returnUrl=" + Uri.EscapeDataString(orderUrl ?? "/"))">@L["Result_SignInToSee"]</a>
+                    <a class="result__button" href="@LocalizedUrl.GetProductsUrl()">@L["Result_KeepShopping"]</a>
+                </div>
+            }
+        </header>
+
+        @if (Model.IsOwner)
+        {
+            <section class="result__card" aria-labelledby="result-next">
+                <h2 class="result__heading" id="result-next">@L["Result_Next"]</h2>
+                <ol class="result__steps">
+                    <li class="is-done">
+                        <span class="result__step-mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                        <div>
+                            <strong>@L["Result_StepPaid"]</strong>
+                            <span>@Model.OrderDate.ToLocalTime().ToString("d MMMM yyyy, HH:mm", CultureInfo.CurrentCulture)</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="result__step-mark" aria-hidden="true">2</span>
+                        <div>
+                            <strong>@L["Result_StepPack"]</strong>
+                            <span>@L["Result_StepPackText"]</span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="result__step-mark" aria-hidden="true">3</span>
+                        <div>
+                            <strong>@L["Result_StepDelivery"]</strong>
+                            <span>@L["Result_StepDeliveryText"]</span>
+                        </div>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="result__card" aria-labelledby="result-items">
+                <h2 class="result__heading" id="result-items">@L["Result_Items"]</h2>
+                <ul class="result__items">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li>
+                            <span class="result__thumb @(string.IsNullOrEmpty(item.ProductImage) ? "result__thumb--empty" : null)">
+                                @if (!string.IsNullOrEmpty(item.ProductImage))
+                                {
+                                    <img kk-photo="@Image(item.ProductImage)" sizes="@PhotoLayouts.OrderLine" alt="" width="56" height="70" loading="lazy" />
+                                }
+                            </span>
+                            <span class="result__item-name">
+                                @item.ProductName
+                                <small>@string.Join(" · ", new[] { item.Size, item.Color, string.Format(L["Result_Quantity"], item.Quantity) }.Where(v => !string.IsNullOrWhiteSpace(v)))</small>
+                            </span>
+                            <span class="result__item-total">@Money(item.TotalPrice)</span>
+                        </li>
+                    }
+                </ul>
+
+                <dl class="result__totals">
+                    <div><dt>@L["Result_Goods"]</dt><dd>@Money(Model.SubtotalAmount)</dd></div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="is-saving"><dt>@L["Result_Discount"]</dt><dd>−@Money(Model.DiscountAmount)</dd></div>
+                    }
+                    <div><dt>@L["Result_Delivery"]</dt><dd>@(Model.ShippingCost > 0 ? Money(Model.ShippingCost) : L["Result_Free"])</dd></div>
+                    <div class="result__total"><dt>@L["Result_Total"]</dt><dd>@Money(Model.TotalAmount)</dd></div>
+                    @if (Model.TaxAmount > 0)
+                    {
+                        <div class="result__vat"><dt>@L["Result_Vat"]</dt><dd>@Money(Model.TaxAmount)</dd></div>
+                    }
+                </dl>
+            </section>
+
+            <div class="result__pair">
+                @if (address.Count > 0)
+                {
+                    <section class="result__card" aria-labelledby="result-address">
+                        <h2 class="result__heading" id="result-address">@L["Result_Address"]</h2>
+                        <address class="result__address">
+                            @for (var i = 0; i < address.Count; i++)
+                            {
+                                @address[i]
+                                @if (i < address.Count - 1)
+                                {
+                                    <br />
+                                }
+                            }
+                        </address>
+                    </section>
+                }
+                @if (!string.IsNullOrEmpty(Model.Last4))
+                {
+                    <section class="result__card" aria-labelledby="result-payment">
+                        <h2 class="result__heading" id="result-payment">@L["Result_Payment"]</h2>
+                        <p class="result__address">@string.Format(L["Result_Card"], CultureInfo.CurrentCulture.TextInfo.ToTitleCase(Model.PaymentMethod ?? ""), Model.Last4)</p>
+                    </section>
+                }
+            </div>
+
+            <div class="result__actions">
+                <a class="result__button result__button--primary" href="@orderUrl">@L["Result_ViewOrder"]</a>
+                <a class="result__button" href="@LocalizedUrl.GetProductsUrl()">@L["Result_KeepShopping"]</a>
+            </div>
+        }
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

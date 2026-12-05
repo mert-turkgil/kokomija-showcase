@@ -1,0 +1,198 @@
+// The cookie notice and its settings (Views/Shared/_CookieConsentPartial, js/cookie-consent.js)
+
+.cookie-notice {
+  position: fixed;
+  inset-block-end: var(--kk-space-3);
+  inset-inline: var(--kk-space-3);
+  z-index: 1100;  // over the assistant's button: the notice is the one thing to answer first
+  display: grid;
+  gap: var(--kk-space-3);
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: var(--kk-space-4);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface-raised);
+  box-shadow: var(--kk-shadow-lg);
+  color: var(--kk-ink);
+
+  &[hidden] {
+    display: none;
+  }
+
+  @include motion {
+    animation: cookie-rise var(--kk-dur-slow) var(--kk-ease-out) both;
+  }
+
+  @include from(md) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  p {
+    margin: 0;
+    color: var(--kk-ink-muted);
+    font-size: var(--kk-text-sm);
+  }
+
+  a {
+    color: var(--kk-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &__text {
+    display: grid;
+    gap: var(--kk-space-1);
+  }
+
+  & &__title {
+    color: var(--kk-ink);
+    font-family: var(--kk-font-display);
+    font-size: var(--kk-text-base);
+    font-weight: 600;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+  }
+}
+
+.cookie-notice__error,
+.cookie-notice p.cookie-notice__error {
+  margin: 0;
+  color: var(--kk-danger);
+  font-size: var(--kk-text-sm);
+}
+
+// Visible from the first frame, it only settles into place: a fade would hold back the page's largest paint
+// when the notice is the biggest thing on a phone's first screen
+@keyframes cookie-rise {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+
+.cookie-button {
+  min-height: 44px;
+  padding: var(--kk-space-2) var(--kk-space-4);
+  border: 1px solid var(--kk-line-strong);
+  border-radius: var(--kk-radius-pill);
+  background-color: transparent;
+  color: var(--kk-ink);
+  font-size: var(--kk-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--kk-dur-fast) ease, border-color var(--kk-dur-fast) ease;
+
+  &:hover {
+    background-color: var(--kk-surface-hover);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kk-primary);
+    outline-offset: 2px;
+  }
+
+  &--primary {
+    border-color: var(--kk-primary);
+    background-color: var(--kk-primary);
+    color: var(--kk-surface);
+
+    &:hover {
+      background-color: var(--kk-primary);
+      opacity: 0.9;
+    }
+  }
+
+  &--plain {
+    border-color: transparent;
+    color: var(--kk-primary);
+  }
+}
+
+.cookie-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  margin: auto;  // Bootstrap's reset takes away the browser's centring
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-lg);
+  background-color: var(--kk-surface-raised);
+  color: var(--kk-ink);
+
+  &::backdrop {
+    background-color: color-mix(in srgb, var(--kk-navy-950) 55%, transparent);
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--kk-space-3);
+    padding: var(--kk-space-5);
+
+    h2 {
+      margin: 0;
+      font-size: var(--kk-text-lg);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kk-space-2);
+    margin-top: var(--kk-space-2);
+  }
+}
+
+.cookie-choice {
+  display: grid;
+  gap: var(--kk-space-1);
+  margin: 0;
+  padding: var(--kk-space-3);
+  border: 1px solid var(--kk-line);
+  border-radius: var(--kk-radius-md);
+  color: var(--kk-ink-muted);
+  font-size: var(--kk-text-sm);
+
+  p {
+    margin: 0;
+  }
+
+  &__name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--kk-space-2);
+    color: var(--kk-ink);
+    font-weight: 600;
+
+    > span {
+      color: var(--kk-ink-muted);
+      font-weight: 400;
+    }
+  }
+
+  &--option {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--kk-space-3);
+    cursor: pointer;
+
+    input {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-top: 0.125rem;
+      accent-color: var(--kk-primary);
+    }
+
+    > span {
+      display: grid;
+      gap: var(--kk-space-1);
+    }
+  }
+}

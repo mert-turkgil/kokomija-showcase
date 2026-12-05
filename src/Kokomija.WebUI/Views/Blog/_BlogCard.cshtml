@@ -1,0 +1,42 @@
+@model Kokomija.Models.ViewModels.Blog.BlogCardViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* One article in a list: a shelf, not a box. The title is the card's one link and covers the whole card. The list says
+   which heading level the title is (ViewData["Level"]): 2 on the blog's own list, 3 under another heading. *@
+@{
+    var underHeading = (ViewData["Level"] as int?) == 3;
+}
+<article class="bcard">
+    <div class="bcard__media@(Model.Photo == null ? " is-empty" : null)">
+        @if (Model.Photo != null)
+        {
+            <img kk-photo="@Model.Photo" sizes="@PhotoLayouts.BlogCard" alt="" loading="lazy" decoding="async" data-photo-missing="is-empty" />
+        }
+    </div>
+    <div class="bcard__body">
+        @if (underHeading)
+        {
+            <h3 class="bcard__title"><a href="@Model.Url">@Model.Title</a></h3>
+        }
+        else
+        {
+            <h2 class="bcard__title"><a href="@Model.Url">@Model.Title</a></h2>
+        }
+        @if (!string.IsNullOrEmpty(Model.Lead))
+        {
+            <p class="bcard__lead">@Model.Lead</p>
+        }
+        <p class="bcard__meta">
+            @if (!string.IsNullOrEmpty(Model.TopicName))
+            {
+                <span class="bcard__topic">@Model.TopicName</span>
+            }
+            @if (Model.Published is DateTime published)
+            {
+                <time datetime="@published.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@published.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</time>
+            }
+            <span>@Model.ReadingMinutes @L["Blog_MinRead"]</span>
+        </p>
+    </div>
+</article>

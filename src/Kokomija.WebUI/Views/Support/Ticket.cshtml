@@ -1,0 +1,31 @@
+@model Kokomija.Models.ViewModels.Support.SupportThreadViewModel
+@using Kokomija.Entity
+@using Kokomija.Services
+@using Kokomija.Models.ViewModels.Support
+@inject ILocalizationService L
+
+@{
+    Layout = "~/Views/Account/_AccountLayout.cshtml";
+    ViewData["Title"] = Model.Subject;
+    ViewData["AccountSection"] = "support";
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@Model.Subject</h1>
+    <p class="acct-head__lead">@L[$"Support_Category_{Model.Category}"] · @L[$"Support_Status_{Model.Status}"]</p>
+</header>
+
+<section class="acct-card">
+    <partial name="_SupportMessages" model="new SupportMessagesViewModel(Model.Messages, null)" />
+</section>
+
+<form asp-action="Reply" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="acct-form acct-card">
+    <div class="acct-field">
+        <label for="text">@L[Model.Status == SupportStatus.Closed ? "Support_ReopenLabel" : "Support_ReplyLabel"]</label>
+        <textarea id="text" name="text" rows="4" maxlength="@SupportService.MaxTextLength" required></textarea>
+    </div>
+    <partial name="_PhotoField" />
+    <button type="submit" class="acct-button acct-button--primary acct-button--wide">
+        <span class="acct-spinner" aria-hidden="true"></span>@L["Support_Send"]
+    </button>
+</form>

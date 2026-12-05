@@ -1,0 +1,59 @@
+@model Kokomija.Models.ViewModels.WithdrawalViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The first step of the public withdrawal function (WithdrawalController): who, which order. The buyer confirms on the
+   next page. Styles: pages/_contact.scss and the account area's fields. *@
+@{
+    ViewData["Title"] = L["Withdrawal_Title"];
+    ViewData["MetaDescription"] = L["Withdrawal_Lead"];
+}
+
+<div class="contact" data-account>
+    <div class="contact__shell withdrawal">
+        <header class="contact__head">
+            <h1 class="contact__title">@L["Withdrawal_Title"]</h1>
+            <p class="contact__lead">@L["Withdrawal_Lead"]</p>
+        </header>
+
+        <p class="acct-note">@L["Withdrawal_HaveAccount"] <a class="acct-link" asp-controller="Account" asp-action="Orders">@L["Withdrawal_HaveAccountLink"]</a></p>
+
+        <form asp-action="Review" method="post" class="acct-form acct-card" novalidate data-account-form>
+            <div asp-validation-summary="ModelOnly" class="acct-alert acct-alert--error" role="alert"></div>
+            <div class="acct-field">
+                <label asp-for="Name">@L["Contact_Form_Name"]</label>
+                <input asp-for="Name" autocomplete="name" data-val-required="@L["ContactPage_NameRequired"]" />
+                <span asp-validation-for="Name" class="acct-invalid"></span>
+            </div>
+            <div class="acct-field">
+                <label asp-for="OrderNumber">@L["Withdrawal_OrderNumber"]</label>
+                <input asp-for="OrderNumber" autocomplete="off" aria-describedby="withdrawal-order-hint" data-val-required="@L["Val_WithdrawalOrderRequired"]" />
+                <p class="acct-field__hint" id="withdrawal-order-hint">@L["Withdrawal_OrderNumberHint"]</p>
+                <span asp-validation-for="OrderNumber" class="acct-invalid"></span>
+            </div>
+            <div class="acct-field">
+                <label asp-for="Email">@L["Withdrawal_Email"]</label>
+                <input asp-for="Email" type="email" autocomplete="email" inputmode="email"
+                       data-val-required="@L["SignIn_EmailRequired"]" data-val-email="@L["SignIn_EmailInvalid"]" />
+                <span asp-validation-for="Email" class="acct-invalid"></span>
+            </div>
+            <div class="acct-field">
+                <label asp-for="Items">@L["Withdrawal_Items"]</label>
+                <textarea asp-for="Items" rows="3" maxlength="1000" aria-describedby="withdrawal-items-hint"></textarea>
+                <p class="acct-field__hint" id="withdrawal-items-hint">@L["Withdrawal_ItemsHint"]</p>
+                <span asp-validation-for="Items" class="acct-invalid"></span>
+            </div>
+            <button type="submit" class="acct-button acct-button--primary acct-button--wide"><span class="acct-spinner" aria-hidden="true"></span>@L["Withdrawal_Next"]</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

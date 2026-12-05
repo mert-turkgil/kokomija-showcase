@@ -1,0 +1,196 @@
+@using Kokomija.Resources
+@using System.Globalization
+@inject Kokomija.Services.ILanguageUrlService LanguageUrls
+@inject Kokomija.Data.Abstract.IUnitOfWork UnitOfWork
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@{
+    var currentCulture = CultureInfo.CurrentCulture.TwoLetterISOLanguageName;
+    var htmlLang = currentCulture switch
+    {
+        "pl" => "pl",
+        _ => "en"
+    };
+    var ogLocale = currentCulture switch
+    {
+        "pl" => "pl_PL",
+        _ => "en_US"
+    };
+    // One name per title: a page that already names the shop isn't given it twice
+    var pageTitle = ViewData["Title"] as string;
+    var fullTitle = string.IsNullOrWhiteSpace(pageTitle) ? "Kokomija"
+        : pageTitle.Contains("Kokomija", StringComparison.OrdinalIgnoreCase) ? pageTitle : pageTitle + " - Kokomija";
+    var siteOrigin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    // A /pl or /en page is its own address, without the filters and tracking a link may carry; other pages (cart, account)
+    // have none. A view that knows better sets ViewData["CanonicalUrl"].
+    var canonical = ViewData["CanonicalUrl"] as string
+        ?? (Kokomija.Services.SiteLanguages.FromPath(Context.Request.Path.Value ?? "") != null ? siteOrigin + Context.Request.Path.Value : null);
+}
+
+<!DOCTYPE html>
+<html lang="@htmlLang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FFFFFF" />
+    @* Read by js/antiforgery.js and sent with script POSTs (cart, checkout, wishlist, cookie consent) *@
+    <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+@* Applies the saved light/dark theme before the first paint (no flash). Kept tiny and blocking on purpose. *@
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <title>@fullTitle</title>
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" sizes="192x192" href="~/img/brand/icon-192.png" />
+    <link rel="apple-touch-icon" href="~/img/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="~/site.webmanifest" />
+    
+    @* Default Meta Tags - Can be overridden by page-specific Meta section *@
+    @if (ViewData["MetaDescription"] != null)
+    {
+        <meta name="description" content="@ViewData["MetaDescription"]" />
+    }
+    else
+    {
+        <meta name="description" content="@L.GetString("Site_MetaDescription", "Common")" />
+    }
+    
+    @if (ViewData["MetaKeywords"] != null)
+    {
+        <meta name="keywords" content="@ViewData["MetaKeywords"]" />
+    }
+    
+    <meta name="robots" content="@(ViewData["Robots"] ?? "index, follow")" />
+    <meta name="author" content="Kokomija" />
+    
+    @* Default Open Graph Tags *@
+    <meta property="og:site_name" content="Kokomija" />
+    <meta property="og:locale" content="@ogLocale" />
+    @if (ViewData["OgTitle"] != null)
+    {
+        <meta property="og:title" content="@ViewData["OgTitle"]" />
+    }
+    else
+    {
+        <meta property="og:title" content="@fullTitle" />
+    }
+    @if (ViewData["OgDescription"] != null)
+    {
+        <meta property="og:description" content="@ViewData["OgDescription"]" />
+    }
+    @if (ViewData["OgImage"] != null)
+    {
+        <meta property="og:image" content="@ViewData["OgImage"]" />
+    }
+    else
+    {
+        <meta property="og:image" content="@(siteOrigin + "/img/blue-logo.png")" />
+    }
+    <meta property="og:type" content="@(ViewData["OgType"] ?? "website")" />
+    @if (canonical != null)
+    {
+        <link rel="canonical" href="@canonical" />
+        <meta property="og:url" content="@canonical" />
+    }
+
+    @* Shared links show the large picture. No account is named: the shop has none there. *@
+    <meta name="twitter:card" content="summary_large_image" />
+    
+    @* Alternate language links for SEO *@
+    @* The same page in the other language (every page used to point at the two home pages, plus a /tr/ page that
+       never existed); pages without a /pl or /en address have no alternate *@
+    @{
+        var pagePath = Context.Request.Path.Value ?? "/";  // like the canonical address: no filters or tracking
+        var origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+        var plAlternate = await LanguageUrls.TranslateAsync(pagePath, Kokomija.Services.SiteLanguages.Polish);
+        var enAlternate = await LanguageUrls.TranslateAsync(pagePath, Kokomija.Services.SiteLanguages.English);
+    }
+    @if (plAlternate != null && enAlternate != null)
+    {
+        <link rel="alternate" hreflang="pl" href="@(origin + plAlternate)" />
+        <link rel="alternate" hreflang="en" href="@(origin + enAlternate)" />
+        <link rel="alternate" hreflang="x-default" href="@(origin + plAlternate)" />
+    }
+    
+    @* Page-specific Meta section - can override defaults *@
+    @await RenderSectionAsync("Meta", required: false)
+    
+    @* Fonts are self-hosted (base/_fonts.scss): the text face and the heading weight load first; the Polish letters' subset
+       only on Polish pages, where every heading needs it *@
+    <link rel="preload" href="~/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    @if (currentCulture == "pl")
+    {
+        <link rel="preload" href="~/fonts/inter-ce-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    }
+    <link rel="preload" href="~/fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+    @* One icon set: Font Awesome, trimmed to the icons the site uses (tools/icons/fa-subset.py: fa-site.min.css and the
+       *-site.woff2 fonts). The header's icons are solid, so that font comes early; its ?v= matches the stylesheet's. Older
+       views' Bootstrap Icons classes are drawn with it by the icon shim in scss/components (tools/icons/bi-to-fa.py). *@
+    <link rel="preload" href="~/lib/fontawesome/webfonts/fa-solid-900-site.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+    @* The header's account icon is a regular one: early too (5 KB), so nothing in the first screen shifts when it lands *@
+    <link rel="preload" href="~/lib/fontawesome/webfonts/fa-regular-400-site.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="~/lib/fontawesome/css/fa-site.min.css" asp-append-version="true" />
+    @* The storefront's base; each page adds its own shop-*.css in the Styles section below (wwwroot/scss/shop-pages).
+       Admin screens have their own layout and admin.css (_AdminLayout). *@
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+    
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body data-authenticated="@(User?.Identity?.IsAuthenticated == true ? "true" : "false")">
+    <a href="#main-content" class="skip-to-content">@L["Accessibility_SkipToContent"]</a>
+
+    <partial name="_StripeTestModeBanner" />
+    
+    @* Staff browsing the shop while it is closed to customers (SiteClosure) see why it still works for them *@
+    @if (User?.Identity?.IsAuthenticated == true && Kokomija.Services.StaffRoles.IsStaff(User)
+         && await UnitOfWork.SiteClosures.AnyAsync(c => c.IsClosed))
+    {
+        <a class="staff-notice" href="@Url.Action("Index", "Admin")">
+            <i class="fa-solid fa-store-slash" aria-hidden="true"></i>
+            <span><strong>@L["AdminShell_ShopClosed"]</strong> @L["StaffNotice_ShopClosed"]</span>
+        </a>
+    }
+
+    @await Component.InvokeAsync("SiteHeader")
+    
+    <!-- Main Content -->
+    <main id="main-content" role="main">
+        @RenderBody()
+    </main>
+
+    @await Component.InvokeAsync("SiteFooter")
+
+    @* The shop assistant in the corner (not on admin screens or at checkout) *@
+    @await Component.InvokeAsync("Assistant")
+    
+
+    <!-- Back to Top Button -->
+    <button id="back-to-top" class="btn btn-primary btn-icon" aria-label="@L["Accessibility_BackToTop"]" style="display: none;">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+    
+    @* Cookie Consent Banner (GDPR/EU Compliance) *@
+    <partial name="_CookieConsentPartial" />
+    
+    <!-- Scripts -->
+    <script src="~/js/antiforgery.js" asp-append-version="true"></script>
+    @* The header's menus and the phone drawer (Bootstrap's own script is not loaded in the shop) *@
+    <script src="~/js/menus.js" asp-append-version="true"></script>
+    @* Page libraries load where they are used: Swiper with the campaign carousel, SweetAlert2 on its two pages *@
+    @* The module runner first: every page script registers with kk.run (wwwroot/js/kk.js) *@
+    <script src="~/js/kk.js" asp-append-version="true"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script src="~/js/main.js" asp-append-version="true"></script>
+    <script src="~/js/cart.js" asp-append-version="true"></script>
+    <script src="~/js/site-header.js" asp-append-version="true"></script>
+    <script src="~/js/site-footer.js" asp-append-version="true"></script>
+    <script src="~/js/cookie-consent.js" asp-append-version="true"></script>
+    <script src="~/js/coupons.js" asp-append-version="true"></script>
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

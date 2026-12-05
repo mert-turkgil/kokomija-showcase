@@ -1,0 +1,26 @@
+@model Kokomija.Models.ViewModels.Cart.CartIndexViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* The cart: lines on the left, the summary beside them that stays in view (owner's choice), below the lines on
+   phones with a sticky checkout bar. _CartBody is what js/cart-page.js refreshes after every change. *@
+<div class="cart" data-cart>
+    <div class="site-container">
+        <h1 class="cart__title">@L["CartPage_Title"]</h1>
+        <div data-cart-body>
+            <partial name="_CartBody" model="Model" />
+        </div>
+    </div>
+    <div class="cart__toast" role="status" aria-live="polite" data-cart-toast data-template="@L["CartPage_Removed"]" hidden>
+        <span data-cart-toast-text></span>
+        <button type="button" class="cart__toast-undo" data-cart-undo>@L["CartPage_Undo"]</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/cart-page.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-cart.css" asp-append-version="true" />
+}

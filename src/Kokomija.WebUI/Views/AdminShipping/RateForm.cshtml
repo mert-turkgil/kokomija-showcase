@@ -1,0 +1,97 @@
+@model Kokomija.Models.ViewModels.Admin.AdminRateFormViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* One delivery option (AdminShippingController). Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? L["AdminRate_EditTitle"] : L["AdminRate_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminRate_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Delivery"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@(Error("Form") ?? L["AdminEdit_FixFields"])</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="SaveRate" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="Name">@L["AdminRate_Name"]</label>
+            <p class="adm-field__hint">@L["AdminRate_NameHint"]</p>
+            <input class="adm-input" id="Name" name="Name" value="@Model.Name" maxlength="100" autocomplete="off" aria-invalid="@(Error("Name") != null ? "true" : null)" />
+            @if (Error("Name") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="ProviderId">@L["AdminRate_Carrier"]</label>
+            <select class="adm-select" id="ProviderId" name="ProviderId" aria-invalid="@(Error("ProviderId") != null ? "true" : null)">
+                <option value="0">@L["AdminRate_CarrierPick"]</option>
+                @foreach (var carrier in Model.Carriers)
+                {
+                    <option value="@carrier.Value" selected="@(Model.ProviderId.ToString(CultureInfo.InvariantCulture) == carrier.Value ? "selected" : null)">@carrier.Label</option>
+                }
+            </select>
+            @if (Error("ProviderId") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <div class="adm-catalogue__dates">
+            <div class="adm-field">
+                <label for="Price">@L["AdminRate_Price"]</label>
+                <div class="adm-unit"><input class="adm-input" id="Price" name="Price" value="@Model.Price" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("Price") != null ? "true" : null)" /><span>zł</span></div>
+                @if (Error("Price") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+            </div>
+            <div class="adm-field">
+                <label for="FreeFrom">@L["AdminRate_FreeFromLabel"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+                <div class="adm-unit"><input class="adm-input" id="FreeFrom" name="FreeFrom" value="@Model.FreeFrom" inputmode="decimal" autocomplete="off" aria-invalid="@(Error("FreeFrom") != null ? "true" : null)" /><span>zł</span></div>
+                @if (Error("FreeFrom") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+            </div>
+            <div class="adm-field">
+                <label for="DaysMin">@L["AdminRate_DaysMin"]</label>
+                <input class="adm-input" type="number" min="0" max="60" id="DaysMin" name="DaysMin" value="@Model.DaysMin" />
+            </div>
+            <div class="adm-field">
+                <label for="DaysMax">@L["AdminRate_DaysMax"]</label>
+                <input class="adm-input" type="number" min="0" max="60" id="DaysMax" name="DaysMax" value="@Model.DaysMax" aria-invalid="@(Error("DaysMax") != null ? "true" : null)" />
+                @if (Error("DaysMax") is string e5) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e5</p> }
+            </div>
+        </div>
+
+        <div class="adm-field">
+            <label for="Country">@L["AdminRate_Where"]</label>
+            <select class="adm-select" id="Country" name="Country">
+                <option value="PL" selected="@(Model.Country == "PL" ? "selected" : null)">@L["AdminRate_Poland"]</option>
+                <option value="" selected="@(Model.Country != "PL" ? "selected" : null)">@L["AdminRate_AllCountries"]</option>
+            </select>
+        </div>
+
+        <label class="adm-check">
+            <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsActive ? "checked" : null)" />
+            <input type="hidden" name="IsActive" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminRate_Active"]</strong><span>@L["AdminRate_ActiveHint"]</span></span>
+        </label>
+        @if (Error("IsActive") is string e6) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e6</p> }
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminRate_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

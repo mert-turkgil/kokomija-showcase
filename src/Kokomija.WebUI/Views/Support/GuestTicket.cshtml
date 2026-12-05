@@ -1,0 +1,53 @@
+@model Kokomija.Models.ViewModels.Support.SupportThreadViewModel
+@using Kokomija.Entity
+@using Kokomija.Services
+@using Kokomija.Models.ViewModels.Support
+@inject ILocalizationService L
+
+@* A guest's conversation, reached through the secret link in their e-mail. Same parts as Ticket, without the account menu. *@
+@{
+    ViewData["Title"] = Model.Subject;
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+<div class="acct support-guest" data-account>
+    <div class="support-guest__shell">
+        <header class="acct-head">
+            <h1 class="acct-head__title">@Model.Subject</h1>
+            <p class="acct-head__lead">@L[$"Support_Status_{Model.Status}"]</p>
+        </header>
+
+        @if (TempData["SuccessMessage"] is string ok)
+        {
+            <p class="acct-alert acct-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@ok</span></p>
+        }
+        @if (TempData["ErrorMessage"] is string error)
+        {
+            <p class="acct-alert acct-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+        }
+
+        <section class="acct-card">
+            <partial name="_SupportMessages" model="new SupportMessagesViewModel(Model.Messages, Model.Token)" />
+        </section>
+
+        <form asp-action="GuestReply" asp-route-token="@Model.Token" method="post" enctype="multipart/form-data" class="acct-form acct-card">
+            <div class="acct-field">
+                <label for="text">@L[Model.Status == SupportStatus.Closed ? "Support_ReopenLabel" : "Support_ReplyLabel"]</label>
+                <textarea id="text" name="text" rows="4" maxlength="@SupportService.MaxTextLength" required></textarea>
+            </div>
+            <partial name="_PhotoField" />
+            <button type="submit" class="acct-button acct-button--primary acct-button--wide">
+                <span class="acct-spinner" aria-hidden="true"></span>@L["Support_Send"]
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+}

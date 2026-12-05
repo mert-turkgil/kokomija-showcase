@@ -1,0 +1,62 @@
+// The product states: not found, unavailable, business only.
+// Scoped, because .product-card also appears in the blog and this file loads on every shop page.
+.product-state {
+  .product-card {
+    border: 1px solid var(--kk-line);
+    box-shadow: var(--kk-shadow-sm);
+    transition: transform var(--kk-dur) var(--kk-ease-out), box-shadow var(--kk-dur) var(--kk-ease-out);
+
+    &:hover {
+      box-shadow: var(--kk-shadow-md);
+    }
+
+    img {
+      height: 200px;
+      object-fit: cover;
+    }
+  }
+
+  .card-img-top,
+  .logo-fallback {
+    background-color: var(--kk-surface-sunken);
+  }
+
+  .logo-fallback {
+    padding: var(--kk-space-6);
+  }
+
+  .business-cta .card {
+    transition: transform var(--kk-dur) var(--kk-ease-out), box-shadow var(--kk-dur) var(--kk-ease-out);
+
+    &:hover {
+      box-shadow: var(--kk-shadow-md);
+    }
+  }
+
+  @include motion {
+    .product-card:hover,
+    .business-cta .card:hover {
+      transform: translateY(-4px);
+    }
+  }
+}
+
+.business-icon {
+  color: var(--kk-navy-500);
+}
+
+.product-not-found {
+  padding: var(--kk-space-7) 0;
+}
+
+.not-found-icon {
+  opacity: 0.5;
+}
+
+.product-unavailable {
+  padding: var(--kk-space-6) 0;
+}
+
+.unavailable-icon {
+  opacity: 0.7;
+}

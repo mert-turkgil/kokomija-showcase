@@ -1,0 +1,97 @@
+@model Kokomija.Models.ViewModels.Account.LoginViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    ViewData["Title"] = L["Auth_SignIn"];
+    ViewData["Robots"] = "noindex, follow";
+    var returnQuery = string.IsNullOrEmpty(Model.ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
+}
+
+@* Split card after SpeakingClub: the woven brand panel beside one task, sign in. Markup shared with Register
+   (signin__*); styles pages/_signin.scss, behaviour js/signin.js. *@
+<div class="signin">
+    <div class="signin__shell">
+        @await Component.InvokeAsync("AuthBrand")
+
+        <section class="signin__panel">
+            <nav class="signin__tabs" aria-label="@L["SignIn_TabsLabel"]">
+                <a class="signin__tab" href="@(LocalizedUrl.GetLoginUrl() + returnQuery)" aria-current="page">@L["Auth_SignIn"]</a>
+                <a class="signin__tab" href="@(LocalizedUrl.GetRegisterUrl() + returnQuery)">@L["SignIn_RegisterTitle"]</a>
+            </nav>
+
+            <h1 class="signin__title">@L["Auth_WelcomeBack"]</h1>
+            <p class="signin__lead">@L["SignIn_LoginLead"]</p>
+
+            @if (TempData["SuccessMessage"] is string success)
+            {
+                <p class="signin__alert signin__alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@success</span></p>
+            }
+            @if (TempData["ErrorMessage"] is string error)
+            {
+                <p class="signin__alert signin__alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+            }
+
+            <partial name="_SignInExternal" model="Model.ReturnUrl" />
+
+            <form asp-controller="Account" asp-action="Login" method="post" class="signin__form" novalidate data-signin-form>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="signin__alert signin__alert--error" role="alert"></div>
+
+                <div class="signin__field">
+                    <label asp-for="Email">@L["Auth_EmailAddress"]</label>
+                    <div class="signin__input">
+                        <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                        <input asp-for="Email" type="email" autocomplete="email" inputmode="email" placeholder="@L["Auth_EmailPlaceholder"]"
+                               data-val-required="@L["SignIn_EmailRequired"]" data-val-email="@L["SignIn_EmailInvalid"]" />
+                    </div>
+                    <span asp-validation-for="Email" class="signin__invalid"></span>
+                </div>
+
+                <div class="signin__field">
+                    <div class="signin__label-row">
+                        <label asp-for="Password">@L["Auth_Password"]</label>
+                        <a class="signin__link" asp-controller="Account" asp-action="ForgotPassword">@L["Auth_ForgotPassword"]</a>
+                    </div>
+                    <div class="signin__input">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <input asp-for="Password" autocomplete="current-password" placeholder="@L["Auth_PasswordPlaceholder"]"
+                               data-val-required="@L["SignIn_PasswordRequired"]" />
+                        <button type="button" class="signin__eye" aria-pressed="false" aria-controls="Password"
+                                aria-label="@L["SignIn_ShowPassword"]" data-label-show="@L["SignIn_ShowPassword"]" data-label-hide="@L["SignIn_HidePassword"]"
+                                data-signin-eye>
+                            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <p class="signin__hint signin__hint--caps" data-signin-caps hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>@L["SignIn_CapsLock"]</p>
+                    <span asp-validation-for="Password" class="signin__invalid"></span>
+                </div>
+
+                <label class="signin__check">
+                    <input asp-for="RememberMe" />
+                    <span>@L["Auth_RememberMe"]</span>
+                </label>
+
+                <button type="submit" class="signin__submit" data-busy-label="@L["SignIn_Submitting"]">
+                    <span class="signin__spinner" aria-hidden="true"></span>
+                    <span data-signin-label>@L["Auth_SignIn"]</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <p class="signin__switch">@L["Auth_NoAccount"] <a class="signin__link" href="@(LocalizedUrl.GetRegisterUrl() + returnQuery)">@L["Auth_CreateAccount"]</a></p>
+            <p class="signin__legal">@L["SignIn_DataNoteBefore"] <a class="signin__link" href="@LocalizedUrl.GetPrivacyUrl()">@L["SignIn_PrivacyLink"]</a>.</p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/fabric-scene.js" asp-append-version="true"></script>
+    <script src="~/js/signin.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+}

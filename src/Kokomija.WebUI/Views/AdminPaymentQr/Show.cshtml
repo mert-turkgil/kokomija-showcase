@@ -1,0 +1,92 @@
+@model Kokomija.Models.ViewModels.Admin.AdminQrViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The code on screen (AdminPaymentQrController.Show). js/admin/payment-qr.js asks for the state and reloads when it
+   changes. The code stays black on white in both themes, or phones can't read it. *@
+@{
+    ViewData["Title"] = L["AdminQr_Title"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@Model.Total.ToString("C2", pl)</h1>
+            <p class="adm-head__lead">@(Model.Note ?? L["AdminQr_Title"])</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_PaymentQr"]</a>
+        </div>
+    </header>
+
+    @if (TempData["QrNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["QrError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <div class="adm-card-grid">
+        <section class="adm-panel adm-qr" aria-live="polite"
+                 data-qr-status="@(Model.State == "open" ? Url.Action("Status", new { id = Model.Id }) : null)" data-qr-state="@Model.State">
+            @if (Model.State == "open")
+            {
+                <div class="adm-qr__code" role="img" aria-label="@L["AdminQr_CodeLabel"]">@Html.Raw(Model.Svg)</div>
+                <p class="adm-qr__say">@L["AdminQr_ScanHint"]</p>
+                <p class="adm-field__hint">@string.Format(L["AdminQr_ValidUntil"], ShopClock.ToShopTime(Model.ExpiresAt).ToString(Model.ExpiresAt - DateTime.UtcNow > TimeSpan.FromHours(20) ? "d MMM, HH:mm" : "HH:mm", CultureInfo.CurrentCulture))</p>
+                <div class="adm-qr-address">
+                    <label class="visually-hidden" for="pay-address">@L["AdminQr_LinkLabel"]</label>
+                    <input class="adm-input" id="pay-address" value="@Model.Address" readonly />
+                    <button type="button" class="adm-btn" data-copy="pay-address" data-copied="@L["AdminQr_LinkCopied"]">@L["AdminQr_LinkCopy"]</button>
+                </div>
+            }
+            else
+            {
+                <i class="adm-qr__mark adm-qr__mark--@Model.State fa-solid @(Model.State == "paid" ? "fa-circle-check" : "fa-circle-xmark")" aria-hidden="true"></i>
+                <p class="adm-qr__say">@(Model.State == "paid" && Model.Ships ? L["AdminQr_Say_shipped"] : L["AdminQr_Say_" + Model.State])</p>
+                @if (Model.OrderId is int orderId)
+                {
+                    <a class="adm-btn" href="@Url.Action("Details", "AdminOrders", new { id = orderId })">@L["AdminQr_SeeOrder"]</a>
+                }
+            }
+        </section>
+
+        <div class="adm-card-grid__col">
+            <section class="adm-panel" aria-labelledby="qr-lines">
+                <h2 class="adm-panel__title" id="qr-lines">@L["AdminQr_ListLabel"]</h2>
+                <ul class="adm-catalogue__bin">
+                    @foreach (var line in Model.Lines)
+                    {
+                        <li>
+                            <span>@line.Quantity × @line.ProductName @(string.IsNullOrEmpty(line.Details) ? null : "· " + line.Details)</span>
+                            <strong class="adm-coupon-money">@((line.UnitPrice * line.Quantity).ToString("C2", pl))</strong>
+                        </li>
+                    }
+                </ul>
+                @if (Model.Ships)
+                {
+                    <p class="adm-field__hint adm-catalogue__total">@L["AdminQr_ShipsYes"]: @Model.DeliveryCost.ToString("C2", pl)</p>
+                }
+                <p class="adm-field__hint adm-catalogue__total">@L[Model.RequireAccount ? "AdminQr_AccountYes" : "AdminQr_AccountNo"]</p>
+            </section>
+
+            <div class="adm-settings__actions">
+                <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminQr_New"]</a>
+                @if (Model.State == "open")
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="@L["AdminQr_CancelConfirm"]" data-confirm-ok="@L["AdminQr_CancelOk"]">
+                        <button type="submit" class="adm-btn adm-btn--ghost">@L["AdminQr_CancelButton"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/payment-qr.js" asp-append-version="true"></script>
+}

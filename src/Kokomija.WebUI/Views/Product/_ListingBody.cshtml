@@ -1,0 +1,224 @@
+@model Kokomija.Models.ViewModels.Listing.ProductListingViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Listing
+@inject Kokomija.Services.ILocalizationService L
+
+@* The part of the listing that changes with the filters (js/listing.js swaps it in place). Desktop: the filter
+   column on the left. Phones: a top bar with "Filtry" that opens the same column as a bottom sheet. *@
+@{
+    string path = Context.Request.Path;
+    string Count(int n) => string.Format(L[ProductListingViewModel.CountKey(n)], n);
+    string Num(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    var activeCount = Model.ActiveFilters.Count;
+    var sorts = new (string Value, string Label)[]
+    {
+        ("", L["Listing_SortNewest"]), ("price_asc", L["Listing_SortPriceAsc"]),
+        ("price_desc", L["Listing_SortPriceDesc"]), ("name", L["Listing_SortName"]),
+    }.ToList();
+    if (Model.OnlySale)
+    {
+        sorts.Insert(1, ("discount", L["Listing_SortDiscount"]));
+    }
+}
+
+<div class="listing__layout">
+    <aside class="listing__aside" id="listing-filters" aria-labelledby="listing-filters-title" data-listing-sheet>
+        <div class="listing__sheet-head">
+            <h2 class="listing__aside-title" id="listing-filters-title">@L["Listing_Filters"]</h2>
+            <button type="button" class="listing__close" aria-label="@L["Listing_Close"]" data-listing-close>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <form class="listing__filters" id="listing-form" method="get" action="@path" data-listing-form>
+            @if (Model.Kind == ListingKind.Category && !Model.CategoryInPath)
+            {
+                <input type="hidden" name="slug" value="@Model.CategorySlug" />
+            }
+            @if (Model.Kind == ListingKind.Search)
+            {
+                <input type="hidden" name="q" value="@Model.SearchQuery" />
+            }
+
+            @if (Model.Kind != ListingKind.Sale && (Model.SaleCount > 0 || Model.Query.Sale))
+            {
+                @* Only what a running promotion makes cheaper *@
+                <fieldset class="listing__facet">
+                    <legend class="visually-hidden">@L["Listing_SaleTitle"]</legend>
+                    <div class="listing__options">
+                        <label class="listing__option listing__option--sale">
+                            <input type="checkbox" name="sale" value="true" id="only-sale" checked="@Model.Query.Sale" />
+                            <span class="listing__option-name"><i class="fa-solid fa-tag" aria-hidden="true"></i>@L["Listing_OnlySale"]</span>
+                            <span class="listing__option-count">@Model.SaleCount</span>
+                        </label>
+                    </div>
+                </fieldset>
+            }
+
+            @if (Model.Sizes.Count > 0)
+            {
+                <fieldset class="listing__facet">
+                    <legend>@L["Listing_Size"]</legend>
+                    <div class="listing__pills">
+                        @foreach (var option in Model.Sizes)
+                        {
+                            <label class="listing__pill">
+                                <input type="checkbox" name="size" value="@option.Value" id="size-@option.Value"
+                                       checked="@option.Selected" disabled="@(option.Count == 0 && !option.Selected)" />
+                                <span>@option.Label</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
+            @if (Model.Colors.Count > 0)
+            {
+                <fieldset class="listing__facet">
+                    <legend>@L["Listing_Colour"]</legend>
+                    <div class="listing__options">
+                        @foreach (var option in Model.Colors)
+                        {
+                            <label class="listing__option">
+                                <input type="checkbox" name="color" value="@option.Value" id="color-@option.Value"
+                                       checked="@option.Selected" disabled="@(option.Count == 0 && !option.Selected)" />
+                                <span class="listing__swatch @(option.IsLight ? "listing__swatch--light" : null)"
+                                      style="@(option.Hex != null ? $"--swatch: {option.Hex}" : null)" aria-hidden="true"></span>
+                                <span class="listing__option-name">@option.Label</span>
+                                <span class="listing__option-count">@option.Count</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
+            @if (Model.Packs.Count > 1)
+            {
+                <fieldset class="listing__facet">
+                    <legend>@L["Listing_Pack"]</legend>
+                    <div class="listing__options">
+                        @foreach (var option in Model.Packs)
+                        {
+                            <label class="listing__option">
+                                <input type="checkbox" name="pack" value="@option.Value" id="pack-@option.Value"
+                                       checked="@option.Selected" disabled="@(option.Count == 0 && !option.Selected)" />
+                                <span class="listing__option-name">@option.Label</span>
+                                <span class="listing__option-count">@option.Count</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
+            @if (Model.PriceCeiling > Model.PriceFloor)
+            {
+                <fieldset class="listing__facet">
+                    <legend>@L["Listing_Price"]</legend>
+                    <div class="listing__price">
+                        <label>
+                            <span>@L["Listing_PriceFrom"]</span>
+                            <input type="number" name="min" id="price-min" inputmode="decimal" min="0" step="1"
+                                   value="@(Model.Query.Min.HasValue ? Num(Model.Query.Min.Value) : null)" placeholder="@Num(Model.PriceFloor)" />
+                        </label>
+                        <span aria-hidden="true">–</span>
+                        <label>
+                            <span>@L["Listing_PriceTo"]</span>
+                            <input type="number" name="max" id="price-max" inputmode="decimal" min="0" step="1"
+                                   value="@(Model.Query.Max.HasValue ? Num(Model.Query.Max.Value) : null)" placeholder="@Num(Model.PriceCeiling)" />
+                        </label>
+                    </div>
+                </fieldset>
+            }
+
+            <div class="listing__filter-actions">
+                <button type="submit" class="listing__apply" data-listing-apply>@string.Format(L["Listing_ShowCount"], Model.Total)</button>
+                @if (Model.Query.HasFilters)
+                {
+                    <a class="listing__clear" href="@Model.Url(path, clear: true)" data-listing-link>@L["Listing_Clear"]</a>
+                }
+            </div>
+        </form>
+    </aside>
+
+    <section class="listing__results" aria-labelledby="listing-count" data-listing-results>
+        <div class="listing__toolbar">
+            <button type="button" class="listing__filter-toggle" aria-controls="listing-filters" aria-expanded="false" data-listing-open>
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                <span>@L["Listing_Filters"]</span>
+                @if (activeCount > 0)
+                {
+                    <span class="listing__badge">@activeCount</span>
+                }
+            </button>
+            <p class="listing__count" id="listing-count" role="status">@Count(Model.Total)</p>
+            <label class="listing__sort">
+                <span>@L["Listing_Sort"]</span>
+                <select name="sort" form="listing-form" data-listing-sort>
+                    @foreach (var sort in sorts)
+                    {
+                        <option value="@sort.Value" selected="@((Model.Query.Sort ?? "") == sort.Value)">@sort.Label</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        @if (activeCount > 0)
+        {
+            <ul class="listing__chips">
+                @foreach (var chip in Model.ActiveFilters)
+                {
+                    <li>
+                        <a class="listing__chip" href="@Model.Url(path, chip.Name, chip.Value)" data-listing-link
+                           aria-label="@string.Format(L["Listing_RemoveFilter"], chip.Label)">
+                            <span>@chip.Label</span>
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                }
+                <li><a class="listing__chip listing__chip--clear" href="@Model.Url(path, clear: true)" data-listing-link>@L["Listing_Clear"]</a></li>
+            </ul>
+        }
+
+        @if (Model.Total == 0)
+        {
+            var (title, text) = Model.TotalInScope > 0
+                ? (L["Listing_NoMatchTitle"], L["Listing_NoMatchText"])
+                : Model.Kind == ListingKind.Search
+                    ? (L["Listing_NoSearchTitle"], L["Listing_NoSearchText"])
+                    : Model.Kind == ListingKind.Sale
+                        ? (L["Listing_NoSaleTitle"], L["Listing_NoSaleText"])
+                        : (L["Listing_EmptyTitle"], L["Listing_EmptyText"]);
+            <div class="listing__empty">
+                <i class="fa-solid fa-shirt" aria-hidden="true"></i>
+                <h2>@title</h2>
+                <p>@text</p>
+                @if (Model.TotalInScope > 0)
+                {
+                    <a class="listing__empty-action" href="@Model.Url(path, clear: true)" data-listing-link>@L["Listing_Clear"]</a>
+                }
+                else
+                {
+                    <a class="listing__empty-action" href="@Model.Breadcrumbs[0].Url">@L["Listing_SeeAll"]</a>
+                }
+            </div>
+        }
+        else
+        {
+            <h2 class="visually-hidden">@L["Listing_ProductsTitle"]</h2>
+            <ul class="listing__grid" data-listing-grid>
+                <partial name="_ListingItems" model="Model" />
+            </ul>
+
+            @if (Model.HasMore)
+            {
+                <div class="listing__more">
+                    <p data-listing-shown>@string.Format(L["Listing_Shown"], Model.Shown, Model.Total)</p>
+                    <a class="listing__more-button" href="@Model.Url(path, page: Model.Query.Page + 1)" data-listing-more>
+                        @L["Listing_More"] <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+                    </a>
+                </div>
+            }
+        }
+    </section>
+</div>
+<div class="listing__scrim" data-listing-close hidden></div>

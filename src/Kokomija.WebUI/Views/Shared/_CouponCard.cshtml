@@ -1,0 +1,41 @@
+@model Kokomija.Models.ViewModels.CouponCardViewModel
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@*
+    One coupon as a compact ticket: the discount, the code, the conditions in one line, and Copy (plus Use in the
+    cart, ViewData["ShowApplyButton"]). Wording: Services/CouponTicketText. Styles: components/_coupon-ticket.scss;
+    Copy is handled by js/coupons.js, Use by the cart page. Lay several out with a .coupon-list wrapper.
+*@
+@{
+    var terms = CouponTicketText.Terms(Model, L, out var endsSoon);
+    var showApply = ViewData["ShowApplyButton"] is true;
+}
+
+<div class="coupon-ticket @(endsSoon ? "coupon-ticket--ending" : null)" data-coupon-id="@Model.Id" data-coupon-code="@Model.Code">
+    <span class="coupon-ticket__value">@CouponTicketText.Value(Model)</span>
+    <span class="coupon-ticket__main">
+        <span class="coupon-ticket__code">@Model.Code</span>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <span class="coupon-ticket__desc">@Model.Description</span>
+        }
+        @if (terms.Count > 0)
+        {
+            <span class="coupon-ticket__terms">@string.Join(" · ", terms)</span>
+        }
+    </span>
+    <span class="coupon-ticket__actions">
+        @if (showApply)
+        {
+            <button type="button" class="coupon-ticket__btn coupon-ticket__btn--apply apply-coupon-btn" data-coupon="@Model.Code">
+                @L["Ticket_Apply"]
+            </button>
+        }
+        <button type="button" class="coupon-ticket__btn" data-copy-code="@Model.Code" data-copied-text="@L["Ticket_Copied"]"
+                aria-label="@string.Format(L["Ticket_CopyFor"], Model.Code)">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+            <span data-copy-label>@L["Ticket_Copy"]</span>
+        </button>
+    </span>
+</div>

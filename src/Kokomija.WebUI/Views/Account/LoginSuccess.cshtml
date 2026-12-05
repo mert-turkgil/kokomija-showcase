@@ -1,0 +1,30 @@
+@inject Kokomija.Services.ILocalizationService L
+
+@* The small window after signing in with Google or Facebook: it tells the page that opened it, then closes (js/login-success.js).
+   Styles: pages/_login-success. *@
+@{
+    Layout = null;
+    var redirectUrl = ViewData["RedirectUrl"] as string ?? "/";
+    var isPopup = ViewData["IsPopup"] as bool? ?? false;
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@L["SignIn_Success"]</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/shop.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/fa-site.min.css" asp-append-version="true" />
+</head>
+<body class="login-success" data-redirect-url="@redirectUrl" data-popup="@(isPopup ? "true" : "false")">
+    <main class="login-success__card">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <h1>@L["SignIn_Success"]</h1>
+        <p role="status">@L["SignIn_Redirecting"]</p>
+    </main>
+    <script src="~/js/login-success.js" asp-append-version="true"></script>
+</body>
+</html>

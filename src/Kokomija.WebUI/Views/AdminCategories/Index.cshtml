@@ -1,0 +1,152 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCategoriesViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* The category tree (AdminCategoriesController.Index): main categories with their subcategories, real product
+   counts, order with up and down buttons, which ones the top bar shows. Deleting is for good, and the confirm says
+   what goes with it. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_Categories"];
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    string Products(int n) => string.Format(L[Plurals.Key("AdminProducts_Count", n, lang)], n);
+
+    // What deleting takes with it, in the confirm's words: subcategories, products left without a category, photos
+    string DeleteConfirm(AdminCategoryRow row)
+    {
+        var parts = new List<string> { string.Format(L["AdminCategory_DeleteConfirm"], row.Name) };
+        if (row.Children.Count > 0) parts.Add(string.Format(L["AdminCategory_DeleteSubs"], row.Children.Count));
+        if (row.Products > 0) parts.Add(string.Format(L["AdminCategory_DeleteProducts"], row.Products));
+        if (row.PhotoUrl != null || row.Children.Any(k => k.PhotoUrl != null)) parts.Add(L["AdminCategory_DeletePhotos"]);
+        parts.Add(L["AdminCategory_DeleteFinal"]);
+        return string.Join(" ", parts);
+    }
+
+    async Task RowAsync(AdminCategoryRow row, bool first, bool last, bool isChild)
+    {
+        <li class="adm-cat @(isChild ? "adm-cat--child" : null) @(row.IsActive ? null : "is-hidden")">
+            <div class="adm-cat__row">
+                <div class="adm-cat__order">
+                    <form asp-action="Move" asp-route-id="@row.Id" method="post">
+                        <input type="hidden" name="direction" value="-1" />
+                        <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(first ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveUp"], row.Name)" title="@string.Format(L["AdminCategory_MoveUp"], row.Name)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                    </form>
+                    <form asp-action="Move" asp-route-id="@row.Id" method="post">
+                        <input type="hidden" name="direction" value="1" />
+                        <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(last ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveDown"], row.Name)" title="@string.Format(L["AdminCategory_MoveDown"], row.Name)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                    </form>
+                </div>
+                @if (row.PhotoUrl != null)
+                {
+                    <img class="adm-cat__photo" src="@row.PhotoUrl" alt="" width="56" height="42" loading="lazy" />
+                }
+                else
+                {
+                    <span class="adm-cat__photo adm-cat__photo--none" title="@L["AdminCategory_NoPhoto"]"><i class="fa-regular fa-image" aria-hidden="true"></i></span>
+                }
+                <div class="adm-cat__text">
+                    <a class="adm-cat__name" href="@Url.Action("Edit", new { id = row.Id })">@row.Name</a>
+                    <span>
+                        @Products(row.Products)
+                        @if (!isChild) { <text> · @(row.InTopBar ? L["AdminCategory_InTopBarShort"] : L["AdminCategory_NotInTopBar"])</text> }
+                        else if (!row.ShowInNavbar) { <text> · @L["AdminCategory_NotInMenu"]</text> }
+                        @if (!row.HasEnglish) { <text> · @L["AdminCategory_NoEnglish"]</text> }
+                    </span>
+                </div>
+                <span class="adm-pill @(row.IsActive ? "adm-pill--ok" : "")">@(row.IsActive ? L["AdminProducts_Shown"] : L["AdminProducts_HiddenLabel"])</span>
+                <div class="adm-cat__actions">
+                    <a class="adm-btn adm-btn--sm" href="@Url.Action("Edit", new { id = row.Id })">@L["Draft_EditProduct"]</a>
+                    @if (!isChild)
+                    {
+                        <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@Url.Action("Create", new { parentId = row.Id })"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminCategory_AddSub"]</a>
+                    }
+                    <form asp-action="Toggle" asp-route-id="@row.Id" method="post"
+                          data-confirm="@(row.IsActive ? string.Format(L["AdminCategory_HideConfirm"], row.Name) : null)" data-confirm-ok="@L["AdminProducts_HideOk"]" data-confirm-tone="primary">
+                        <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(row.IsActive ? L["AdminProducts_Hide"] : L["AdminProducts_Show"])</button>
+                    </form>
+                    <form asp-action="Delete" asp-route-id="@row.Id" method="post"
+                          data-confirm="@DeleteConfirm(row)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                        <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], row.Name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                    </form>
+                </div>
+            </div>
+            @if (row.Children.Count > 0)
+            {
+                <ul class="adm-cat-list adm-cat-list--children">
+                    @for (var i = 0; i < row.Children.Count; i++)
+                    {
+                        await RowAsync(row.Children[i], i == 0, i == row.Children.Count - 1, true);
+                    }
+                </ul>
+            }
+        </li>
+    }
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_Categories"]</h1>
+            <p class="adm-head__lead">@L["AdminCategories_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            @if (Model.Categories.Any(c => !c.HasEnglish || c.Children.Any(k => !k.HasEnglish)))
+            {
+                <form asp-action="TranslateMissing" method="post">
+                    <button type="submit" class="adm-btn adm-btn--ghost"><i class="fa-solid fa-language" aria-hidden="true"></i>@L["AdminCategories_TranslateMissing"]</button>
+                </form>
+            }
+            <a class="adm-btn adm-btn--primary" href="@Url.Action("Create")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminCategory_Add"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("categories")" />
+
+    <p class="adm-catalogue__topbar">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        <span>
+            @(Model.TopBar.Count == 0
+                ? L["AdminCategories_TopBarEmpty"]
+                : string.Format(L["AdminCategories_TopBar"], Model.TopBar.Count, Kokomija.Services.ShopMenu.TopBar, string.Join(", ", Model.TopBar)))
+            <a href="@Url.Action("Index", "AdminShopMenu")">@L["AdminCategories_TopBarChange"]</a>
+        </span>
+    </p>
+
+    @if (TempData["CategoriesNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <span>
+                @notice
+                @if (TempData["CategoriesOrphans"] is int orphans)
+                {
+                    <a href="@Url.Action("Index", "AdminProduct", new { categoryId = 0 })">@string.Format(L["AdminCategory_DeletedProducts"], orphans)</a>
+                }
+            </span>
+        </p>
+    }
+    @if (TempData["CategoriesError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_Categories"]">
+        @if (Model.Categories.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-solid fa-folder-tree" aria-hidden="true"></i>
+                <p class="adm-empty__title">@L["AdminCategories_Empty"]</p>
+                <p>@L["AdminCategories_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="adm-cat-list">
+                @for (var i = 0; i < Model.Categories.Count; i++)
+                {
+                    await RowAsync(Model.Categories[i], i == 0, i == Model.Categories.Count - 1, false);
+                }
+            </ul>
+        }
+    </section>
+</div>

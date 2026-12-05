@@ -1,0 +1,207 @@
+@model Kokomija.Models.ViewModels.ProductCardViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@*
+    Product card: photo (a second one on hover), pack size, price and price per piece, colours, wishlist and
+    quick add. Quick add opens a small picker inside the card (a bottom sheet on phones) and puts the chosen
+    variant in the cart; a product with a single variant goes straight in. Styles: components/_product-card.scss,
+    behaviour: js/product-card.js (one script for every card on the page).
+*@
+@{
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal value) => value.ToString("C", pl);
+
+    var id = $"pcard-{Model.Id}";
+    var url = LocalizedUrl.GetProductUrl(Model.Slug);
+    var quickLabel = string.Format(L["Card_QuickAddFor"], Model.Name);
+    var shownColours = Model.Colors.Take(5).ToList();
+    var hiddenColours = Model.Colors.Count - shownColours.Count;
+    var variantsJson = System.Text.Json.JsonSerializer.Serialize(
+        Model.Variants.Select(v => new object?[] { v.SizeId, v.ColorId, v.PackQuantityId, v.Stock }));
+    var loginUrl = LocalizedUrl.GetLoginUrl() + "?ReturnUrl=" + Uri.EscapeDataString($"{Context.Request.Path}{Context.Request.QueryString}");
+}
+
+<article class="pcard @(Model.HasStock ? null : "pcard--soldout")" data-pcard data-product-id="@Model.Id" aria-labelledby="@id-name">
+    <div class="pcard__media @(Model.ImageUrl == null ? "pcard__media--empty" : null)">
+        @if (Model.ImageUrl != null)
+        {
+            <img class="pcard__img" kk-photo="@Model.ImageUrl" sizes="@PhotoLayouts.Card" alt="@Model.ImageAlt" width="800" height="1000" loading="lazy" decoding="async" />
+            @if (Model.SecondImageUrl != null)
+            {
+                @* The hover photo loads on the first hover with a mouse (product-card.js); a phone never downloads it *@
+                <img class="pcard__img pcard__img--alt" kk-photo="@Model.SecondImageUrl" kk-later="true" sizes="@PhotoLayouts.Card" alt="" width="800" height="1000" decoding="async" />
+            }
+        }
+
+        <span class="pcard__flags">
+            @if (Model.PackSize > 1)
+            {
+                <span class="pcard__flag pcard__flag--pack">@string.Format(L["Card_PackPieces"], Model.PackSize)</span>
+            }
+            @if (Model.IsNew && Model.HasStock)
+            {
+                <span class="pcard__flag">@L["Card_New"]</span>
+            }
+            @if (!Model.HasStock)
+            {
+                <span class="pcard__flag pcard__flag--out">@L["Card_SoldOut"]</span>
+            }
+        </span>
+
+        @if (Model.IsAuthenticated)
+        {
+            <button type="button" class="pcard__wish" data-pcard-wish aria-pressed="@(Model.InWishlist ? "true" : "false")"
+                    aria-label="@string.Format(L["Card_WishlistFor"], Model.Name)"
+                    data-added-text="@L["Card_WishlistAdded"]" data-removed-text="@L["Card_WishlistRemoved"]"
+                    data-error-text="@L["Card_WishlistError"]">
+                <i class="fa-regular fa-heart pcard__heart" aria-hidden="true"></i>
+                <i class="fa-solid fa-heart pcard__heart pcard__heart--on" aria-hidden="true"></i>
+            </button>
+        }
+        else
+        {
+            <a class="pcard__wish" href="@loginUrl" aria-label="@L["Card_WishlistSignIn"]" title="@L["Card_WishlistSignIn"]">
+                <i class="fa-regular fa-heart pcard__heart" aria-hidden="true"></i>
+            </a>
+        }
+
+        @if (Model.HasStock)
+        {
+            @* A single-variant product goes straight into the cart; otherwise the button opens the picker *@
+            var direct = Model.OnlyVariant;
+            <button type="button" class="pcard__quick" data-pcard-quick aria-label="@quickLabel"
+                    data-direct="@(direct != null ? "true" : null)"
+                    data-size-id="@direct?.SizeId" data-color-id="@direct?.ColorId" data-pack-id="@direct?.PackQuantityId"
+                    data-added-text="@(direct != null ? L["Card_Added"] : null)" data-error-text="@(direct != null ? L["Card_AddError"] : null)"
+                    aria-expanded="@(direct == null ? "false" : null)" aria-controls="@(direct == null ? $"{id}-pick" : null)">
+                <i class="fa-solid fa-plus pcard__quick-icon" aria-hidden="true"></i>
+                <span class="pcard__quick-text">@(Model.OnlyVariant != null ? L["Card_AddToCart"] : L["Card_QuickAdd"])</span>
+            </button>
+        }
+
+        @if (Model.HasStock && Model.OnlyVariant == null)
+        {
+            <div class="pcard__pick" id="@id-pick" data-pcard-pick hidden role="group" aria-label="@quickLabel"
+                 data-variants="@variantsJson" data-added-text="@L["Card_Added"]" data-error-text="@L["Card_AddError"]"
+                 data-pick-size-text="@L["Card_PickSize"]" data-pick-color-text="@L["Card_PickColor"]">
+                <div class="pcard__pick-head">
+                    <p class="pcard__pick-title">
+                        <span class="pcard__pick-name">@Model.Name</span>
+                        <span class="pcard__pick-price">@Money(Model.Price)</span>
+                    </p>
+                    <button type="button" class="pcard__close" data-pcard-close aria-label="@L["Card_Close"]">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                @if (Model.Sizes.Count > 0)
+                {
+                    <fieldset class="pcard__group" data-pcard-group="size">
+                        <legend class="pcard__legend">@L["Card_Size"]</legend>
+                        <div class="pcard__options">
+                            @foreach (var size in Model.Sizes)
+                            {
+                                <label class="pcard__size">
+                                    <input type="radio" name="@id-size" value="@size.Id" checked="@(Model.Sizes.Count == 1)" />
+                                    <span>@size.Name</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                @if (Model.Colors.Count > 0)
+                {
+                    <fieldset class="pcard__group" data-pcard-group="color">
+                        <legend class="pcard__legend">
+                            @L["Card_Color"]<span class="pcard__legend-value" data-pcard-color-name></span>
+                        </legend>
+                        <div class="pcard__options">
+                            @foreach (var colour in Model.Colors)
+                            {
+                                @* The swatch colour is product data from the database (validated #hex), so it rides in a custom property *@
+                                <label class="pcard__color @(colour.IsLight ? "is-light" : null)" title="@colour.Name"
+                                       style="@(colour.Hex != null ? $"--swatch: {colour.Hex}" : null)">
+                                    <input type="radio" name="@id-color" value="@colour.Id" data-name="@colour.Name" checked="@(Model.Colors.Count == 1)" />
+                                    <span class="pcard__swatch" aria-hidden="true"></span>
+                                    <span class="visually-hidden">@colour.Name</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                <button type="button" class="kk-btn kk-btn--primary pcard__add" data-pcard-add>
+                    <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                    <span data-pcard-add-label>@L["Card_AddToCart"]</span>
+                </button>
+                <p class="pcard__msg" data-pcard-msg role="status" aria-live="polite"></p>
+            </div>
+        }
+    </div>
+
+    <div class="pcard__body">
+        <h3 class="pcard__name" id="@id-name">
+            <a class="pcard__link" href="@url">@Model.Name</a>
+        </h3>
+
+        <p class="pcard__price">
+            <span class="pcard__now">@Money(Model.Price)</span>
+            @if (Model.WasPrice.HasValue)
+            {
+                <s class="pcard__was"><span class="visually-hidden">@L[Model.PriceKind == ProductCardPriceKind.Sale ? "Card_LowestBefore" : "Card_RegularPrice"] </span>@Money(Model.WasPrice.Value)</s>
+            }
+            @if (Model.PricePerPiece.HasValue)
+            {
+                <span class="pcard__per">@string.Format(L["Card_PerPiece"], Money(Model.PricePerPiece.Value))</span>
+            }
+        </p>
+
+        @switch (Model.PriceKind)
+        {
+            case ProductCardPriceKind.WelcomeCode:
+                <p class="pcard__note pcard__note--deal">@Html.Raw(string.Format(Html.Encode(L["Card_WithCode"]), $"<b>{Html.Encode(Model.WelcomeCode)}</b>"))</p>
+                break;
+            case ProductCardPriceKind.Business:
+                <p class="pcard__note pcard__note--business"><i class="fa-solid fa-building" aria-hidden="true"></i>@L["Card_BusinessPrice"]</p>
+                break;
+            case ProductCardPriceKind.Sale:
+                @* A Promocja: the reduction is measured from the lowest price of the 30 days before it (the struck one) *@
+                if (Model.SalePercent.HasValue)
+                {
+                    <p class="pcard__note pcard__note--deal"><i class="fa-solid fa-tag" aria-hidden="true"></i>@string.Format(L["Card_Sale"], Model.SalePercent.Value)</p>
+                }
+                break;
+            default:
+                if (Model.CouponPercent.HasValue)
+                {
+                    <p class="pcard__note pcard__note--deal"><i class="fa-solid fa-ticket" aria-hidden="true"></i>@string.Format(L["Card_Coupon"], Model.CouponPercent.Value.ToString("0", CultureInfo.CurrentCulture))</p>
+                }
+                break;
+        }
+
+        @if (Model.Colors.Count > 1)
+        {
+            <p class="pcard__colours">
+                <span class="visually-hidden">@string.Format(L["Card_Colors"], string.Join(", ", Model.Colors.Select(c => c.Name)))</span>
+                @foreach (var colour in shownColours)
+                {
+                    <span class="pcard__dot @(colour.IsLight ? "is-light" : null)" title="@colour.Name" aria-hidden="true"
+                          style="@(colour.Hex != null ? $"--swatch: {colour.Hex}" : null)"></span>
+                }
+                @if (hiddenColours > 0)
+                {
+                    <span class="pcard__more" aria-hidden="true">+@hiddenColours</span>
+                }
+            </p>
+        }
+
+        @if (Model.IsLowStock)
+        {
+            <p class="pcard__stock">@string.Format(L["Card_LowStock"], Model.TotalStock)</p>
+        }
+    </div>
+</article>

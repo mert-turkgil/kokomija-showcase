@@ -1,0 +1,11 @@
+@* On every shop page while Stripe runs on test keys: an order placed here is not a sale, and the page has to say so. *@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Kokomija.Services.ILocalizationService L
+
+@if ((Configuration["Stripe:PublishableKey"] ?? string.Empty).StartsWith("pk_test_", StringComparison.Ordinal))
+{
+    <div class="test-notice" role="region" aria-label="@L["TestMode_Label"]">
+        <i class="fa-solid fa-flask" aria-hidden="true"></i>
+        <span>@L["TestMode_Notice"]</span>
+    </div>
+}

@@ -1,0 +1,112 @@
+@model Kokomija.Models.ViewModels.Admin.AdminShopMenuViewModel
+@using Kokomija.Models.ViewModels.Admin
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Treści na stronie → Menu i kategorie (AdminShopMenuController): numbered places. First the shop's top bar (four), then the home
+   page's Kategorie section (eight), each place a category and its favourite product, whose photo is the card's; the small picture
+   is what the card shows now. Works without JavaScript; js/admin/lookup.js makes the product search. Styles: pages/_admin-catalogue. *@
+@{
+    ViewData["Title"] = L["AdminNav_ShopMenu"];
+    string? ErrorId(string? error, string id) => error == null ? null : id + "-error";
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminMenu_Title"]</h1>
+            <p class="adm-head__lead">@L["AdminMenu_Lead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>@L["AdminBanner_SeeHome"]</a>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("menu")" />
+
+    @if (TempData["MenuNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+
+    @* ---------- 1. The shop's top bar ---------- *@
+    <section class="adm-panel" id="top-bar" aria-labelledby="menu-top-bar">
+        <h2 class="adm-panel__title" id="menu-top-bar">@L["AdminMenu_TopBarTitle"]</h2>
+        <p class="adm-panel__hint">@string.Format(L["AdminMenu_TopBarHint"], ShopMenu.TopBar)</p>
+        <form asp-action="SaveTopBar" method="post" class="adm-picks" novalidate>
+            <ol class="adm-picks__list adm-picks__list--bar">
+                @for (var i = 0; i < Model.TopBar.Count; i++)
+                {
+                    var id = $"top-bar-{i}";
+                    var error = Model.TopBarErrors.ElementAtOrDefault(i);
+                    <li class="adm-field">
+                        <label for="@id">@string.Format(L["AdminMenu_Place"], i + 1)</label>
+                        <select class="adm-select" id="@id" name="topBar[@i]" aria-describedby="@ErrorId(error, id)" aria-invalid="@(error != null ? "true" : null)">
+                            <option value="">@L["AdminMenu_Empty"]</option>
+                            @foreach (var main in Model.Mains)
+                            {
+                                <option value="@main.Id" selected="@(main.Id == Model.TopBar[i])">@main.Name</option>
+                            }
+                        </select>
+                        @if (error != null) { <p class="adm-field__error" id="@id-error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@error</p> }
+                    </li>
+                }
+            </ol>
+            <div class="adm-picks__actions">
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-check" aria-hidden="true"></i>@L["AdminMenu_TopBarSave"]</button>
+            </div>
+        </form>
+    </section>
+
+    @* ---------- 2. The home page's Kategorie section ---------- *@
+    <section class="adm-panel" id="home-categories" aria-labelledby="menu-home">
+        <h2 class="adm-panel__title" id="menu-home">@L["AdminMenu_HomeTitle"]</h2>
+        <p class="adm-panel__hint">@string.Format(L["AdminMenu_HomeHint"], HomeCategories.Places)</p>
+        @if (!Model.HomeSaved)
+        {
+            <p class="adm-picks__state"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>@L["AdminMenu_HomeNotSaved"]</p>
+        }
+        <form asp-action="SaveHome" method="post" class="adm-picks" novalidate>
+            <ol class="adm-picks__list">
+                @for (var i = 0; i < Model.Home.Count; i++)
+                {
+                    var row = Model.Home[i];
+                    var id = $"home-category-{i}";
+                    <li class="adm-picks__home">
+                        <span class="adm-picks__photo">
+                            @if (row.PhotoUrl != null)
+                            {
+                                <img kk-photo="@row.PhotoUrl" sizes="64px" alt="" width="64" height="80" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <i class="fa-regular fa-image" aria-hidden="true"></i>
+                            }
+                        </span>
+                        <div class="adm-field">
+                            <label for="@id">@string.Format(L["AdminMenu_Place"], i + 1)</label>
+                            <select class="adm-select" id="@id" name="home[@i].CategoryId" aria-describedby="@ErrorId(row.Error, id)" aria-invalid="@(row.Error != null ? "true" : null)">
+                                <option value="">@L["AdminMenu_Empty"]</option>
+                                @foreach (var choice in Model.HomeChoices)
+                                {
+                                    <option value="@choice.Id" selected="@(choice.Id == row.CategoryId)">@choice.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="adm-field">
+                            <label for="home-product-@i">@L["AdminMenu_Favourite"]</label>
+                            <partial name="_AdminProductPicker" model="@(new AdminProductPicker($"home[{i}].ProductId", $"home-product-{i}", row.ProductId, row.ProductName))" />
+                        </div>
+                        @if (row.Error != null) { <p class="adm-field__error adm-picks__error" id="@id-error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@row.Error</p> }
+                    </li>
+                }
+            </ol>
+            <div class="adm-picks__actions">
+                <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-check" aria-hidden="true"></i>@L["AdminMenu_HomeSave"]</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/lookup.js" asp-append-version="true"></script>
+}

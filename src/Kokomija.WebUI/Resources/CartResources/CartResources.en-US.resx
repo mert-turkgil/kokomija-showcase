@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" /></xsd:sequence><xsd:attribute name="name" use="required" type="xsd:string" /><xsd:attribute name="type" type="xsd:string" /><xsd:attribute name="mimetype" type="xsd:string" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+          <xsd:element name="assembly"><xsd:complexType><xsd:attribute name="alias" type="xsd:string" /><xsd:attribute name="name" type="xsd:string" /></xsd:complexType></xsd:element>
+          <xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /><xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" /><xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" /><xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+          <xsd:element name="resheader"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  
+  <!-- Cart -->
+  <data name="Subtotal" xml:space="preserve"><value>Subtotal</value></data>
+  <data name="Checkout" xml:space="preserve"><value>Checkout</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  
+  <!-- Shipping -->
+  <data name="Shipping" xml:space="preserve"><value>Shipping</value></data>
+  <data name="Shipping_Standard" xml:space="preserve"><value>Standard Shipping</value></data>
+  <data name="Shipping_Standard_Desc" xml:space="preserve"><value>Reliable delivery within 3-7 business days</value></data>
+  <data name="Shipping_Express" xml:space="preserve"><value>Express Shipping</value></data>
+  <data name="Shipping_Express_Desc" xml:space="preserve"><value>Fast delivery within 1-2 business days</value></data>
+  <data name="Free" xml:space="preserve"><value>Free</value></data>
+  
+  <!-- Coupon Messages -->
+  <data name="Cart_Coupon_Invalid" xml:space="preserve"><value>This coupon code is invalid</value></data>
+  <data name="Cart_Coupon_Inactive" xml:space="preserve"><value>This coupon is not active</value></data>
+  <data name="Cart_Coupon_Expired" xml:space="preserve"><value>This coupon has expired</value></data>
+  <data name="Cart_Coupon_LimitReached" xml:space="preserve"><value>This coupon has reached its usage limit</value></data>
+  <data name="Cart_Coupon_AlreadyUsed" xml:space="preserve"><value>You have already used this coupon the maximum number of times</value></data>
+  <data name="Cart_Coupon_MinimumAmount" xml:space="preserve"><value>This coupon requires a minimum order of</value></data>
+  <data name="Cart_Coupon_Applied" xml:space="preserve"><value>Coupon applied successfully!</value></data>
+
+  <!-- Coupon UI -->
+
+  <!-- Business Mode -->
+
+  <!-- Empty Cart -->
+
+  <!-- Product Details -->
+
+  <!-- Order Summary -->
+
+  <!-- JS Alert Messages -->
+
+  <!-- Trust Badges -->
+</root>

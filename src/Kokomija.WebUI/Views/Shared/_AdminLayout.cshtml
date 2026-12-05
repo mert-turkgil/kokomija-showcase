@@ -1,0 +1,118 @@
+@using System.Globalization
+@inject Kokomija.Data.Abstract.IUnitOfWork UnitOfWork
+@inject Kokomija.Services.ILocalizationService L
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@* The admin panel's own frame (roadmap 4.1): the navy side menu (AdminNav view component, a drawer under 992 px),
+   a slim top bar, the page, one shared confirm dialog and toasts. No shop header, footer, cookie banner or cart.
+   Set for every admin view by the _ViewStart file in its folder.
+   Styles: layout/_admin-shell.scss, components/_admin-ui.scss. Behaviour: js/admin/admin.js. *@
+@{
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "en" : "pl";
+    var closure = await UnitOfWork.SiteClosures.FirstOrDefaultAsync(c => c.IsClosed);
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var userName = User.Identity?.Name ?? string.Empty;
+}
+<!DOCTYPE html>
+<html lang="@lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <title>@ViewData["Title"] · @L["AdminShell_Name"]</title>
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" />
+    <link rel="preload" href="~/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/fonts/inter-ce-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/fa-site.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="adm-body" data-admin>
+    <a href="#main-content" class="skip-to-content">@L["Accessibility_SkipToContent"]</a>
+
+    <div class="adm">
+        <aside class="adm-nav" id="adm-nav" aria-label="@L["AdminShell_Menu"]" data-admin-nav>
+            <div class="adm-nav__head">
+                <a class="adm-nav__brand" href="@Url.Action("Index", "Admin")">
+                    <img src="~/img/brand/kokomija-logo.png" alt="Kokomija" width="112" height="45" />
+                    <span>@L["AdminShell_Name"]</span>
+                </a>
+                <button type="button" class="adm-nav__close" aria-label="@L["AdminShell_CloseMenu"]" data-admin-nav-close>
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            @await Component.InvokeAsync("AdminNav")
+
+            @* "Zobacz sklep" lives in the top bar, in view on every screen *@
+            <div class="adm-nav__foot">
+                <div class="adm-nav__prefs">
+                    <nav class="adm-nav__langs" aria-label="@L["AdminShell_Language"]">
+                        <a href="@Url.Action("SetLanguage", "Home", new { culture = "pl-PL", returnUrl })" lang="pl" aria-current="@(lang == "pl" ? "true" : null)">PL</a>
+                        <a href="@Url.Action("SetLanguage", "Home", new { culture = "en-US", returnUrl })" lang="en" aria-current="@(lang == "en" ? "true" : null)">EN</a>
+                    </nav>
+                    <button type="button" class="theme-btn adm-nav__theme" data-theme-toggle
+                            data-label-dark="@L["Theme_ToDark"]" data-label-light="@L["Theme_ToLight"]" aria-label="@L["Theme_ToDark"]" title="@L["Theme_ToDark"]">
+                        <i class="fa-solid fa-sun theme-btn__icon theme-btn__icon--sun" aria-hidden="true"></i>
+                        <i class="fa-solid fa-moon theme-btn__icon theme-btn__icon--moon" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <form class="adm-nav__signout" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="adm-nav__link">
+                        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>@L["Account_Logout"]</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+        <div class="adm-scrim" data-admin-nav-close hidden></div>
+
+        <div class="adm-main">
+            <header class="adm-top">
+                <button type="button" class="adm-top__menu" aria-controls="adm-nav" aria-expanded="false" data-admin-nav-open>
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i><span>@L["AdminShell_Menu"]</span>
+                </button>
+                @if (closure != null)
+                {
+                    <a class="adm-closed" href="@Url.Action("Index", "AdminSettings")">
+                        <i class="fa-solid fa-store-slash" aria-hidden="true"></i>
+                        <span><strong>@L["AdminShell_ShopClosed"]</strong> @L["AdminShell_ShopClosedHint"]</span>
+                    </a>
+                }
+                <a class="adm-top__shop" href="/" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-store" aria-hidden="true"></i><span>@L["AdminShell_ViewShop"]</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+                <span class="adm-top__user" title="@userName"><i class="fa-regular fa-circle-user" aria-hidden="true"></i><span>@userName</span></span>
+            </header>
+
+            <main id="main-content" class="adm-content" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @* One confirm dialog for every destructive action: [data-confirm] on a form, link or button (js/admin/admin.js) *@
+    <dialog class="adm-confirm" aria-labelledby="adm-confirm-title" data-admin-confirm>
+        <form method="dialog" class="adm-confirm__box">
+            <span class="adm-confirm__mark" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <h2 class="adm-confirm__title" id="adm-confirm-title" data-admin-confirm-title>@L["AdminConfirm_Title"]</h2>
+            <p class="adm-confirm__text" data-admin-confirm-text></p>
+            <div class="adm-confirm__actions">
+                <button type="submit" value="cancel" class="adm-btn adm-btn--ghost" data-admin-confirm-cancel autofocus>@L["AdminConfirm_Cancel"]</button>
+                <button type="submit" value="ok" class="adm-btn adm-btn--danger" data-admin-confirm-ok>@L["AdminConfirm_Ok"]</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="~/js/antiforgery.js" asp-append-version="true"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/js/kk.js" asp-append-version="true"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script src="~/js/admin/admin.js" asp-append-version="true"></script>
+    <script src="~/js/admin/help.js" asp-append-version="true"></script>
+    <script src="~/js/admin/scan.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  
+  <!-- Treść Strony Głównej -->
+  <data name="MetaTitle" xml:space="preserve">
+    <value>Kokomija - Tekstylia i Moda Premium</value>
+  </data>
+  <data name="MetaDescription" xml:space="preserve">
+    <value>Bielizna i odzież damska i męska, pojedynczo i w wielopakach. Kup online w Kokomija: dostawa w Polsce i do wybranych krajów UE.</value>
+  </data>
+  
+  <!-- Banner Kuponów -->
+  <data name="Copy_Code" xml:space="preserve">
+    <value>Kopiuj kod</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Tekstylia i moda premium</value>
+  </data>
+  <data name="Departments" xml:space="preserve">
+    <value>Działy sklepu</value>
+  </data>
+  <data name="SeeCategory" xml:space="preserve">
+    <value>Zobacz: {0}</value>
+  </data>
+  <data name="SeeCategoryShort" xml:space="preserve">
+    <value>Zobacz kategorię</value>
+  </data>
+  <data name="FreeDeliveryFrom" xml:space="preserve">
+    <value>Darmowa dostawa od {0} zł</value>
+  </data>
+  <data name="CouponLabel" xml:space="preserve">
+    <value>Kod rabatowy</value>
+  </data>
+  <data name="CouponValidUntil" xml:space="preserve">
+    <value>Ważny do {0}</value>
+  </data>
+  <data name="CouponMinOrder" xml:space="preserve">
+    <value>przy zamówieniu od {0} zł</value>
+  </data>
+  <data name="CouponCopied" xml:space="preserve">
+    <value>Skopiowano</value>
+  </data>
+  <data name="NewArrivals" xml:space="preserve">
+    <value>Nowości</value>
+  </data>
+  <data name="SeeAll" xml:space="preserve">
+    <value>Zobacz wszystkie</value>
+  </data>
+  <data name="FactsLabel" xml:space="preserve">
+    <value>Zakupy w Kokomija</value>
+  </data>
+  <data name="FactsPacksTitle" xml:space="preserve">
+    <value>Pojedynczo albo w paczkach</value>
+  </data>
+  <data name="FactsPacksText" xml:space="preserve">
+    <value>Liczbę sztuk wybierasz na stronie produktu.</value>
+  </data>
+  <data name="FactsReturnsTitle" xml:space="preserve">
+    <value>Zwroty przez konto</value>
+  </data>
+  <data name="FactsReturnsText" xml:space="preserve">
+    <value>Zgłoszenie zwrotu ze zdjęciem w zakładce Zamówienia.</value>
+  </data>
+  <data name="FactsPaymentTitle" xml:space="preserve">
+    <value>Bezpieczna płatność</value>
+  </data>
+  <data name="FactsPaymentText" xml:space="preserve">
+    <value>Przez Stripe, w złotówkach.</value>
+  </data>
+  <data name="FactsShippingTitle" xml:space="preserve">
+    <value>Wysyłka do 8 krajów UE</value>
+  </data>
+  <data name="FactsShippingText" xml:space="preserve">
+    <value>Polska, Niemcy, Francja, Włochy, Hiszpania, Holandia, Belgia, Austria.</value>
+  </data>
+  <data name="B2BTitle" xml:space="preserve">
+    <value>Kupujesz dla firmy?</value>
+  </data>
+  <data name="B2BText" xml:space="preserve">
+    <value>Zweryfikuj NIP w swoim koncie, a zobaczysz ceny dla firm, minimalne ilości i produkty tylko dla firm.</value>
+  </data>
+  <data name="B2BCta" xml:space="preserve">
+    <value>Zweryfikuj NIP</value>
+  </data>
+</root>

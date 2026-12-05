@@ -1,0 +1,58 @@
+// ============================================
+// MOTION BASE
+// Page-to-page navigation inside the shop cross-fades (cross-document view transitions; browsers without them
+// just navigate). The header keeps its place instead of fading, and on the product page switching packs morphs
+// the photo and the title. Visitors who ask for less motion get none of it.
+// ============================================
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--kk-dur);
+  animation-timing-function: var(--kk-ease-out);
+}
+
+.site-header {
+  view-transition-name: site-header;
+}
+
+.pp-gallery {
+  view-transition-name: pp-gallery;
+}
+
+.pp-title {
+  view-transition-name: pp-title;
+}
+
+// The one global reduced-motion rule. New components read the duration tokens (zeroed in _tokens.scss); this
+// also stills the older pages' hard-coded animations, which is why it has to win over them.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// [data-reveal]: fades up once as it scrolls into view. Hidden only once js/kk.js has added .kk-reveal (so the
+// content is there without JS) and only for visitors who did not ask for less motion. One entrance per page.
+@include motion {
+  .kk-reveal [data-reveal] {
+    transition:
+      opacity var(--kk-dur-slow) var(--kk-ease-out),
+      transform var(--kk-dur-slow) var(--kk-ease-out);
+
+    &:not(.is-revealed) {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+}

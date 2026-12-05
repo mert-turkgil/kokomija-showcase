@@ -1,0 +1,184 @@
+@model Kokomija.Models.ViewModels.Blog.BlogIndexViewModel
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* The blog's list (BlogController.Index, built by BlogPageService): the newest article large, the rest in a grid.
+   A topic, a tag or a search narrows it; the address carries the choice, so every state can be linked and reloaded. *@
+@{
+    var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var narrowedBy = Model.Topic != null ? Model.Topic.Name
+        : !string.IsNullOrEmpty(Model.Tag) ? "#" + Model.Tag
+        : !string.IsNullOrEmpty(Model.Search) ? string.Format(L["Blog_ResultsFor"], Model.Search)
+        : null;
+    var title = narrowedBy != null ? $"{narrowedBy} · {L["Blog_Title"]}" : (string)L["Blog_Title"];
+    ViewData["Title"] = Model.Page > 1 ? $"{title} · {string.Format(L["Blog_PageN"], Model.Page)}" : title;
+    ViewData["MetaDescription"] = L["Blog_Subtitle"];
+    // A search or a tag is one visitor's question, not a page of its own
+    if (!string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Tag)) { ViewData["Robots"] = "noindex, follow"; }
+    var cardLevel = new ViewDataDictionary(ViewData) { { "Level", Model.IsNarrowed ? 3 : 2 } };
+}
+
+@section Meta {
+    @if (Model.Page > 1)
+    {
+        <link rel="prev" href="@Model.PageUrl(Model.Page - 1)">
+    }
+    @if (Model.Page < Model.Pages)
+    {
+        <link rel="next" href="@Model.PageUrl(Model.Page + 1)">
+    }
+}
+
+<div class="blog">
+    <div class="blog__shell">
+        <header class="blog__head">
+            <h1 class="blog__title">@L["Blog_Title"]</h1>
+            <p class="blog__intro">@L["Blog_Subtitle"]</p>
+            <form class="blog__search" action="@Model.BlogUrl" method="get" role="search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" name="search" value="@Model.Search" maxlength="100" enterkeyhint="search" autocomplete="off"
+                       placeholder="@L["Blog_SearchPlaceholder"]" aria-label="@L["Blog_SearchPlaceholder"]">
+                <button type="submit" class="kk-btn kk-btn--primary">@L["Blog_Search"]</button>
+            </form>
+        </header>
+
+        @if (Model.Topics.Count > 0)
+        {
+            <nav class="blog__topics" aria-label="@L["Blog_Topics"]">
+                <a class="blog__topic" href="@Model.BlogUrl" aria-current="@(Model.IsNarrowed ? null : "page")">@L["Blog_AllCategories"]</a>
+                @foreach (var topic in Model.Topics)
+                {
+                    <a class="blog__topic" href="@Model.TopicUrl(topic)" aria-current="@(Model.Topic?.Id == topic.Id ? "page" : null)">
+                        @topic.Name <span class="blog__topic-count">@topic.Articles</span>
+                    </a>
+                }
+            </nav>
+        }
+
+        @if (narrowedBy != null)
+        {
+            <div class="blog__result">
+                <h2 class="blog__result-title">@narrowedBy</h2>
+                <p class="blog__result-count">
+                    @string.Format(L[Kokomija.Services.Plurals.Key("Blog_Found", Model.Found, language)], Model.Found)
+                    <a class="blog__link" href="@Model.BlogUrl">@L["Blog_BackToAll"]</a>
+                </p>
+            </div>
+        }
+
+        @if (Model.Lead != null)
+        {
+            var lead = Model.Lead;
+            <article class="blog-lead">
+                <div class="blog-lead__media@(lead.Photo == null ? " is-empty" : null)">
+                    @if (lead.Photo != null)
+                    {
+                        <img kk-photo="@lead.Photo" sizes="@PhotoLayouts.BlogLead" alt="" fetchpriority="high" decoding="async" data-photo-missing="is-empty" />
+                    }
+                </div>
+                <div class="blog-lead__body">
+                    <h2 class="blog-lead__title"><a href="@lead.Url">@lead.Title</a></h2>
+                    @if (!string.IsNullOrEmpty(lead.Lead))
+                    {
+                        <p class="blog-lead__text">@lead.Lead</p>
+                    }
+                    <p class="bcard__meta">
+                        @if (!string.IsNullOrEmpty(lead.TopicName))
+                        {
+                            <span class="bcard__topic">@lead.TopicName</span>
+                        }
+                        @if (lead.Published is DateTime published)
+                        {
+                            <time datetime="@published.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@published.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)</time>
+                        }
+                        <span>@lead.ReadingMinutes @L["Blog_MinRead"]</span>
+                    </p>
+                    <p class="blog-lead__more">
+                        <span class="blog-lead__read">@L["Blog_Read"] <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                    </p>
+                </div>
+            </article>
+        }
+
+        @if (Model.Posts.Count > 0)
+        {
+            <ul class="blog__grid">
+                @foreach (var post in Model.Posts)
+                {
+                    <li><partial name="_BlogCard" model="post" view-data="cardLevel" /></li>
+                }
+            </ul>
+        }
+
+        @if (!Model.HasArticles)
+        {
+            <div class="blog__empty">
+                <h2 class="blog__empty-title">@L["Blog_NoneYet"]</h2>
+                <p>@L["Blog_NoneYetText"]</p>
+                <a class="kk-btn kk-btn--primary" href="@LocalizedUrl.GetProductsUrl()">@L["Blog_ToShop"]</a>
+            </div>
+        }
+        else if (Model.Found == 0)
+        {
+            <div class="blog__empty">
+                <h2 class="blog__empty-title">@L["Blog_NoPosts"]</h2>
+                <p>@(string.IsNullOrEmpty(Model.Search) ? L["Blog_NoneHere"] : L["Blog_NoPostsDesc"])</p>
+                <a class="kk-btn kk-btn--primary" href="@Model.BlogUrl">@L["Blog_BackToAll"]</a>
+            </div>
+        }
+
+        @if (Model.Pages > 1)
+        {
+            <nav class="blog__pages" aria-label="@L["Blog_Pages"]">
+                @if (Model.Page > 1)
+                {
+                    <a class="blog__page blog__page--step" href="@Model.PageUrl(Model.Page - 1)" rel="prev">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>@L["Blog_Prev"]</span>
+                    </a>
+                }
+                <ol class="blog__page-list">
+                    @foreach (var number in Model.PageNumbers())
+                    {
+                        if (number == 0)
+                        {
+                            <li class="blog__page-gap" aria-hidden="true">…</li>
+                        }
+                        else
+                        {
+                            <li>
+                                <a class="blog__page" href="@Model.PageUrl(number)" aria-current="@(number == Model.Page ? "page" : null)"
+                                   aria-label="@string.Format(L["Blog_PageN"], number)">@number</a>
+                            </li>
+                        }
+                    }
+                </ol>
+                @if (Model.Page < Model.Pages)
+                {
+                    <a class="blog__page blog__page--step" href="@Model.PageUrl(Model.Page + 1)" rel="next">
+                        <span>@L["Blog_Next"]</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                }
+            </nav>
+        }
+
+        @if (Model.Tags.Count > 0)
+        {
+            <section class="blog__tags" aria-labelledby="blog-tags-title">
+                <h2 class="blog__tags-title" id="blog-tags-title">@L["Blog_PopularTags"]</h2>
+                <ul class="blog-tags">
+                    @foreach (var tag in Model.Tags)
+                    {
+                        <li><a class="blog-tag" href="@Model.TagUrl(tag)" aria-current="@(Kokomija.Services.BlogText.HasTag(Model.Tag, tag) ? "page" : null)">#@tag</a></li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+</div>
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-blog.css" asp-append-version="true" />
+}

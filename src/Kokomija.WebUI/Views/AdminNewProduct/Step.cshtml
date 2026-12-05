@@ -1,0 +1,424 @@
+@model Kokomija.Models.ViewModels.Admin.ProductDraftStepViewModel
+@using System.Globalization
+@using Kokomija.Models.ViewModels.Admin
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One step of "Add a product" (AdminNewProductController): 1 photos, 2 name and description, 3 packs and prices,
+   4 sizes and colours, 5 stock, 6 preview and publish. Errors sit under their field. Behaviour: js/admin/product-new.js
+   (drop photos, autosave, live price per piece, fill stock). Styles: pages/_admin-product-new. *@
+@{
+    var d = Model.Data;
+    var step = Model.Step;
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+    string Money(decimal v) => v.ToString(v % 1 == 0 ? "C0" : "C2", pl);
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    string PackLabel(int q) => q <= 1 ? L["Draft_PackOne"] : string.Format(L["Draft_PackN"], q);
+    var autosave = step is >= 2 and <= 5;
+    var stepUrl = Url.Action("Step", new { id = Model.DraftId, step });
+    ViewData["Title"] = $"{L["AdminNav_AddProduct"]} · {L[$"Draft_Step{step}"]}";
+    var colourOptions = Model.Colors.ToDictionary(c => c.Id, c => SwatchColours.ToOption(c, L));
+}
+
+<div class="adm-new" data-product-new data-draft="@Model.DraftId">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@(string.IsNullOrWhiteSpace(d.NamePl) ? L["AdminNav_AddProduct"] : d.NamePl)</h1>
+            <p class="adm-head__lead">@L[$"Draft_StepLead{step}"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>@L["Draft_AllDrafts"]</a>
+        </div>
+    </header>
+
+    <nav aria-label="@L["Draft_StepsLabel"]">
+        <ol class="adm-steps">
+            @for (var i = 1; i <= ProductDraftStepViewModel.StepCount; i++)
+            {
+                var done = i < Model.ReachedStep && i != step;
+                <li class="@(done ? "is-done" : null)">
+                    @if (i <= Model.ReachedStep && i != step)
+                    {
+                        <a href="@Url.Action("Step", new { id = Model.DraftId, step = i })">
+                            <span class="adm-steps__n">@if (done) {<i class="fa-solid fa-check" aria-hidden="true"></i>} else {@i}</span>@L[$"Draft_Step{i}"]
+                        </a>
+                    }
+                    else
+                    {
+                        <span aria-current="@(i == step ? "step" : null)"><span class="adm-steps__n">@i</span>@L[$"Draft_Step{i}"]</span>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+
+    @if (Model.Notice != null)
+    {
+        <p class="adm-alert adm-alert--warn" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@Model.Notice</span></p>
+    }
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["Draft_FixFields"]</span></p>
+    }
+
+    @if (step < ProductDraftStepViewModel.StepCount)
+    {
+        <form method="post" action="@stepUrl" class="adm-form" enctype="@(step == 1 ? "multipart/form-data" : null)"
+              data-dirty-guard="@(autosave ? "true" : null)" data-autosave="@(autosave ? "true" : null)" novalidate>
+            @Html.AntiForgeryToken()
+
+            <section class="adm-panel">
+                @switch (step)
+                {
+                    case 1:
+                        <div class="adm-drop" data-drop>
+                            <input class="adm-drop__input" type="file" id="draft-photos" name="photos" multiple accept="image/jpeg,image/png,image/webp" data-drop-input />
+                            <label class="adm-drop__area" for="draft-photos">
+                                <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                                <strong>@L["Draft_DropTitle"]</strong>
+                                <span>@string.Format(L["Draft_DropHint"], ProductDraftService.MaxPhotoBytes / 1024 / 1024, ProductDraftService.MaxPhotos)</span>
+                            </label>
+                            <button type="submit" name="go" value="upload" class="adm-btn" data-drop-submit>
+                                <i class="fa-solid fa-upload" aria-hidden="true"></i>@L["Draft_UploadChosen"]
+                            </button>
+                        </div>
+
+                        if (d.Photos.Count == 0)
+                        {
+                            <div class="adm-empty">
+                                <i class="fa-regular fa-images" aria-hidden="true"></i>
+                                <p class="adm-empty__title">@L["Draft_NoPhotos"]</p>
+                                <p>@L["Draft_NoPhotosHint"]</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <ol class="adm-photos">
+                                @for (var i = 0; i < d.Photos.Count; i++)
+                                {
+                                    var photo = d.Photos[i];
+                                    <li class="adm-photos__item">
+                                        <img src="@photo.Url" alt="@string.Format(L["Draft_PhotoAlt"], i + 1)" width="200" height="250" loading="lazy" />
+                                        @if (i == 0)
+                                        {
+                                            <span class="adm-pill adm-pill--info adm-photos__main">@L["Draft_MainPhoto"]</span>
+                                        }
+                                        <div class="adm-photos__tools">
+                                            <button type="submit" class="adm-icon-btn" formaction="@Url.Action("Step", new { id = Model.DraftId, step, go = "left", photo = photo.File })"
+                                                    disabled="@(i == 0 ? "disabled" : null)" aria-label="@L["Draft_PhotoEarlier"]" title="@L["Draft_PhotoEarlier"]"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+                                            <button type="submit" class="adm-icon-btn" formaction="@Url.Action("Step", new { id = Model.DraftId, step, go = "right", photo = photo.File })"
+                                                    disabled="@(i == d.Photos.Count - 1 ? "disabled" : null)" aria-label="@L["Draft_PhotoLater"]" title="@L["Draft_PhotoLater"]"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                                            <button type="submit" class="adm-icon-btn adm-icon-btn--danger" formaction="@Url.Action("Step", new { id = Model.DraftId, step, go = "remove", photo = photo.File })"
+                                                    data-confirm="@L["Draft_PhotoRemoveConfirm"]" data-confirm-ok="@L["Draft_PhotoRemoveOk"]"
+                                                    aria-label="@L["Draft_PhotoRemove"]" title="@L["Draft_PhotoRemove"]"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                                        </div>
+                                    </li>
+                                }
+                            </ol>
+                        }
+                        break;
+
+                    case 2:
+                        <div class="adm-field">
+                            <label for="NamePl">@L["Draft_NameLabel"]</label>
+                            <p class="adm-field__hint" id="NamePl-hint">@L["Draft_NameHint"]</p>
+                            <input class="adm-input" id="NamePl" name="NamePl" value="@d.NamePl" maxlength="160" autocomplete="off"
+                                   aria-describedby="NamePl-hint@(Error("NamePl") != null ? " NamePl-error" : "")" aria-invalid="@(Error("NamePl") != null ? "true" : null)" />
+                            @if (Error("NamePl") is string e1) { <p class="adm-field__error" id="NamePl-error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+                        </div>
+
+                        <div class="adm-field">
+                            <label for="CategoryId">@L["Draft_CategoryLabel"]</label>
+                            <p class="adm-field__hint" id="CategoryId-hint">@L["Draft_CategoryHint"]</p>
+                            <select class="adm-select" id="CategoryId" name="CategoryId" aria-describedby="CategoryId-hint" aria-invalid="@(Error("CategoryId") != null ? "true" : null)">
+                                <option value="">@L["Draft_CategoryChoose"]</option>
+                                @foreach (var c in Model.Categories)
+                                {
+                                    <option value="@c.Id" selected="@(d.CategoryId == c.Id ? "selected" : null)">@c.Label</option>
+                                }
+                            </select>
+                            @if (Error("CategoryId") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+                        </div>
+
+                        <div class="adm-field">
+                            <label for="DescriptionPl">@L["Draft_DescriptionLabel"]</label>
+                            <p class="adm-field__hint" id="DescriptionPl-hint">@L["Draft_DescriptionHint"]</p>
+                            <textarea class="adm-textarea" id="DescriptionPl" name="DescriptionPl" rows="6" aria-describedby="DescriptionPl-hint"
+                                      aria-invalid="@(Error("DescriptionPl") != null ? "true" : null)">@d.DescriptionPl</textarea>
+                            @if (Error("DescriptionPl") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+                        </div>
+
+                        <details class="adm-fold" open="@(!string.IsNullOrWhiteSpace(d.NameEn) || !string.IsNullOrWhiteSpace(d.DescriptionEn) ? "open" : null)">
+                            <summary>@L["Draft_EnglishTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+                            <div class="adm-fold__body">
+                                <p class="adm-field__hint">@L["Draft_EnglishHint"]</p>
+                                <div class="adm-field">
+                                    <label for="NameEn">@L["Draft_NameEnLabel"]</label>
+                                    <input class="adm-input" id="NameEn" name="NameEn" value="@d.NameEn" maxlength="160" lang="en" autocomplete="off" />
+                                </div>
+                                <div class="adm-field">
+                                    <label for="DescriptionEn">@L["Draft_DescriptionEnLabel"]</label>
+                                    <textarea class="adm-textarea" id="DescriptionEn" name="DescriptionEn" rows="5" lang="en">@d.DescriptionEn</textarea>
+                                </div>
+                                <div>
+                                    <button type="button" class="adm-btn adm-btn--sm" data-translate data-translate-url="@Url.Action("TranslateContent", "AdminProduct")"
+                                            data-translate-failed="@L["Draft_TranslateFailed"]" data-translate-empty="@L["Draft_TranslateEmpty"]">
+                                        <i class="fa-solid fa-language" aria-hidden="true"></i>@L["Draft_TranslateNow"]
+                                    </button>
+                                </div>
+                            </div>
+                        </details>
+                        break;
+
+                    case 3:
+                        <input type="hidden" name="PacksPosted" value="1" />
+                        <fieldset class="adm-fieldset">
+                            <legend>@L["Draft_PacksLegend"]</legend>
+                            <p class="adm-field__hint">@L["Draft_PacksHint"]</p>
+                            @if (Error("Packs") is string ep) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@ep</p> }
+                            <div class="adm-packs">
+                                @foreach (var option in Model.PackOptions)
+                                {
+                                    var q = option.Quantity;
+                                    var chosen = d.Packs.FirstOrDefault(p => p.Quantity == q);
+                                    var priceError = Error($"Price_{q}");
+                                    <div class="adm-pack" data-pack="@q" data-pack-on="@(chosen != null ? "true" : "false")">
+                                        <label class="adm-check">
+                                            <input type="checkbox" name="Pack" value="@q" checked="@(chosen != null ? "checked" : null)" data-pack-toggle />
+                                            <span class="adm-check__text"><strong>@PackLabel(q)</strong></span>
+                                        </label>
+                                        <div class="adm-pack__price" data-pack-fields>
+                                            <label class="adm-field__label" for="Price_@q">@L["Draft_PriceLabel"]</label>
+                                            <div class="adm-unit">
+                                                <input class="adm-input" id="Price_@q" name="Price_@q" type="text" inputmode="decimal" value="@chosen?.Price?.ToString("0.##", pl)"
+                                                       placeholder="0,00" aria-invalid="@(priceError != null ? "true" : null)" data-pack-price />
+                                                <span>zł</span>
+                                            </div>
+                                            <p class="adm-field__hint" data-per-piece data-per-piece-text="@L["Draft_PerPiece"]" data-quantity="@q">
+                                                @if (q > 1 && chosen?.Price > 0) { @string.Format(L["Draft_PerPiece"], Money(CheckoutPricing.PricePerPiece(chosen.Price.Value, q))) }
+                                            </p>
+                                            @if (priceError != null) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@priceError</p> }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <details class="adm-fold" open="@(d.ForBusiness ? "open" : null)">
+                            <summary>@L["Draft_BusinessTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+                            <div class="adm-fold__body">
+                                <label class="adm-check">
+                                    <input type="checkbox" name="ForBusiness" value="true" checked="@(d.ForBusiness ? "checked" : null)" data-business-toggle />
+                                    <span class="adm-check__text"><strong>@L["Draft_ForBusiness"]</strong><span>@L["Draft_ForBusinessHint"]</span></span>
+                                </label>
+                                <div class="adm-business" data-business-fields>
+                                    @foreach (var option in Model.PackOptions)
+                                    {
+                                        var q = option.Quantity;
+                                        var chosen = d.Packs.FirstOrDefault(p => p.Quantity == q);
+                                        <div class="adm-field" data-business-pack="@q">
+                                            <label for="BusinessPrice_@q">@string.Format(L["Draft_BusinessPriceLabel"], PackLabel(q))</label>
+                                            <div class="adm-unit">
+                                                <input class="adm-input" id="BusinessPrice_@q" name="BusinessPrice_@q" type="text" inputmode="decimal"
+                                                       value="@chosen?.BusinessPrice?.ToString("0.##", pl)" placeholder="0,00" aria-invalid="@(Error($"BusinessPrice_{q}") != null ? "true" : null)" />
+                                                <span>zł</span>
+                                            </div>
+                                            @if (Error($"BusinessPrice_{q}") is string eb) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@eb</p> }
+                                        </div>
+                                    }
+                                    <div class="adm-field adm-field--wide">
+                                        <label for="MinBusinessQuantity">@L["Draft_MinBusinessLabel"]</label>
+                                        <p class="adm-field__hint">@L["Draft_MinBusinessHint"]</p>
+                                        <div class="adm-unit adm-unit--short">
+                                            <input class="adm-input" id="MinBusinessQuantity" name="MinBusinessQuantity" type="number" min="0" step="1" inputmode="numeric" value="@d.MinBusinessQuantity" />
+                                            <span>@L["Draft_PiecesShort"]</span>
+                                        </div>
+                                        @if (Error("MinBusinessQuantity") is string em) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@em</p> }
+                                    </div>
+                                    <label class="adm-check">
+                                        <input type="checkbox" name="BusinessOnly" value="true" checked="@(d.BusinessOnly ? "checked" : null)" />
+                                        <span class="adm-check__text"><strong>@L["Draft_BusinessOnly"]</strong><span>@L["Draft_BusinessOnlyHint"]</span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </details>
+                        break;
+
+                    case 4:
+                        <input type="hidden" name="ChoicesPosted" value="1" />
+                        <fieldset class="adm-fieldset">
+                            <legend>@L["Draft_SizesLegend"]</legend>
+                            <p class="adm-field__hint">@L["Draft_SizesHint"]</p>
+                            <button type="button" class="adm-btn adm-btn--sm adm-check-all" data-check-all hidden>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i>@L["Draft_SizesAll"]
+                            </button>
+                            <div class="adm-chips">
+                                @foreach (var size in Model.Sizes)
+                                {
+                                    <label class="adm-chip">
+                                        <input type="checkbox" name="SizeIds" value="@size.Id" checked="@(d.SizeIds.Contains(size.Id) ? "checked" : null)" />
+                                        <span>@size.Name</span>
+                                    </label>
+                                }
+                            </div>
+                            @if (Error("SizeIds") is string es) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@es</p> }
+                        </fieldset>
+
+                        <fieldset class="adm-fieldset">
+                            <legend>@L["Draft_ColorsLegend"]</legend>
+                            <p class="adm-field__hint">@L["Draft_ColorsHint"]</p>
+                            <div class="adm-chips">
+                                @foreach (var colour in Model.Colors)
+                                {
+                                    var option = colourOptions[colour.Id];
+                                    <label class="adm-chip">
+                                        <input type="checkbox" name="ColorIds" value="@colour.Id" checked="@(d.ColorIds.Contains(colour.Id) ? "checked" : null)" />
+                                        <span><i class="adm-chip__dot" style="--swatch: @(option.Hex ?? "transparent")" aria-hidden="true"></i>@option.Name</span>
+                                    </label>
+                                }
+                            </div>
+                            @if (Error("ColorIds") is string ec) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@ec</p> }
+                        </fieldset>
+                        break;
+
+                    case 5:
+                        var sizes = Model.Sizes.Where(s => d.SizeIds.Contains(s.Id)).ToList();
+                        var colours = Model.Colors.Where(c => d.ColorIds.Contains(c.Id)).ToList();
+                        if (Error("Stock") is string est) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@est</p> }
+                        foreach (var pack in d.Packs)
+                        {
+                            <section class="adm-stock-grid" data-stock-pack="@pack.Quantity" aria-labelledby="stock-@pack.Quantity">
+                                <div class="adm-stock-grid__head">
+                                    <h2 class="adm-panel__title" id="stock-@pack.Quantity">@PackLabel(pack.Quantity)</h2>
+                                    <div class="adm-stock-grid__fill">
+                                        <label for="fill-@pack.Quantity">@L["Draft_FillAll"]</label>
+                                        <input class="adm-input" id="fill-@pack.Quantity" type="number" min="0" step="1" inputmode="numeric" data-fill-value />
+                                        <button type="button" class="adm-btn adm-btn--sm" data-fill>@L["Draft_FillAllButton"]</button>
+                                    </div>
+                                </div>
+                                <div class="adm-table-wrap">
+                                    <table class="adm-table adm-stock-grid__table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">@L["Draft_Colour"]</th>
+                                                @foreach (var size in sizes) { <th scope="col" class="is-num">@size.Name</th> }
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var colour in colours)
+                                            {
+                                                var option = colourOptions[colour.Id];
+                                                <tr>
+                                                    <th scope="row"><span class="adm-stock-grid__colour"><i class="adm-chip__dot" style="--swatch: @(option.Hex ?? "transparent")" aria-hidden="true"></i>@option.Name</span></th>
+                                                    @foreach (var size in sizes)
+                                                    {
+                                                        var key = $"Stock_{pack.Quantity}_{size.Id}_{colour.Id}";
+                                                        <td class="is-num">
+                                                            <input class="adm-input adm-stock-grid__input" type="number" min="0" max="100000" step="1" inputmode="numeric"
+                                                                   name="@key" value="@d.StockFor(pack.Quantity, size.Id, colour.Id)"
+                                                                   aria-label="@string.Format(L["Draft_StockCell"], PackLabel(pack.Quantity), option.Name, size.Name)" />
+                                                        </td>
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        }
+                        break;
+                }
+            </section>
+
+            <div class="adm-actionbar">
+                <span class="adm-actionbar__status" role="status" aria-live="polite" data-autosave-status
+                      data-saving="@L["Draft_Saving"]" data-saved="@L["Draft_SavedNow"]" data-save-failed="@L["Draft_SaveFailed"]">
+                    @if (autosave) { @L["Draft_AutosaveHint"] }
+                </span>
+                <div class="adm-actionbar__end">
+                    @if (step > 1)
+                    {
+                        <button type="submit" name="go" value="back" class="adm-btn adm-btn--ghost"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["Draft_Back"]</button>
+                    }
+                    <button type="submit" name="go" value="save" class="adm-btn">@L["Draft_SaveForLater"]</button>
+                    <button type="submit" name="go" value="next" class="adm-btn adm-btn--primary">@L["Draft_Next"]<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </form>
+    }
+    else
+    {
+        var category = Model.Categories.FirstOrDefault(c => c.Id == d.CategoryId);
+        var sizes = Model.Sizes.Where(s => d.SizeIds.Contains(s.Id)).ToList();
+        var colours = Model.Colors.Where(c => d.ColorIds.Contains(c.Id)).ToList();
+        var combos = sizes.Count * colours.Count;
+        var empty = d.Packs.Sum(p => sizes.Sum(s => colours.Count(c => d.StockFor(p.Quantity, s.Id, c.Id) == 0)));
+
+        <div class="adm-preview">
+            <section class="adm-panel adm-preview__card" aria-labelledby="preview-card">
+                <h2 class="adm-panel__title" id="preview-card">@L["Draft_PreviewCard"]</h2>
+                <div class="adm-preview__shelf">
+                    @if (d.Photos.Count > 0)
+                    {
+                        <img src="@d.Photos[0].Url" alt="" width="320" height="400" />
+                    }
+                    else
+                    {
+                        <span class="adm-preview__nophoto"><i class="fa-solid fa-shirt" aria-hidden="true"></i></span>
+                    }
+                    <p class="adm-preview__name">@d.NamePl</p>
+                    <ul class="adm-preview__packs">
+                        @foreach (var pack in d.Packs)
+                        {
+                            <li><span>@PackLabel(pack.Quantity)</span><strong>@Money(pack.Price ?? 0)</strong></li>
+                        }
+                    </ul>
+                </div>
+            </section>
+
+            <section class="adm-panel adm-preview__summary" aria-labelledby="preview-summary">
+                <h2 class="adm-panel__title" id="preview-summary">@L["Draft_PreviewSummary"]</h2>
+                <dl class="adm-summary">
+                    <div><dt>@L["Draft_Step1"]</dt><dd>@string.Format(L["Draft_PhotoCount"], d.Photos.Count)</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 1 })">@L["Draft_Change"]</a></div>
+                    <div><dt>@L["Draft_CategoryLabel"]</dt><dd>@(category?.Label ?? "—")</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 2 })">@L["Draft_Change"]</a></div>
+                    <div><dt>@L["Draft_DescriptionLabel"]</dt><dd class="adm-summary__text">@d.DescriptionPl</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 2 })">@L["Draft_Change"]</a></div>
+                    <div><dt>@L["Draft_EnglishTitle"]</dt><dd>@(string.IsNullOrWhiteSpace(d.NameEn) ? L["Draft_EnglishAuto"] : d.NameEn)</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 2 })">@L["Draft_Change"]</a></div>
+                    <div>
+                        <dt>@L["Draft_Step3"]</dt>
+                        <dd>@string.Join(", ", d.Packs.Select(p => $"{PackLabel(p.Quantity)}: {Money(p.Price ?? 0)}"))@if (d.ForBusiness) {<br />@L["Draft_ForBusiness"]@(d.BusinessOnly ? " (" + L["Draft_BusinessOnly"] + ")" : "")}</dd>
+                        <a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 3 })">@L["Draft_Change"]</a>
+                    </div>
+                    <div><dt>@L["Draft_SizesLegend"]</dt><dd>@string.Join(", ", sizes.Select(s => s.Name))</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 4 })">@L["Draft_Change"]</a></div>
+                    <div><dt>@L["Draft_ColorsLegend"]</dt><dd>@string.Join(", ", colours.Select(c => colourOptions[c.Id].Name))</dd><a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 4 })">@L["Draft_Change"]</a></div>
+                    <div>
+                        <dt>@L["Draft_Step5"]</dt>
+                        <dd>@string.Join(", ", d.Packs.Select(p => $"{PackLabel(p.Quantity)}: {sizes.Sum(s => colours.Sum(c => d.StockFor(p.Quantity, s.Id, c.Id)))} {L["Draft_PiecesShort"]}"))</dd>
+                        <a class="adm-link" href="@Url.Action("Step", new { id = Model.DraftId, step = 5 })">@L["Draft_Change"]</a>
+                    </div>
+                </dl>
+
+                @if (d.Photos.Count == 0 || empty > 0 || string.IsNullOrWhiteSpace(d.NameEn))
+                {
+                    <ul class="adm-checks">
+                        @if (d.Photos.Count == 0) { <li class="adm-checks__warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>@L["Draft_CheckNoPhotos"]</li> }
+                        @if (empty > 0) { <li class="adm-checks__warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>@string.Format(L["Draft_CheckEmptyStock"], empty, combos * d.Packs.Count)</li> }
+                        @if (string.IsNullOrWhiteSpace(d.NameEn)) { <li><i class="fa-solid fa-language" aria-hidden="true"></i>@L["Draft_CheckTranslate"]</li> }
+                    </ul>
+                }
+
+                <form method="post" action="@Url.Action("Publish", new { id = Model.DraftId })" class="adm-preview__publish"
+                      data-confirm="@string.Format(L["Draft_PublishConfirm"], d.Packs.Count)" data-confirm-ok="@L["Draft_PublishOk"]"
+                      data-confirm-title="@L["Draft_PublishTitle"]" data-confirm-tone="primary">
+                    @Html.AntiForgeryToken()
+                    <a class="adm-btn adm-btn--ghost" href="@Url.Action("Step", new { id = Model.DraftId, step = 5 })"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["Draft_Back"]</a>
+                    <button type="submit" class="adm-btn adm-btn--primary" data-busy><i class="fa-solid fa-store" aria-hidden="true"></i>@L["Draft_Publish"]</button>
+                </form>
+                <p class="adm-field__hint">@L["Draft_PublishHint"]</p>
+            </section>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/admin/product-new.js" asp-append-version="true"></script>
+}

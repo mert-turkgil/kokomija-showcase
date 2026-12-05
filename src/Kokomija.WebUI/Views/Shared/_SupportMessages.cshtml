@@ -1,0 +1,28 @@
+@model Kokomija.Models.ViewModels.Support.SupportMessagesViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* One conversation, for the customer and for staff. Text is encoded, and line breaks are kept by the style. Styles: components/_support-thread. *@
+<ol class="support-thread">
+    @foreach (var message in Model.Messages)
+    {
+        <li class="support-thread__message @(message.IsFromStaff ? "is-shop" : null)">
+            <p class="support-thread__who">
+                <strong>@(message.IsFromStaff ? L["Support_FromShop"] : message.AuthorName)</strong>
+                <time datetime="@message.CreatedAt.ToString("o")">@ShopClock.ToShopTime(message.CreatedAt).ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture)</time>
+            </p>
+            <p class="support-thread__text">@message.Text</p>
+            @if (message.Attachments.Count > 0)
+            {
+                <ul class="support-thread__photos">
+                    @foreach (var photo in message.Attachments)
+                    {
+                        var url = Url.Action("Photo", "Support", new { id = photo.Id, token = Model.Token });
+                        <li><a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@L["Support_PhotoAlt"]" loading="lazy" width="96" height="96" /></a></li>
+                    }
+                </ul>
+            }
+        </li>
+    }
+</ol>

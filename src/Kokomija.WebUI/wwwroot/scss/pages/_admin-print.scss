@@ -1,0 +1,503 @@
+// ============================================
+// PRINT PAGES: barcode labels (AdminLabels/Print) and the packing list (AdminOrders/PackingSlip)
+// Their own documents, always light. On screen they show the paper; printed, only the paper.
+// ============================================
+
+@page sheet-a4 {
+  size: A4;
+  margin: 0;
+}
+
+@page thermal-t58 {
+  size: 58mm 40mm;
+  margin: 0;
+}
+
+@page thermal-t50 {
+  size: 50mm 30mm;
+  margin: 0;
+}
+
+@page packing {
+  size: A4;
+  margin: 12mm;
+}
+
+.kk-print {
+  margin: 0;
+  padding: var(--kk-space-4);
+  background-color: var(--kk-surface-sunken);
+  color: var(--kk-ink);
+  font-family: var(--kk-font-body);
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-2) var(--kk-space-4);
+    max-width: 210mm;
+    margin: 0 auto var(--kk-space-4);
+
+    p {
+      margin: 0;
+      font-size: var(--kk-text-sm);
+    }
+  }
+
+  &__warn {
+    color: var(--kk-warning);
+    font-weight: 600;
+  }
+
+  @media print {
+    padding: 0;
+    background: none;
+
+    &__bar {
+      display: none;
+    }
+  }
+}
+
+// ---------- Labels ----------
+.kk-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 70mm);
+  grid-template-rows: repeat(8, 37mm);
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto var(--kk-space-4);
+  padding: 0.5mm 0;
+  box-sizing: border-box;
+  background-color: var(--kk-qr-paper);
+  page: sheet-a4;
+  break-after: page;
+
+  @media print {
+    margin: 0;
+  }
+}
+
+.kk-thermal {
+  display: grid;
+  justify-content: center;
+  gap: var(--kk-space-3);
+
+  &--t58 .kk-label {
+    width: 58mm;
+    height: 40mm;
+    page: thermal-t58;
+  }
+
+  &--t50 .kk-label {
+    width: 50mm;
+    height: 30mm;
+    padding: 1.5mm 2mm;
+    font-size: 6pt;
+    page: thermal-t50;
+  }
+
+  .kk-label {
+    background-color: var(--kk-qr-paper);
+    break-after: page;
+  }
+
+  @media print {
+    display: block;
+  }
+}
+
+.kk-label {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2mm 3mm;
+  box-sizing: border-box;
+  color: var(--kk-ink);
+  font-size: 7pt;
+  line-height: 1.2;
+
+  // The cells show on screen, so staff see where the sheet cuts; the printer never draws them
+  @media screen {
+    outline: 1px dashed var(--kk-line);
+    outline-offset: -1px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &__name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-weight: 700;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+  }
+
+  &__price {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &__code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 22mm;
+    }
+  }
+
+  &__sku {
+    overflow: hidden;
+    color: var(--kk-ink-muted);
+    font-size: 6pt;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ---------- Packing list ----------
+.kk-slip {
+  max-width: 186mm;
+  margin: 0 auto;
+  padding: 12mm;
+  background-color: var(--kk-qr-paper);
+  font-size: 10pt;
+  page: packing;
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8mm;
+    padding-bottom: 5mm;
+    border-bottom: 1px solid var(--kk-line-strong);
+  }
+
+  &__shop {
+    font-family: var(--kk-font-display);
+    font-size: 14pt;
+    font-weight: 600;
+  }
+
+  &__address {
+    white-space: pre-line;
+  }
+
+  &__order {
+    text-align: end;
+
+    h1 {
+      font-family: var(--kk-font-display);
+      font-size: 16pt;
+    }
+  }
+
+  // About 0.3 mm a bar for a 23-character order number: what a scanner reads easily
+  &__barcode svg {
+    display: block;
+    width: 90mm;
+    height: 14mm;
+    margin: 2mm 0 0 auto;
+  }
+
+  &__to {
+    margin: 6mm 0;
+    line-height: 1.5;
+
+    h2 {
+      margin-bottom: 1mm;
+      color: var(--kk-ink-muted);
+      font-size: 9pt;
+      text-transform: none;
+    }
+  }
+
+  &__method {
+    margin-top: 2mm;
+    font-weight: 600;
+  }
+
+  &__items {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 2.5mm 2mm;
+      border-bottom: 1px solid var(--kk-line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--kk-ink-muted);
+      font-size: 9pt;
+      font-weight: 600;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+
+    tfoot td {
+      border-bottom: 0;
+      font-weight: 700;
+    }
+  }
+
+  &__tick {
+    width: 8mm;
+  }
+
+  &__box {
+    display: inline-block;
+    width: 4.5mm;
+    height: 4.5mm;
+    border: 1.5px solid var(--kk-ink);
+  }
+
+  // On a screen the box is a real one to tick while packing; on paper it stays an empty square to tick by hand
+  &__check {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--kk-touch);
+    min-height: var(--kk-touch);
+    margin: -2.5mm 0;
+    cursor: pointer;
+
+    .kk-slip__box {
+      display: none;
+    }
+  }
+
+  &__input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--kk-primary);
+    cursor: pointer;
+  }
+
+  tbody tr:has(.kk-slip__input:checked) td:not(.kk-slip__tick) {
+    color: var(--kk-ink-muted);
+    text-decoration: line-through;
+  }
+
+  &__times {
+    display: none;
+  }
+
+  &__sku {
+    color: var(--kk-ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__qty {
+    width: 18mm;
+    text-align: end !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__note {
+    margin-top: 6mm !important;
+    color: var(--kk-ink-muted);
+  }
+
+  &__sign {
+    margin-top: 10mm !important;
+  }
+
+  @media print {
+    max-width: none;
+    padding: 0;
+
+    &__input {
+      display: none;
+    }
+
+    &__check .kk-slip__box {
+      display: inline-block;
+    }
+
+    tbody tr:has(.kk-slip__input:checked) td:not(.kk-slip__tick) {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  // A phone (screen only, paper keeps the A4 table): one card per line, the count large, text at reading size
+  @media screen and (max-width: 40rem) {
+    padding: var(--kk-space-4);
+    font-size: 1rem;
+
+    &__head {
+      flex-direction: column;
+      gap: var(--kk-space-3);
+    }
+
+    &__order {
+      text-align: start;
+    }
+
+    &__barcode svg {
+      width: 100%;
+      max-width: 90mm;
+      margin: var(--kk-space-2) 0 0;
+    }
+
+    &__to h2,
+    &__items th {
+      font-size: var(--kk-text-sm);
+    }
+
+    &__items {
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      tbody tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 var(--kk-space-2);
+        padding: var(--kk-space-2) 0;
+        border-bottom: 1px solid var(--kk-line);
+      }
+
+      tbody td {
+        padding: 0;
+        border: 0;
+      }
+
+      tfoot tr {
+        display: flex;
+        justify-content: space-between;
+        padding-top: var(--kk-space-3);
+      }
+
+      tfoot td {
+        padding: 0;
+
+        &:first-child {
+          display: none;
+        }
+      }
+    }
+
+    &__tick {
+      grid-row: span 2;
+      width: auto;
+    }
+
+    &__check {
+      margin: 0;
+    }
+
+    &__name {
+      grid-column: 2;
+      overflow-wrap: anywhere;
+    }
+
+    &__sku {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: var(--kk-text-sm);
+      overflow-wrap: anywhere;
+    }
+
+    &__qty {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      width: auto;
+      font-size: var(--kk-text-xl);
+      font-weight: 700;
+    }
+
+    tfoot &__qty {
+      font-size: inherit;
+    }
+
+    &__times {
+      display: inline;
+      margin-inline-end: 0.1em;
+      color: var(--kk-ink-muted);
+      font-weight: 400;
+    }
+  }
+}
+
+@media screen and (max-width: 40rem) {
+  .kk-print {
+    padding: 0;
+
+    &__bar {
+      margin: 0;
+      padding: var(--kk-space-3) var(--kk-space-4);
+    }
+  }
+}
+
+// ---------- Choosing labels (AdminLabels/Index) ----------
+.adm-labels {
+  &__layouts {
+    display: grid;
+    gap: var(--kk-space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: var(--kk-space-2);
+      font-weight: 600;
+    }
+  }
+
+  &__fill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kk-space-3);
+    font-weight: 600;
+  }
+
+  &__count {
+    width: 6rem;
+    min-width: 0;
+  }
+
+  &__pack {
+    display: block;
+    color: var(--kk-ink-muted);
+  }
+
+  &__nocode {
+    color: var(--kk-warning);
+    white-space: normal;
+  }
+}

@@ -1,0 +1,15 @@
+@model List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>
+@inject Kokomija.Services.ILocalizationService L
+
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+@* Side-by-side language choice for the mobile drawer: one tap, no menu to open. *@
+<nav class="lang-inline" aria-label="@L.GetString("Language", "Common")">
+    @foreach (var culture in Model)
+    {
+        <a class="lang-inline__option" lang="@culture.Value" aria-current="@(culture.Selected ? "true" : null)"
+           href="@Url.Action("SetLanguage", "Home", new { culture = culture.Value, returnUrl })">@culture.Text</a>
+    }
+</nav>

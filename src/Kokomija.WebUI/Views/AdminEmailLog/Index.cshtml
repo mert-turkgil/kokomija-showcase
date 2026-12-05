@@ -1,0 +1,170 @@
+@model Kokomija.Models.ViewModels.Admin.AdminEmailLogViewModel
+@using System.Globalization
+@using Kokomija.Entity
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Wysłane e-maile (AdminEmailLogController): every e-mail the shop tried to send. A message's text is never shown here.
+   Styles: components/_admin-ui (table that stacks on a phone, pills), pages/_admin-catalogue (adm-mail). *@
+@{
+    ViewData["Title"] = L["AdminNav_EmailLog"];
+    string When(DateTime utc) => ShopClock.ToShopTime(utc).ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+
+<div class="adm-orders">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_EmailLog"]</h1>
+            <p class="adm-head__lead">@L["AdminEmailLog_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("emaillog")" />
+
+    @if (TempData["EmailLogNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["EmailLogError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    @if (Model.Resendable > 0)
+    {
+        <div class="adm-alert adm-alert--warn adm-mail__waiting">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+                <p class="adm-mail__waiting-text">@string.Format(L[Plurals.Key("AdminEmailLog_Waiting", Model.Resendable, language)], Model.Resendable)</p>
+                <form asp-action="ResendAll" method="post"
+                      data-confirm="@string.Format(L[Plurals.Key("AdminEmailLog_ResendAllConfirm", Model.Resendable, language)], Model.Resendable)" data-confirm-ok="@L["AdminEmailLog_ResendAll"]" data-confirm-tone="primary">
+                    <button type="submit" class="adm-btn adm-btn--sm adm-btn--primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>@L["AdminEmailLog_ResendAll"]</button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <section class="adm-panel" aria-labelledby="mail-test">
+        <h2 class="adm-panel__title" id="mail-test">@L["AdminEmailLog_TestTitle"]</h2>
+        @if (Model.Server != null)
+        {
+            <p class="adm-field__hint">@Model.Server</p>
+        }
+        else
+        {
+            <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEmailLog_NoServer"]</span></p>
+        }
+        <form class="adm-mail__test" asp-action="Test" method="post">
+            <div class="adm-field">
+                <label for="mail-test-to">@L["AdminEmailLog_TestTo"]</label>
+                <input class="adm-input" id="mail-test-to" name="to" type="email" value="@Model.Me" autocomplete="email" maxlength="320" />
+            </div>
+            <button type="submit" class="adm-btn adm-btn--ghost"><i class="fa-regular fa-envelope" aria-hidden="true"></i>@L["AdminEmailLog_TestSend"]</button>
+        </form>
+    </section>
+
+    <nav class="adm-order-tabs" aria-label="@L["AdminOrders_TabsLabel"]">
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "all" })" aria-current="@(Model.Tab == "all" ? "page" : null)">@L["AdminEmailLog_TabAll"] <span>@Model.All</span></a>
+        <a class="adm-order-tabs__link" href="@Url.Action("Index", new { tab = "failed" })" aria-current="@(Model.Tab == "failed" ? "page" : null)">@L["AdminEmailLog_TabFailed"] <span>@Model.Failed</span></a>
+    </nav>
+
+    <section class="adm-panel adm-panel--flush" aria-label="@L["AdminNav_EmailLog"]">
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="adm-empty">
+                <i class="fa-regular fa-envelope-open" aria-hidden="true"></i>
+                <p class="adm-empty__title">@(Model.Tab == "failed" ? L["AdminEmailLog_EmptyFailed"] : L["AdminEmailLog_Empty"])</p>
+                <p>@L["AdminEmailLog_EmptyHint"]</p>
+            </div>
+        }
+        else
+        {
+            <div class="adm-table-wrap">
+                <table class="adm-table adm-table--stack adm-mail">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminEmailLog_Subject"]</th>
+                            <th scope="col">@L["AdminEmailLog_To"]</th>
+                            <th scope="col">@L["AdminEmailLog_When"]</th>
+                            <th scope="col">@L["AdminEmailLog_State"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <th scope="row" class="adm-mail__subject">
+                                    @row.Subject
+                                    @if (row.Developer)
+                                    {
+                                        <span class="adm-mail__note">@L["AdminEmailLog_ToDeveloper"]</span>
+                                    }
+                                </th>
+                                <td data-label="@L["AdminEmailLog_To"]" class="adm-mail__to">@row.Recipient</td>
+                                <td data-label="@L["AdminEmailLog_When"]" class="is-muted">@When(row.CreatedAt)</td>
+                                <td data-label="@L["AdminEmailLog_State"]">
+                                    @if (row.ResentAt is DateTime resent)
+                                    {
+                                        <span class="adm-pill">@L["AdminEmailLog_StateResent"]</span>
+                                        <span class="adm-mail__note">@When(resent)</span>
+                                    }
+                                    else if (row.Status == EmailLogStatus.Sent)
+                                    {
+                                        <span class="adm-pill adm-pill--ok">@L["AdminEmailLog_StateSent"]</span>
+                                    }
+                                    else if (row.Status == EmailLogStatus.Failed)
+                                    {
+                                        <span class="adm-pill adm-pill--danger">@L["AdminEmailLog_StateFailed"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="adm-pill adm-pill--info">@L["AdminEmailLog_StateSending"]</span>
+                                    }
+
+                                    @if (row.Status == EmailLogStatus.Failed && row.ResentAt == null)
+                                    {
+                                        @if (!string.IsNullOrEmpty(row.Error))
+                                        {
+                                            <p class="adm-mail__error">@row.Error</p>
+                                        }
+                                        @if (row.CanResend)
+                                        {
+                                            <form asp-action="Resend" asp-route-id="@row.Id" method="post">
+                                                <input type="hidden" name="tab" value="@Model.Tab" />
+                                                <input type="hidden" name="page" value="@Model.Page" />
+                                                <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>@L["AdminEmailLog_Resend"]</button>
+                                            </form>
+                                        }
+                                        else if (row.Sensitive)
+                                        {
+                                            <p class="adm-mail__note">@L["AdminEmailLog_SensitiveNote"]</p>
+                                        }
+                                        else
+                                        {
+                                            <p class="adm-mail__note">@L["AdminEmailLog_TooOld"]</p>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (Model.Pages > 1)
+    {
+        <nav class="adm-pager" aria-label="@L["AdminProducts_Pages"]">
+            @if (Model.Page > 1)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page - 1 })">@L["AdminProducts_Previous"]</a>
+            }
+            <span>@string.Format(L["AdminProducts_PageOf"], Model.Page, Model.Pages)</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="adm-btn adm-btn--sm" href="@Url.Action("Index", new { tab = Model.Tab, page = Model.Page + 1 })">@L["AdminProducts_Next"]</a>
+            }
+        </nav>
+    }
+</div>

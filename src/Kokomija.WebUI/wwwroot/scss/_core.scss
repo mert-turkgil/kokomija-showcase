@@ -1,0 +1,13 @@
+// ============================================
+// KOKOMIJA - Core styles for the admin (admin.scss): tokens, the full Bootstrap and the shared core.
+// The shop builds its own smaller base (shop.scss); page styles live in their entry files.
+// ============================================
+
+@import 'variables';
+@import 'tokens';
+@import '../lib/bootstrap/scss/bootstrap';
+@import 'core-shared';
+
+// Components the shop loads on its own pages only (shop-home, shop-account)
+@import 'components/campaign';
+@import 'components/support-thread';

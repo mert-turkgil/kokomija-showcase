@@ -1,0 +1,146 @@
+@model Kokomija.Models.ViewModels.Layout.SiteFooterViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    var isSignedIn = User?.Identity?.IsAuthenticated == true;
+    var newTab = L["Footer_OpensNewTab"];
+}
+
+<footer class="site-footer">
+    <div class="site-container">
+        <div class="site-footer__top">
+            <div class="site-footer__brand">
+                <a class="site-logo site-logo--footer" href="@LocalizedUrl.GetHomeUrl()" aria-label="@L["Nav_HomeLabel"]">
+                    <img class="site-logo__img" src="~/img/brand/kokomija-logo.png" alt="Kokomija" width="322" height="192" loading="lazy" asp-append-version="true" />
+                </a>
+                <p class="site-footer__about">@L.GetString("Brand_Description", "Footer")</p>
+                <ul class="social" aria-label="@L["Footer_SocialLabel"]">
+                    <li>
+                        <a class="social__link" href="https://www.facebook.com/profile.php?id=100083682102525" target="_blank" rel="noopener noreferrer">
+                            <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
+                            <span class="visually-hidden">Facebook @newTab</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="social__link" href="https://www.instagram.com/kokomija.pl/" target="_blank" rel="noopener noreferrer">
+                            <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+                            <span class="visually-hidden">Instagram @newTab</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <section class="newsletter" aria-labelledby="newsletterTitle">
+                <h2 class="newsletter__title" id="newsletterTitle">@L["Newsletter_Title"]</h2>
+                <p class="newsletter__lead">@L["Newsletter_Lead"]</p>
+                <form class="newsletter__form" asp-controller="Newsletter" asp-action="Subscribe" method="post" novalidate
+                      data-newsletter-form data-invalid-text="@L["Newsletter_InvalidEmail"]" data-error-text="@L["Newsletter_Error"]">
+                    <label class="visually-hidden" for="newsletterEmail">@L["Newsletter_EmailLabel"]</label>
+                    <div class="newsletter__row">
+                        <input class="newsletter__input" id="newsletterEmail" type="email" name="email" autocomplete="email"
+                               inputmode="email" required placeholder="@L["Newsletter_Placeholder"]" aria-describedby="newsletterNote newsletterStatus" />
+                        <button type="submit" class="kk-btn kk-btn--accent newsletter__submit" data-sending-text="@L["Newsletter_Sending"]">
+                            <span class="newsletter__submit-text">@L["Newsletter_Submit"]</span>
+                        </button>
+                    </div>
+                    <p class="newsletter__note" id="newsletterNote">
+                        @L["Newsletter_Note"]
+                        <a href="@LocalizedUrl.GetPrivacyUrl()">@L.GetString("PrivacyPolicy", "Footer")</a>
+                    </p>
+                    <p class="newsletter__status" id="newsletterStatus" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+        </div>
+
+        <div class="site-footer__cols">
+            <nav class="foot-col" aria-labelledby="footShop">
+                <h2 class="foot-col__title" id="footShop">@L.GetString("Shop", "Footer")</h2>
+                <ul class="foot-col__list">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <li><a class="foot-link" href="@LocalizedUrl.GetCategoryUrl(category.Slug)">@category.Name</a></li>
+                    }
+                    <li><a class="foot-link" href="@LocalizedUrl.GetProductsUrl()">@L.GetString("AllProducts", "Footer")</a></li>
+                </ul>
+            </nav>
+
+            <nav class="foot-col" aria-labelledby="footHelp">
+                <h2 class="foot-col__title" id="footHelp">@L["Footer_Help"]</h2>
+                <ul class="foot-col__list">
+                    <li><a class="foot-link" href="@LocalizedUrl.GetFaqUrl()">@L["Footer_Faq"]</a></li>
+                    <li><a class="foot-link" href="@LocalizedUrl.GetFaqUrl()">@L["Footer_DeliveryReturns"]</a></li>
+                    <li><a class="foot-link" href="@LocalizedUrl.GetWithdrawalUrl()">@L["AccountPage_ReturnStart"]</a></li>
+                    <li><a class="foot-link" href="@LocalizedUrl.GetBlogUrl()">@L["Nav_Blog"]</a></li>
+                    <li><a class="foot-link" href="@LocalizedUrl.GetPrivacyUrl()">@L.GetString("PrivacyPolicy", "Footer")</a></li>
+                </ul>
+            </nav>
+
+            <nav class="foot-col" aria-labelledby="footAccount">
+                <h2 class="foot-col__title" id="footAccount">@L["Nav_Account"]</h2>
+                <ul class="foot-col__list">
+                    @if (isSignedIn)
+                    {
+                        <li><a class="foot-link" asp-controller="Account" asp-action="Index">@L["Account_MyAccount"]</a></li>
+                        <li><a class="foot-link" asp-controller="Account" asp-action="Index" asp-fragment="orders">@L["Account_Orders"]</a></li>
+                    }
+                    else
+                    {
+                        <li><a class="foot-link" href="@LocalizedUrl.GetLoginUrl()">@L["Account_Login"]</a></li>
+                        <li><a class="foot-link" href="@LocalizedUrl.GetRegisterUrl()">@L["Account_Register"]</a></li>
+                    }
+                    <li><a class="foot-link" asp-controller="Wishlist" asp-action="Index">@L["Nav_Wishlist"]</a></li>
+                    <li><a class="foot-link" asp-controller="Cart" asp-action="Index">@L["Cart_ShoppingCart"]</a></li>
+                </ul>
+            </nav>
+
+            <div class="foot-col foot-col--wide">
+                <h2 class="foot-col__title">@L.GetString("Contact", "Footer")</h2>
+                <ul class="foot-col__list">
+                    <li>
+                        <a class="foot-link foot-link--icon" href="mailto:kontakt@kokomija.com">
+                            <i class="fa-regular fa-envelope" aria-hidden="true"></i>kontakt@kokomija.com
+                        </a>
+                    </li>
+                    <li>
+                        <a class="foot-link foot-link--icon" href="@LocalizedUrl.GetContactUrl()">
+                            <i class="fa-regular fa-comment" aria-hidden="true"></i>@L["Footer_ContactForm"]
+                        </a>
+                    </li>
+                    <li>
+                        <a class="foot-link foot-link--icon" href="https://allegro.pl/uzytkownik/Kokomija/sklep" target="_blank" rel="noopener noreferrer">
+                            <i class="fa-solid fa-store" aria-hidden="true"></i>@L["Footer_AllegroStore"]
+                            <span class="visually-hidden">@newTab</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        @{
+            // Only what the owner filled in. Shown once the company name is there, so the line is never half a sentence.
+            var company = Model.Company;
+            var details = new List<string?>
+            {
+                company.Address,
+                string.IsNullOrWhiteSpace(company.Nip) ? null : $"{L["AdminCompany_Nip"]} {company.Nip}",
+                string.IsNullOrWhiteSpace(company.Regon) ? null : $"{L["AdminCompany_Regon"]} {company.Regon}",
+                string.IsNullOrWhiteSpace(company.Krs) ? null : $"{L["AdminCompany_Krs"]} {company.Krs}",
+                string.IsNullOrWhiteSpace(company.ShareCapital) ? null : $"{L["AdminCompany_ShareCapital"]}: {company.ShareCapital}"
+            };
+        }
+        @if (!string.IsNullOrWhiteSpace(company.LegalName))
+        {
+            <p class="site-footer__company">@company.LegalName, @string.Join(", ", details.Where(d => !string.IsNullOrWhiteSpace(d)))</p>
+        }
+
+        <div class="site-footer__bottom">
+            <p class="site-footer__legal">&copy; @DateTime.Now.Year @company.DisplayName @L.GetString("AllRightsReserved", "Footer")</p>
+            <span class="site-footer__legal-links">
+                <a class="foot-link" href="@LocalizedUrl.GetPrivacyUrl()">@L.GetString("PrivacyPolicy", "Footer")</a>
+                @* Consent can be changed at any time: this clears it and the banner (with its settings) comes back *@
+                <button type="button" class="foot-link foot-link--button" data-cookie-settings>@L["FooterPage_Cookies"]</button>
+            </span>
+        </div>
+    </div>
+</footer>

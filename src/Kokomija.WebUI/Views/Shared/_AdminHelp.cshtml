@@ -1,0 +1,22 @@
+@model string
+@inject Kokomija.Services.ILocalizationService L
+
+@* "How it works" under an admin page's title: three short steps from resx Help_{section}_1..3. Open until staff close it;
+   closing is remembered per section in the kk_admin_help cookie (js/admin/help.js), read here so it never flashes open. *@
+@{
+    var closed = (Context.Request.Cookies["kk_admin_help"] ?? string.Empty).Split('.', StringSplitOptions.RemoveEmptyEntries);
+}
+
+<details class="adm-help" data-admin-help="@Model" open="@(closed.Contains(Model) ? null : "open")">
+    <summary>
+        <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+        <span>@L["AdminHelp_Summary"]</span>
+        <i class="fa-solid fa-chevron-down adm-help__chevron" aria-hidden="true"></i>
+    </summary>
+    <ol class="adm-help__steps">
+        @for (var i = 1; i <= 3; i++)
+        {
+            <li>@L[$"Help_{Model}_{i}"]</li>
+        }
+    </ol>
+</details>

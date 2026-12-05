@@ -1,0 +1,64 @@
+# Build check for pull requests and feature branches. Pushes to main are covered by deploy.yml,
+# which runs the same build (and tests) before publishing — running both there would build twice.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches-ignore: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Pinned rather than ubuntu-latest: the runner image changes when we choose.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Exact SDK version on purpose. A floating version (10.0.x) makes the install script look the
+      # download up through aka.ms, which has been refusing public downloads (HTTP 409) and failing
+      # jobs. An exact version downloads straight from builds.dotnet.microsoft.com. Bump it when a new
+      # SDK ships: https://dotnet.microsoft.com/download/dotnet/10.0 (keep in step with deploy.yml).
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.402'
+
+      # Styles are compiled from SCSS during the build (CompileSass target in Kokomija.WebUI.csproj), so the
+      # runner needs Node and the npm packages first. Node 22 LTS; the cache key is the lock file.
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/Kokomija.WebUI/package-lock.json
+
+      - name: Install npm packages
+        run: npm ci
+        working-directory: src/Kokomija.WebUI
+
+      - name: Restore
+        run: dotnet restore Kokomija.slnx
+
+      - name: Build
+        run: dotnet build Kokomija.slnx --configuration Release --no-restore
+
+      # What shop pages download stays inside its limits (tools/perf/budgets.json): the styles exist once the build compiled them
+      - name: Size limits
+        run: node tools/perf/budgets.mjs
+
+      # An icon newly written in a view must be in the trimmed Font Awesome, or it shows as nothing (tools/icons/fa-subset.py)
+      - name: Icons in the trimmed set
+        run: python3 tools/icons/fa-subset.py --check
+
+      # Unit tests (tests/Kokomija.Tests): pricing, money rounding, NIP name matching, idempotent order creation.
+      - name: Test
+        if: hashFiles('tests/**/*.csproj') != ''
+        run: dotnet test tests/Kokomija.Tests --configuration Release

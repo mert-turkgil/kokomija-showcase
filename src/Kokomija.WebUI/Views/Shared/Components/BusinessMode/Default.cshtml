@@ -1,0 +1,21 @@
+@model Kokomija.ViewComponents.BusinessModeViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@*
+    Retail / business price switch for shoppers with a verified business profile (the component renders
+    nothing for everyone else). Shown in the utility bar and the mobile drawer. Both options post the same
+    toggle; the current one is pressed and inert. site-header.js submits it without leaving the page.
+*@
+<form class="mode-switch" method="post" asp-controller="Account" asp-action="ToggleBusinessMode" data-business-toggle
+      role="group" aria-label="@L["Business_ModeLabel"]" title="@string.Format(L["Business_ModeCompany"], Model.CompanyName)">
+    <button type="submit" class="mode-switch__option" aria-pressed="@(Model.IsBusinessModeActive ? "false" : "true")"
+            disabled="@(!Model.IsBusinessModeActive)">
+        <i class="fa-regular fa-user" aria-hidden="true"></i>
+        <span>@L["Business_ModeRetail"]</span>
+    </button>
+    <button type="submit" class="mode-switch__option" aria-pressed="@(Model.IsBusinessModeActive ? "true" : "false")"
+            disabled="@Model.IsBusinessModeActive">
+        <i class="fa-regular fa-building" aria-hidden="true"></i>
+        <span>@L["Business_ModeBusiness"]</span>
+    </button>
+</form>

@@ -1,0 +1,13 @@
+// ============================================
+// KOKOMIJA - The storefront's base stylesheet (wwwroot/css/shop.css), on every shop page: tokens, the Bootstrap parts the
+// shop uses, the shared core, the bot check and the cookie notice. Each page adds its own file from shop-pages/
+// (wwwroot/css/shop-*.css) through @section Styles. Built by `npm run build:sass` (MSBuild runs it before every build).
+// ============================================
+
+@import 'variables';
+@import 'tokens';
+@import 'bootstrap-shop';
+@import 'core-shared';
+
+@import 'components/bot-check';
+@import 'components/cookie-consent';

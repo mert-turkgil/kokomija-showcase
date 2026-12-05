@@ -1,0 +1,113 @@
+@model Kokomija.Models.ViewModels.Admin.AdminSizesColoursViewModel
+@using System.Globalization
+@using Kokomija.Services
+@inject ILocalizationService L
+
+@* Sizes and colours (AdminSizesColoursController): the lists products choose from, in the order products show them.
+   One in use can be hidden but not deleted. Styles: pages/_admin-catalogue (rows), .adm-sizes. *@
+@{
+    ViewData["Title"] = L["AdminNav_SizesColours"];
+    var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    string Used(int n) => n == 0 ? L["AdminSizes_Unused"] : string.Format(L[Plurals.Key("AdminSizes_Used", n, lang)], n);
+
+    async Task OrderAsync(string action, int id, bool first, bool last, string name)
+    {
+        <div class="adm-cat__order">
+            <form asp-action="@action" asp-route-id="@id" method="post">
+                <input type="hidden" name="direction" value="-1" />
+                <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(first ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveUp"], name)"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+            </form>
+            <form asp-action="@action" asp-route-id="@id" method="post">
+                <input type="hidden" name="direction" value="1" />
+                <button type="submit" class="adm-icon-btn adm-icon-btn--flat" disabled="@(last ? "disabled" : null)" aria-label="@string.Format(L["AdminCategory_MoveDown"], name)"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+            </form>
+        </div>
+    }
+
+    async Task ActionsAsync(string edit, string toggle, string delete, int id, bool active, int used, string name)
+    {
+        <span class="adm-pill @(active ? "adm-pill--ok" : "")">@(active ? L["AdminProducts_Shown"] : L["AdminProducts_HiddenLabel"])</span>
+        <div class="adm-cat__actions">
+            <a class="adm-btn adm-btn--sm" href="@Url.Action(edit, new { id })">@L["Draft_EditProduct"]</a>
+            <form asp-action="@toggle" asp-route-id="@id" method="post"
+                  data-confirm="@(active ? string.Format(L["AdminSizes_HideConfirm"], name) : null)" data-confirm-ok="@L["AdminProducts_HideOk"]" data-confirm-tone="primary">
+                <button type="submit" class="adm-btn adm-btn--sm adm-btn--ghost">@(active ? L["AdminProducts_Hide"] : L["AdminProducts_Show"])</button>
+            </form>
+            @if (used == 0)
+            {
+                <form asp-action="@delete" asp-route-id="@id" method="post"
+                      data-confirm="@string.Format(L["AdminSizes_DeleteConfirm"], name)" data-confirm-ok="@L["AdminCategory_DeleteOk"]">
+                    <button type="submit" class="adm-icon-btn adm-icon-btn--danger" aria-label="@string.Format(L["AdminProducts_DeleteLabel"], name)" title="@L["Draft_Delete"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                </form>
+            }
+        </div>
+    }
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["AdminNav_SizesColours"]</h1>
+            <p class="adm-head__lead">@L["AdminSizes_Lead"]</p>
+        </div>
+    </header>
+    <partial name="_AdminHelp" model="@("sizescolours")" />
+
+    @if (TempData["SizesNotice"] is string notice)
+    {
+        <p class="adm-alert adm-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@notice</span></p>
+    }
+    @if (TempData["SizesError"] is string error)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+    }
+
+    <div class="adm-sizes">
+        <section class="adm-panel adm-panel--flush" aria-labelledby="sizes-colours">
+            <div class="adm-panel__head adm-sizes__head">
+                <h2 class="adm-panel__title" id="sizes-colours">@L["AdminSizes_ColoursTitle"]</h2>
+                <a class="adm-btn adm-btn--sm adm-btn--primary" href="@Url.Action("CreateColour")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminColour_Add"]</a>
+            </div>
+            <ul class="adm-cat-list">
+                @for (var i = 0; i < Model.Colours.Count; i++)
+                {
+                    var c = Model.Colours[i];
+                    <li class="adm-cat @(c.IsActive ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            @{ await OrderAsync("MoveColour", c.Id, i == 0, i == Model.Colours.Count - 1, c.NamePl); }
+                            <span class="adm-swatch" style="--swatch: @c.Hex" aria-hidden="true"></span>
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("EditColour", new { id = c.Id })">@c.NamePl</a>
+                                <span>@c.NameEn · @Used(c.Used)</span>
+                            </div>
+                            @{ await ActionsAsync("EditColour", "ToggleColour", "DeleteColour", c.Id, c.IsActive, c.Used, c.NamePl); }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="adm-panel adm-panel--flush" aria-labelledby="sizes-sizes">
+            <div class="adm-panel__head adm-sizes__head">
+                <h2 class="adm-panel__title" id="sizes-sizes">@L["AdminSizes_SizesTitle"]</h2>
+                <a class="adm-btn adm-btn--sm adm-btn--primary" href="@Url.Action("CreateSize")"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["AdminSize_Add"]</a>
+            </div>
+            <ul class="adm-cat-list">
+                @for (var i = 0; i < Model.Sizes.Count; i++)
+                {
+                    var s = Model.Sizes[i];
+                    <li class="adm-cat @(s.IsActive ? null : "is-hidden")">
+                        <div class="adm-cat__row">
+                            @{ await OrderAsync("MoveSize", s.Id, i == 0, i == Model.Sizes.Count - 1, s.Name); }
+                            <div class="adm-cat__text">
+                                <a class="adm-cat__name" href="@Url.Action("EditSize", new { id = s.Id })">@s.Name</a>
+                                <span>@Used(s.Used)</span>
+                            </div>
+                            @{ await ActionsAsync("EditSize", "ToggleSize", "DeleteSize", s.Id, s.IsActive, s.Used, s.Name); }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>

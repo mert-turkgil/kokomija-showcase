@@ -1,0 +1,73 @@
+@model Kokomija.Models.ViewModels.Account.AccountIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+
+@* The shopper's codes and the VIP ladder, both from real data: VipTiers.Ladder is what checkout applies. The old
+   page listed VIP perks the shop doesn't offer (free shipping, early access, 60-day returns, 24/7 support). *@
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = L["AccountPage_Coupons"];
+    string Money(decimal v) => v.ToString("N0", CultureInfo.CurrentCulture) + " zł";
+    var tier = Kokomija.Services.VipTiers.ForTotalSpent(Model.TotalSpent);
+    var ladder = Kokomija.Services.VipTiers.Ladder.OrderBy(t => t.From).ToList();
+}
+
+<header class="acct-head">
+    <h1 class="acct-head__title">@L["AccountPage_Coupons"]</h1>
+    <p class="acct-head__lead">@L["AccountPage_CouponsLead"]</p>
+</header>
+
+@if (Model.AvailableCoupons.Any())
+{
+    <div class="coupon-list coupon-list--wide">
+        @foreach (var coupon in Model.AvailableCoupons)
+        {
+            <partial name="_CouponCard" model='new Kokomija.Models.ViewModels.CouponCardViewModel
+            {
+                Id = coupon.Id, Code = coupon.Code, Description = coupon.Description, DiscountType = coupon.DiscountType,
+                DiscountValue = coupon.DiscountValue, CouponType = coupon.CouponType, MinimumOrderAmount = coupon.MinimumOrderAmount,
+                MaximumDiscountAmount = coupon.MaximumDiscountAmount, ValidUntil = coupon.ValidUntil, IsNew = coupon.IsNew,
+                CategoryName = coupon.CategoryName, ProductName = coupon.ProductName
+            }' />
+        }
+    </div>
+}
+else
+{
+    <div class="acct-empty acct-card">
+        <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+        <p>@L["AccountPage_NoCoupons"]</p>
+    </div>
+}
+
+<section class="acct-card" aria-labelledby="vip-ladder">
+    <h2 class="acct-card__title" id="vip-ladder">@L["AccountPage_VipLadder"]</h2>
+    <p class="acct-card__lead">@L["AccountPage_VipLadderLead"]</p>
+    <ol class="acct-ladder">
+        @foreach (var step in ladder)
+        {
+            <li class="@(step.Tier == tier ? "is-current" : null)" aria-current="@(step.Tier == tier ? "true" : null)">
+                <strong>@step.Tier</strong>
+                <span class="acct-ladder__discount">@step.Discount.ToString("0.##", CultureInfo.CurrentCulture)%</span>
+                <small>@string.Format(L["AccountPage_VipFrom"], Money(step.From))</small>
+                @if (step.Tier == tier)
+                {
+                    <em>@L["AccountPage_VipCurrent"]</em>
+                }
+            </li>
+        }
+    </ol>
+</section>
+
+@if (Model.UsedCoupons.Any())
+{
+    <section class="acct-card" aria-labelledby="used-coupons">
+        <h2 class="acct-card__title" id="used-coupons">@L["AccountPage_UsedCoupons"]</h2>
+        <ul class="acct-plain">
+            @foreach (var used in Model.UsedCoupons)
+            {
+                <li><code>@used.Code</code> · @(used.OrderId > 0 ? string.Format(L["AccountPage_UsedOn"], used.UsedAt.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture), used.OrderNumber) : used.OrderNumber)</li>
+            }
+        </ul>
+    </section>
+}

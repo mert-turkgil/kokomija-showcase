@@ -1,0 +1,114 @@
+@model Kokomija.Models.ViewModels.ContactViewModel
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+@inject Kokomija.Services.IShopInquiryService Inquiries
+@inject Kokomija.Services.ICompanyProfileService Company
+
+@* Only real ways to reach the shop: its inbox and this form (ShopInquiryService). The old page showed a made-up
+   Kraków address, phone number, opening hours and a map of that address. Styles: pages/_contact.scss. *@
+@{
+    ViewData["Title"] = L["ContactPage_Title"];
+    ViewData["MetaDescription"] = L["ContactPage_Lead"];
+    var inbox = Inquiries.Inbox;
+    var company = await Company.GetAsync();
+}
+
+<div class="contact" data-account>
+    <div class="contact__shell">
+        <header class="contact__head">
+            <h1 class="contact__title">@L["ContactPage_Title"]</h1>
+            <p class="contact__lead">@L["ContactPage_Lead"]</p>
+        </header>
+
+        <div class="contact__layout">
+            <aside class="contact__info">
+                <div class="contact__block">
+                    <h2><i class="fa-regular fa-envelope" aria-hidden="true"></i>@L["ContactPage_EmailTitle"]</h2>
+                    <a class="contact__email" href="mailto:@inbox">@inbox</a>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(company.Phone))
+                {
+                    <div class="contact__block">
+                        <h2><i class="fa-solid fa-phone" aria-hidden="true"></i>@L["AdminCompany_Phone"]</h2>
+                        <a class="contact__email" href="tel:@company.Phone.Replace(" ", "")">@company.Phone</a>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(company.Address))
+                {
+                    <div class="contact__block">
+                        <h2><i class="fa-solid fa-location-dot" aria-hidden="true"></i>@L["AdminCompany_Address"]</h2>
+                        <p>@company.LegalName<br />@company.Address</p>
+                    </div>
+                }
+                <div class="contact__block">
+                    <h2><i class="fa-solid fa-circle-question" aria-hidden="true"></i>@L["ContactPage_FaqTitle"]</h2>
+                    <p>@L["ContactPage_FaqText"]</p>
+                    <a class="contact__link" href="@LocalizedUrl.GetFaqUrl()">@L["FaqPage_Title"] <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                </div>
+                <div class="contact__block">
+                    <h2><i class="fa-solid fa-box" aria-hidden="true"></i>@L["ContactPage_OrderTitle"]</h2>
+                    <p>@L["ContactPage_OrderText"]</p>
+                </div>
+            </aside>
+
+            <form asp-action="Contact" method="post" class="contact__form" novalidate data-account-form>
+                <h2 class="contact__form-title">@L["ContactPage_FormTitle"]</h2>
+
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <p class="acct-alert acct-alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@ok</span></p>
+                }
+                @if (ViewData["ErrorMessage"] is string error)
+                {
+                    <p class="acct-alert acct-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+                }
+                <div asp-validation-summary="ModelOnly" class="acct-alert acct-alert--error" role="alert"></div>
+
+                <div class="acct-row">
+                    <div class="acct-field">
+                        <label asp-for="Name">@L["Contact_Form_Name"]</label>
+                        <input asp-for="Name" autocomplete="name" data-val-required="@L["ContactPage_NameRequired"]" />
+                        <span asp-validation-for="Name" class="acct-invalid"></span>
+                    </div>
+                    <div class="acct-field">
+                        <label asp-for="Email">@L["Contact_Form_Email"]</label>
+                        <input asp-for="Email" type="email" autocomplete="email" inputmode="email"
+                               data-val-required="@L["SignIn_EmailRequired"]" data-val-email="@L["SignIn_EmailInvalid"]" />
+                        <span asp-validation-for="Email" class="acct-invalid"></span>
+                    </div>
+                </div>
+                <div class="acct-row">
+                    <div class="acct-field">
+                        <label asp-for="Phone">@L["Contact_Form_Phone"]</label>
+                        <input asp-for="Phone" type="tel" autocomplete="tel" data-val-phone="@L["ContactPage_PhoneInvalid"]" />
+                        <span asp-validation-for="Phone" class="acct-invalid"></span>
+                    </div>
+                    <div class="acct-field">
+                        <label asp-for="Subject">@L["Contact_Form_Subject"]</label>
+                        <input asp-for="Subject" data-val-required="@L["ContactPage_SubjectRequired"]" />
+                        <span asp-validation-for="Subject" class="acct-invalid"></span>
+                    </div>
+                </div>
+                <div class="acct-field">
+                    <label asp-for="Message">@L["Contact_Form_Message"]</label>
+                    <textarea asp-for="Message" rows="6" data-val-required="@L["ContactPage_MessageRequired"]" data-val-minlength="@L["ContactPage_MessageShort"]"></textarea>
+                    <span asp-validation-for="Message" class="acct-invalid"></span>
+                </div>
+                <partial name="_BotCheck" />
+                <p class="acct-field__hint">@L["ContactPage_Privacy"] <a class="acct-link" href="@LocalizedUrl.GetPrivacyUrl()">@L["SignIn_PrivacyLink"]</a></p>
+                <button type="submit" class="acct-button acct-button--primary"><span class="acct-spinner" aria-hidden="true"></span>@L["ContactPage_Send"]</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/shop-info.css" asp-append-version="true" />
+}

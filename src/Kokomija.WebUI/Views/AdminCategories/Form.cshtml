@@ -1,0 +1,114 @@
+@model Kokomija.Models.ViewModels.Admin.AdminCategoryFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* Adding or changing a category (AdminCategoriesController): Polish first, English folded away and translated when
+   left empty, a photo for any category. A main category's menu box is the top bar (room for four). Styles: pages/_admin-catalogue. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? string.Format(L["AdminCategory_EditTitle"], Model.NamePl) : L["AdminCategory_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+    var isMain = Model.ParentId == null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminCategory_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_Categories"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="Save" enctype="multipart/form-data" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+        <div class="adm-field">
+            <label for="NamePl">@L["AdminCategory_Name"]</label>
+            <p class="adm-field__hint">@L["AdminCategory_NameHint"]</p>
+            <input class="adm-input" id="NamePl" name="NamePl" value="@Model.NamePl" maxlength="100" autocomplete="off" aria-invalid="@(Error("NamePl") != null ? "true" : null)" />
+            @if (Error("NamePl") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="ParentId">@L["AdminCategory_Parent"]</label>
+            <p class="adm-field__hint">@(Model.HasChildren ? L["AdminCategory_ParentLocked"] : L["AdminCategory_ParentHint"])</p>
+            <select class="adm-select" id="ParentId" name="ParentId" disabled="@(Model.HasChildren ? "disabled" : null)" aria-invalid="@(Error("ParentId") != null ? "true" : null)">
+                <option value="">@L["AdminCategory_ParentNone"]</option>
+                @foreach (var parent in Model.Parents)
+                {
+                    <option value="@parent.Id" selected="@(Model.ParentId == parent.Id ? "selected" : null)">@parent.Label</option>
+                }
+            </select>
+            @if (Error("ParentId") is string e2) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e2</p> }
+        </div>
+
+        <div class="adm-field">
+            <label for="DescriptionPl">@L["Draft_DescriptionLabel"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint">@L["AdminCategory_DescriptionHint"]</p>
+            <textarea class="adm-textarea" id="DescriptionPl" name="DescriptionPl" rows="4">@Model.DescriptionPl</textarea>
+        </div>
+
+        <div class="adm-field">
+            <label for="category-photo">@L["AdminCategory_Photo"] <span class="adm-field__optional">@L["Draft_Optional"]</span></label>
+            <p class="adm-field__hint">@(isMain ? L["AdminCategory_PhotoHint"] : L["AdminCategory_PhotoHintSub"])</p>
+            @if (Model.PhotoUrl != null)
+            {
+                <img class="adm-catalogue__preview" src="@Model.PhotoUrl" alt="" width="320" height="200" />
+                <label class="adm-check">
+                    <input type="checkbox" name="removePhoto" value="true" />
+                    <span class="adm-check__text"><strong>@L["AdminCategory_RemovePhoto"]</strong></span>
+                </label>
+            }
+            <partial name="_AdminFile" model="@(new Kokomija.Models.ViewModels.Admin.AdminFileField("category-photo", "photo", Error("Photo") != null))" />
+            @if (Error("Photo") is string e3) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e3</p> }
+        </div>
+
+        <div class="adm-field">
+            <label class="adm-check">
+                <input type="checkbox" name="ShowInNavbar" value="true" checked="@(Model.ShowInNavbar ? "checked" : null)" aria-invalid="@(Error("ShowInNavbar") != null ? "true" : null)" />
+                <input type="hidden" name="ShowInNavbar" value="false" />
+                <span class="adm-check__text">
+                    <strong>@(isMain ? L["AdminCategory_InTopBar"] : L["AdminCategory_InMenu"])</strong>
+                    <span>@(isMain ? string.Format(L["AdminCategory_InTopBarHint"], Kokomija.Services.ShopMenu.TopBar) : L["AdminCategory_InMenuHint"])</span>
+                </span>
+            </label>
+            @if (Error("ShowInNavbar") is string e4) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e4</p> }
+        </div>
+        <label class="adm-check">
+            <input type="checkbox" name="IsActive" value="true" checked="@(Model.IsActive ? "checked" : null)" />
+            <input type="hidden" name="IsActive" value="false" />
+            <span class="adm-check__text"><strong>@L["AdminCategory_Visible"]</strong><span>@L["AdminCategory_VisibleHint"]</span></span>
+        </label>
+
+        <details class="adm-fold" open="@(!string.IsNullOrWhiteSpace(Model.NameEn) ? "open" : null)">
+            <summary>@L["Draft_EnglishTitle"] <span class="adm-field__optional">@L["Draft_Optional"]</span></summary>
+            <div class="adm-fold__body">
+                <p class="adm-field__hint">@L["AdminCategory_EnglishHint"]</p>
+                <div class="adm-field">
+                    <label for="NameEn">@L["Draft_NameEnLabel"]</label>
+                    <input class="adm-input" id="NameEn" name="NameEn" value="@Model.NameEn" maxlength="100" lang="en" autocomplete="off" />
+                </div>
+                <div class="adm-field">
+                    <label for="DescriptionEn">@L["Draft_DescriptionEnLabel"]</label>
+                    <textarea class="adm-textarea" id="DescriptionEn" name="DescriptionEn" rows="3" lang="en">@Model.DescriptionEn</textarea>
+                </div>
+            </div>
+        </details>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminCategory_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

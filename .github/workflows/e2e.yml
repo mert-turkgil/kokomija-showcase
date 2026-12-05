@@ -1,0 +1,140 @@
+# The money paths in a real browser, on every pull request (tools/e2e/money-paths.mjs): a fresh SQL Server in a container, the app
+# on it in Development (its own migrations and seed), and Chrome putting an item in the cart, signing in, and opening Stripe's
+# payment page; the Checkout Session is then read back from Stripe (sandbox key only) and must charge what the cart showed.
+# Stripe's own page is not driven (it is protected against bots); what follows payment is covered by the in-process tests.
+# Needs STRIPE_TEST_SECRET_KEY and STRIPE_TEST_PUBLISHABLE_KEY; without them (Dependabot's pull requests) it says so and stops.
+
+name: E2E
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # A throwaway container's password, nothing else uses it
+  SA_PASSWORD: Kokomija-e2e-2026!
+  BASE: http://localhost:5091
+  BUYER_EMAIL: buyer@e2e.kokomija.test
+  BUYER_PASSWORD: E2e-Buyer-Pass-2026!
+
+jobs:
+  money-paths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Kokomija-e2e-2026!
+        ports:
+          - 1433:1433
+
+    steps:
+      - name: Stripe test keys
+        id: keys
+        env:
+          KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No Stripe test key here (a Dependabot pull request?): the money paths are not run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            case "$KEY" in sk_test_*|rk_test_*) echo "run=true" >> "$GITHUB_OUTPUT" ;; *) echo "::error::Only a test key may be used"; exit 1 ;; esac
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.keys.outputs.run == 'true'
+
+      - name: Setup .NET
+        if: steps.keys.outputs.run == 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.402'
+
+      - name: Setup Node
+        if: steps.keys.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            src/Kokomija.WebUI/package-lock.json
+            tools/e2e/package-lock.json
+
+      - name: Build
+        if: steps.keys.outputs.run == 'true'
+        run: |
+          (cd src/Kokomija.WebUI && npm ci)
+          dotnet build Kokomija.slnx --configuration Release
+
+      - name: Start the shop on a fresh database
+        if: steps.keys.outputs.run == 'true'
+        working-directory: src/Kokomija.WebUI
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__DefaultConnection: Server=localhost,1433;Database=KokomijaE2E;User Id=sa;Password=${{ env.SA_PASSWORD }};TrustServerCertificate=True;Encrypt=False
+          AppSettings__BaseUrl: ${{ env.BASE }}
+          Stripe__SecretKey: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          Stripe__PublishableKey: ${{ secrets.STRIPE_TEST_PUBLISHABLE_KEY }}
+          Stripe__WebhookSecret: whsec_e2e_not_used
+          Stripe__SyncOnStartup: 'false'
+          RootUser__Email: root@e2e.kokomija.test
+          RootUser__Password: E2e-Root-Pass-2026!
+          RootUser__FirstName: Root
+          RootUser__LastName: E2E
+          AdminUser__Email: ${{ env.BUYER_EMAIL }}
+          AdminUser__Password: ${{ env.BUYER_PASSWORD }}
+          AdminUser__FirstName: Buyer
+          AdminUser__LastName: E2E
+          # No mail server: a message that can't go is only logged, and nothing waits for it
+          Email__CustomerSmtp__Host: 127.0.0.1
+          Email__CustomerSmtp__Port: '2525'
+          Email__CustomerSmtp__EnableSsl: 'false'
+          Email__DeveloperSmtp__Host: 127.0.0.1
+          Email__DeveloperSmtp__Port: '2525'
+          Email__DeveloperSmtp__EnableSsl: 'false'
+          Email__HealthCheck__Enabled: 'false'
+          Shipping__AutoLabels: 'false'
+        run: |
+          for i in $(seq 1 60); do (echo > /dev/tcp/127.0.0.1/1433) 2>/dev/null && break; sleep 2; done
+          nohup dotnet bin/Release/net10.0/Kokomija.dll --urls "$BASE" > "$GITHUB_WORKSPACE/app.log" 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -fs "$BASE/health" | grep -q Healthy; then echo "The shop is up"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::The shop didn't start"; tail -60 "$GITHUB_WORKSPACE/app.log"; exit 1
+
+      - name: Money paths
+        if: steps.keys.outputs.run == 'true'
+        working-directory: tools/e2e
+        env:
+          E2E_BASE: ${{ env.BASE }}
+          E2E_EMAIL: ${{ env.BUYER_EMAIL }}
+          E2E_PASSWORD: ${{ env.BUYER_PASSWORD }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npm ci
+          node money-paths.mjs
+
+      - name: What the browser saw, and the shop's log
+        if: failure() && steps.keys.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-money-paths
+          path: |
+            tools/e2e/e2e-artifacts/
+            app.log
+          retention-days: 7

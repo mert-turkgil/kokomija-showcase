@@ -1,0 +1,75 @@
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ICookieConsentService Cookies
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* The cookie notice and its settings (js/cookie-consent.js). It offers only what the shop really runs: analytics and marketing
+   appear once such a tag is configured. The settings stay on the page, because the footer reopens them. *@
+@{
+    var chosen = Cookies.Read(Context);
+    var offersMore = Cookies.AnalyticsOffered || Cookies.MarketingOffered;
+}
+
+<div class="cookie-notice" role="region" aria-label="@L["Cookie_Title"]" data-cookie-notice hidden="@(Cookies.HasDecided(Context) ? "hidden" : null)">
+    <div class="cookie-notice__text">
+        <p class="cookie-notice__title">@L["Cookie_Title"]</p>
+        <p>@L[offersMore ? "Cookie_MessageOptional" : "Cookie_Message"] <a href="@LocalizedUrl.GetPrivacyUrl()">@L["Cookie_LearnMore"]</a></p>
+        <p class="cookie-notice__error" role="alert" data-cookie-error hidden>@L["Cookie_SaveFailed"]</p>
+    </div>
+    <div class="cookie-notice__actions">
+        @if (offersMore)
+        {
+            <button type="button" class="cookie-button cookie-button--primary" data-cookie-all>@L["Cookie_AcceptAll"]</button>
+            <button type="button" class="cookie-button" data-cookie-necessary>@L["Cookie_Necessary"]</button>
+            <button type="button" class="cookie-button cookie-button--plain" data-cookie-settings>@L["Cookie_Settings"]</button>
+        }
+        else
+        {
+            <button type="button" class="cookie-button cookie-button--primary" data-cookie-necessary>@L["Cookie_Understood"]</button>
+            <button type="button" class="cookie-button cookie-button--plain" data-cookie-settings>@L["Cookie_Settings"]</button>
+        }
+    </div>
+</div>
+
+<dialog class="cookie-dialog" aria-labelledby="cookie-dialog-title" data-cookie-dialog>
+    <form method="dialog" class="cookie-dialog__body" data-cookie-form>
+        <h2 id="cookie-dialog-title">@L["Cookie_Settings"]</h2>
+
+        <div class="cookie-choice">
+            <p class="cookie-choice__name">@L["Cookie_EssentialName"] <span>@L["Cookie_AlwaysOn"]</span></p>
+            <p>@L["Cookie_EssentialText"]</p>
+        </div>
+
+        <div class="cookie-choice">
+            <p class="cookie-choice__name">@L["Cookie_ChoicesName"] <span>@L["Cookie_AlwaysOn"]</span></p>
+            <p>@L["Cookie_ChoicesText"]</p>
+        </div>
+
+        @if (Cookies.AnalyticsOffered)
+        {
+            <label class="cookie-choice cookie-choice--option">
+                <input type="checkbox" name="analytics" checked="@(chosen?.Analytics == true ? "checked" : null)" />
+                <span>
+                    <span class="cookie-choice__name">@L["Cookie_AnalyticsName"]</span>
+                    <span>@L["Cookie_AnalyticsText"]</span>
+                </span>
+            </label>
+        }
+        @if (Cookies.MarketingOffered)
+        {
+            <label class="cookie-choice cookie-choice--option">
+                <input type="checkbox" name="marketing" checked="@(chosen?.Marketing == true ? "checked" : null)" />
+                <span>
+                    <span class="cookie-choice__name">@L["Cookie_MarketingName"]</span>
+                    <span>@L["Cookie_MarketingText"]</span>
+                </span>
+            </label>
+        }
+
+        <p class="cookie-notice__error" role="alert" data-cookie-error hidden>@L["Cookie_SaveFailed"]</p>
+
+        <div class="cookie-dialog__actions">
+            <button type="submit" class="cookie-button cookie-button--primary" value="save">@L["Cookie_Save"]</button>
+            <button type="button" class="cookie-button" data-cookie-close>@L["Cookie_Close"]</button>
+        </div>
+    </form>
+</dialog>

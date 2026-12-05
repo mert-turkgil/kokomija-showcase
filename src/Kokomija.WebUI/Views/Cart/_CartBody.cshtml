@@ -1,0 +1,247 @@
+@model Kokomija.Models.ViewModels.Cart.CartIndexViewModel
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    string Money(decimal value) => value.ToString("N2", CultureInfo.CurrentCulture) + " zł";
+    string Image(string path) => path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : Url.Content("~/" + path.TrimStart('~', '/'));
+    var items = Model.Items.ToList();
+    var blocked = items.Any(i => !i.IsInStock);
+    var progress = Model.FreeShippingThreshold > 0 && !Model.HasFreeShipping
+        ? (int)Math.Clamp(100 - Model.RemainingForFreeShipping / Model.FreeShippingThreshold * 100, 0, 100)
+        : 100;
+}
+
+@if (items.Count == 0)
+{
+    <div class="cart__empty">
+        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+        <h2>@L["CartPage_EmptyTitle"]</h2>
+        <p>@L["CartPage_EmptyText"]</p>
+        <div class="cart__empty-actions">
+            <a class="cart__button cart__button--primary" href="@LocalizedUrl.GetProductsUrl()">@L["CartPage_EmptyShop"]</a>
+            <a class="cart__button" asp-controller="Wishlist" asp-action="Index">@L["CartPage_EmptyWishlist"]</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="cart__layout">
+        <section class="cart__lines" aria-label="@L["CartPage_Lines"]">
+            <ul>
+                @foreach (var item in items)
+                {
+                    var url = LocalizedUrl.GetProductUrl(item.ProductSlug);
+                    var problem = !item.IsInStock ? (item.StockQuantity <= 0 ? L["CartPage_OutOfStock"] : string.Format(L["CartPage_NotEnough"], item.StockQuantity)) : null;
+                    <li class="cart-line @(problem != null ? "cart-line--problem" : null)"
+                        data-cart-line data-product="@item.ProductId" data-size="@item.SizeId" data-color="@item.ColorId"
+                        data-pack="@item.PackQuantityId" data-quantity="@item.Quantity" data-name="@item.ProductName">
+                        <a class="cart-line__media @(string.IsNullOrEmpty(item.ProductImage) ? "cart-line__media--empty" : null)" href="@url" tabindex="-1" aria-hidden="true">
+                            @if (!string.IsNullOrEmpty(item.ProductImage))
+                            {
+                                <img kk-photo="@Image(item.ProductImage)" sizes="@PhotoLayouts.CartLine" alt="" width="96" height="120" loading="lazy" decoding="async" />
+                            }
+                        </a>
+                        <div class="cart-line__info">
+                            <a class="cart-line__name" href="@url">@item.ProductName</a>
+                            <p class="cart-line__meta">
+                                <span>@(item.PackSize > 1 ? string.Format(L["CartPage_Pack"], item.PackSize) : L["CartPage_Single"])</span>
+                                @if (!string.IsNullOrEmpty(item.ColorName))
+                                {
+                                    <span class="cart-line__colour">
+                                        @if (!string.IsNullOrEmpty(item.ColorHex) && System.Text.RegularExpressions.Regex.IsMatch(item.ColorHex, "^#[0-9a-fA-F]{3,6}$"))
+                                        {
+                                            <i class="cart-line__swatch" style="--swatch: @item.ColorHex" aria-hidden="true"></i>
+                                        }
+                                        @item.ColorName
+                                    </span>
+                                }
+                                @if (!string.IsNullOrEmpty(item.SizeName))
+                                {
+                                    <span>@string.Format(L["CartPage_Size"], item.SizeName)</span>
+                                }
+                            </p>
+                            <p class="cart-line__unit">
+                                @string.Format(L["CartPage_Each"], Money(item.UnitPrice))
+                                @if ((item.IsBusinessPrice || item.IsOnSale) && item.OriginalPrice.HasValue)
+                                {
+                                    <s><span class="visually-hidden">@L[item.IsOnSale ? "Card_LowestBefore" : "Card_RegularPrice"] </span>@Money(item.OriginalPrice.Value)</s>
+                                }
+                                @if (item.IsOnSale)
+                                {
+                                    <span class="cart-line__sale"><i class="fa-solid fa-tag" aria-hidden="true"></i>@L["CartPage_OnSale"]</span>
+                                }
+                            </p>
+                            @if (item.IsBelowMinBusinessQty)
+                            {
+                                <p class="cart-line__note">@string.Format(L["CartPage_BusinessMin"], item.MinBusinessQuantity)</p>
+                            }
+                            @if (problem != null)
+                            {
+                                <p class="cart-line__problem" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@problem</p>
+                            }
+                            else if (item.StockQuantity > 0 && item.StockQuantity <= 5)
+                            {
+                                <p class="cart-line__note">@string.Format(L["CartPage_OnlyLeft"], item.StockQuantity)</p>
+                            }
+                        </div>
+
+                        <div class="cart-line__actions">
+                            <div class="cart-line__stepper" role="group" aria-label="@L["CartPage_Quantity"]">
+                                <button type="button" data-cart-step="-1" aria-label="@string.Format(L["CartPage_Less"], item.ProductName)"
+                                        disabled="@(item.Quantity <= 1)"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                                <output aria-live="polite">@item.Quantity</output>
+                                <button type="button" data-cart-step="1" aria-label="@string.Format(L["CartPage_More"], item.ProductName)"
+                                        disabled="@(item.StockQuantity > 0 && item.Quantity >= item.StockQuantity)"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                            </div>
+                            <p class="cart-line__total">@Money(item.TotalPrice)</p>
+                            <button type="button" class="cart-line__remove" data-cart-remove aria-label="@string.Format(L["CartPage_Remove"], item.ProductName)">
+                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ul>
+            <a class="cart__continue" href="@LocalizedUrl.GetProductsUrl()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["CartPage_ContinueShopping"]</a>
+        </section>
+
+        <aside class="cart__summary" aria-labelledby="cart-summary-title">
+            <h2 class="cart__summary-title" id="cart-summary-title">@L["CartPage_Summary"]</h2>
+
+            @if (Model.FreeShippingThreshold > 0)
+            {
+                <div class="cart__free @(Model.HasFreeShipping ? "is-reached" : null)">
+                    <p>
+                        @if (Model.HasFreeShipping)
+                        {
+                            <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>@L["CartPage_FreeReached"]
+                        }
+                        else
+                        {
+                            @string.Format(L["CartPage_FreeLeft"], Money(Model.RemainingForFreeShipping))
+                        }
+                    </p>
+                    <div class="cart__free-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress"
+                         aria-label="@L["CartPage_Delivery"]"><span style="--progress: @((progress / 100.0).ToString("0.###", CultureInfo.InvariantCulture))"></span></div>
+                </div>
+            }
+
+            <dl class="cart__rows">
+                <div><dt>@L["CartPage_Goods"]</dt><dd>@Money(Model.Subtotal)</dd></div>
+                @if (Model.VipDiscountAmount > 0)
+                {
+                    <div class="cart__row--saving"><dt>@string.Format(L["CartPage_Vip"], Model.VipTier, Model.VipDiscountPercentage.ToString("0.##", CultureInfo.CurrentCulture))</dt><dd>−@Money(Model.VipDiscountAmount)</dd></div>
+                }
+                @if (!string.IsNullOrEmpty(Model.AppliedCouponCode))
+                {
+                    <div class="cart__row--saving">
+                        <dt>
+                            @string.Format(L["CartPage_Coupon"], Model.AppliedCouponCode)
+                            <button type="button" class="cart__coupon-remove" data-cart-coupon-remove aria-label="@string.Format(L["CartPage_RemoveCoupon"], Model.AppliedCouponCode)">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                            @if (Model.HasSaleItems)
+                            {
+                                <small class="cart__coupon-note">@L["CartPage_CouponNotOnSale"]</small>
+                            }
+                        </dt>
+                        <dd>−@Money(Model.CouponDiscountAmount)</dd>
+                    </div>
+                }
+                <div>
+                    <dt>@L["CartPage_Delivery"]</dt>
+                    <dd>@(Model.ShippingCost == 0 ? L["Cart_FreeShipping"] : Money(Model.ShippingCost))</dd>
+                </div>
+            </dl>
+
+            @if (Model.ShippingOptions.Count > 0)
+            {
+                <fieldset class="cart__delivery">
+                    <legend>@L["CartPage_Delivery"]</legend>
+                    @foreach (var option in Model.ShippingOptions)
+                    {
+                        <label class="cart__delivery-option">
+                            <input type="radio" name="shipping" value="@option.Id" checked="@option.IsSelected" data-cart-shipping />
+                            <span class="cart__delivery-name">
+                                @option.Name
+                                <small>@string.Format(L["CartPage_Days"], option.DeliveryEstimate)</small>
+                            </span>
+                            <span class="cart__delivery-cost">
+                                @if (option.IsFree)
+                                {
+                                    @if (option.OriginalCost > 0)
+                                    {
+                                        <s>@Money(option.OriginalCost)</s>
+                                    }
+                                    <strong>@L["Cart_FreeShipping"]</strong>
+                                }
+                                else
+                                {
+                                    @Money(option.Cost)
+                                }
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+            }
+
+            <div class="cart__total">
+                <span>@L["CartPage_Total"]</span>
+                <strong data-cart-total>@Money(Model.Total)</strong>
+            </div>
+            <p class="cart__vat">@string.Format(L["CartPage_VatIncluded"], Money(Model.TaxAmount))</p>
+
+            @if (string.IsNullOrEmpty(Model.AppliedCouponCode))
+            {
+                <form class="cart__coupon" data-cart-coupon-form novalidate>
+                    <label for="cart-coupon">@L["CartPage_CouponLabel"]</label>
+                    @if (Model.HasSaleItems)
+                    {
+                        <p class="cart__coupon-note" id="cart-coupon-note">@L["CartPage_CouponNotOnSale"]</p>
+                    }
+                    <div class="cart__coupon-row">
+                        <input id="cart-coupon" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                               placeholder="@L["CartPage_CouponPlaceholder"]" aria-describedby="@(Model.HasSaleItems ? "cart-coupon-note " : null)cart-coupon-error" />
+                        <button type="submit" class="cart__button">@L["CartPage_CouponApply"]</button>
+                    </div>
+                    <p class="cart__error" id="cart-coupon-error" role="alert" data-cart-coupon-error hidden></p>
+                </form>
+
+                @if (Model.AvailableCouponCards.Count > 0)
+                {
+                    <div class="cart__coupons">
+                        <p>@L["CartPage_CouponsAvailable"]</p>
+                        <div class="coupon-list">
+                            @foreach (var coupon in Model.AvailableCouponCards.Take(3))
+                            {
+                                <partial name="_CouponCard" model="coupon" view-data='new ViewDataDictionary(ViewData) { { "ShowApplyButton", true } }' />
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+            @if (blocked)
+            {
+                <p class="cart__error" role="alert">@L["CartPage_FixFirst"]</p>
+            }
+            <button type="button" class="cart__checkout" data-cart-checkout disabled="@blocked" data-busy-label="@L["CartPage_CheckoutBusy"]">
+                <span class="cart__spinner" aria-hidden="true"></span>
+                <span data-cart-checkout-label>@L["CartPage_Checkout"]</span>
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+            </button>
+            <p class="cart__error" role="alert" data-cart-checkout-error data-fallback="@L["Cart_TryAgain"]" hidden></p>
+            <p class="cart__note">@L["CartPage_CheckoutNote"]</p>
+        </aside>
+    </div>
+
+    @* Phones: the total and the checkout button stay at the bottom of the screen *@
+    <div class="cart__bar">
+        <span>@L["CartPage_Total"] <strong>@Money(Model.Total)</strong></span>
+        <button type="button" class="cart__checkout cart__checkout--bar" data-cart-checkout disabled="@blocked" data-busy-label="@L["CartPage_CheckoutBusy"]">
+            <span class="cart__spinner" aria-hidden="true"></span>
+            <span data-cart-checkout-label>@L["CartPage_Checkout"]</span>
+        </button>
+    </div>
+}

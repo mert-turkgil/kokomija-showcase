@@ -1,0 +1,62 @@
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@{
+    ViewData["Title"] = L["StaffCode_Title"];
+    ViewData["Robots"] = "noindex, nofollow";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+@* The second step of a staff sign-in (Security:StaffEmailCode), beside the woven panel like Login (signin__*). *@
+<div class="signin">
+    <div class="signin__shell">
+        @await Component.InvokeAsync("AuthBrand")
+
+        <section class="signin__panel">
+            <h1 class="signin__title">@L["StaffCode_Title"]</h1>
+            <p class="signin__lead">@L["StaffCode_Lead"]</p>
+
+            @if (TempData["SuccessMessage"] is string sent)
+            {
+                <p class="signin__alert signin__alert--ok" role="status"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>@sent</span></p>
+            }
+            @if ((ViewData["Error"] as string ?? TempData["ErrorMessage"] as string) is string error)
+            {
+                <p class="signin__alert signin__alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@error</span></p>
+            }
+
+            <form asp-action="LoginWith2fa" method="post" class="signin__form" data-signin-form>
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <div class="signin__field">
+                    <label for="code">@L["StaffCode_Label"]</label>
+                    <div class="signin__input">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus />
+                    </div>
+                </div>
+
+                <button type="submit" class="signin__submit" data-busy-label="@L["SignIn_Submitting"]">
+                    <span class="signin__spinner" aria-hidden="true"></span>
+                    <span data-signin-label>@L["Auth_SignIn"]</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </form>
+
+            <form asp-action="LoginWith2faResend" method="post" class="signin__switch">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="signin__link signin__link--button">@L["StaffCode_Resend"]</button>
+            </form>
+            <p class="signin__switch"><a class="signin__link" href="@LocalizedUrl.GetLoginUrl()">@L["Recover_BackToLogin"]</a></p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/fabric-scene.js" asp-append-version="true"></script>
+    <script src="~/js/signin.js" asp-append-version="true"></script>
+}
+
+@* This page's own styles (wwwroot/scss/shop-pages), after the base stylesheet *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/shop-account.css" asp-append-version="true" />
+}

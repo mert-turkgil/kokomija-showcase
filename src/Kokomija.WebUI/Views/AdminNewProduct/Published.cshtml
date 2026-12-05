@@ -1,0 +1,68 @@
+@model List<Kokomija.Entity.Product>
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@inject Kokomija.Services.ILocalizedUrlService LocalizedUrl
+
+@* After publishing (AdminNewProductController.Publish): what is now in the shop, one row per pack, with the way
+   to see it as a shopper and to change it. *@
+@{
+    ViewData["Title"] = L["Draft_PublishedTitle"];
+    var pl = CultureInfo.GetCultureInfo("pl-PL");
+}
+
+<div class="adm-new">
+    <header class="adm-head adm-new__done">
+        <span class="adm-new__done-mark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@L["Draft_PublishedTitle"]</h1>
+            <p class="adm-head__lead">@L["Draft_PublishedLead"]</p>
+        </div>
+    </header>
+
+    @if (Model.Count > 0)
+    {
+        @await Component.InvokeAsync("NewsletterOffer", new { kind = Kokomija.Entity.NewsletterKind.Product, id = Model[0].Id })
+    }
+
+    @if (ViewBag.TranslationFailed == true)
+    {
+        <p class="adm-alert adm-alert--warn" role="status"><i class="fa-solid fa-language" aria-hidden="true"></i><span>@L["Draft_PublishedNoTranslation"]</span></p>
+    }
+
+    <section class="adm-panel adm-panel--flush">
+        <ul class="adm-published">
+            @foreach (var product in Model)
+            {
+                var photo = product.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl;
+                <li class="adm-published__item">
+                    @if (photo != null)
+                    {
+                        <img src="@photo" alt="" width="56" height="70" />
+                    }
+                    else
+                    {
+                        <span class="adm-new__draft-photo" aria-hidden="true"><i class="fa-solid fa-shirt"></i></span>
+                    }
+                    <div class="adm-published__text">
+                        <strong>@product.Name</strong>
+                        <span>@product.Price.ToString(product.Price % 1 == 0 ? "C0" : "C2", pl)</span>
+                    </div>
+                    <div class="adm-published__actions">
+                        @if (!string.IsNullOrEmpty(product.Slug))
+                        {
+                            <a class="adm-btn adm-btn--sm" href="@LocalizedUrl.GetProductUrl(product.Slug)" target="_blank" rel="noopener">@L["Draft_SeeInShop"]<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                        }
+                        <a class="adm-btn adm-btn--sm adm-btn--ghost" href="@Url.Action("Index", "AdminProductEdit", new { id = product.Id })">@L["Draft_EditProduct"]</a>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <div class="adm-head__actions adm-new__next">
+        <form asp-action="Start" method="post">
+            <button type="submit" class="adm-btn adm-btn--primary"><i class="fa-solid fa-plus" aria-hidden="true"></i>@L["Draft_AddAnother"]</button>
+        </form>
+        <a class="adm-btn" href="@Url.Action("Index", "AdminProduct")">@L["Draft_AllProducts"]</a>
+    </div>
+</div>

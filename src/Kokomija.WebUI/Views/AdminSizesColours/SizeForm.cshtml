@@ -1,0 +1,47 @@
+@model Kokomija.Models.ViewModels.Admin.AdminSizeFormViewModel
+@inject Kokomija.Services.ILocalizationService L
+
+@* Adding or renaming a size (AdminSizesColoursController.SaveSize). A size reads the same in both languages. *@
+@{
+    var editing = Model.Id != null;
+    ViewData["Title"] = editing ? string.Format(L["AdminSize_EditTitle"], Model.Name) : L["AdminSize_Add"];
+    string? Error(string key) => Model.Errors.TryGetValue(key, out var e) ? e : null;
+}
+
+<div class="adm-catalogue">
+    <header class="adm-head">
+        <div class="adm-head__text">
+            <h1 class="adm-head__title">@ViewData["Title"]</h1>
+            <p class="adm-head__lead">@L["AdminSize_FormLead"]</p>
+        </div>
+        <div class="adm-head__actions">
+            <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>@L["AdminNav_SizesColours"]</a>
+        </div>
+    </header>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <p class="adm-alert adm-alert--error" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>@L["AdminEdit_FixFields"]</span></p>
+    }
+
+    <form class="adm-panel adm-form" method="post" asp-action="SaveSize" data-dirty-guard novalidate>
+        @if (editing)
+        {
+            <input type="hidden" name="Id" value="@Model.Id" />
+        }
+
+        <div class="adm-field">
+            <label for="Name">@L["AdminSize_Name"]</label>
+            <p class="adm-field__hint" id="Name-hint">@L["AdminSize_NameHint"]</p>
+            <input class="adm-input adm-input--short" id="Name" name="Name" value="@Model.Name" maxlength="10" autocomplete="off" aria-describedby="Name-hint" aria-invalid="@(Error("Name") != null ? "true" : null)" />
+            @if (Error("Name") is string e1) { <p class="adm-field__error"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>@e1</p> }
+        </div>
+
+        <div class="adm-actionbar">
+            <div class="adm-actionbar__end">
+                <a class="adm-btn adm-btn--ghost" href="@Url.Action("Index")">@L["AdminConfirm_Cancel"]</a>
+                <button type="submit" class="adm-btn adm-btn--primary">@(editing ? L["AdminEdit_Save"] : L["AdminSize_Add"])</button>
+            </div>
+        </div>
+    </form>
+</div>

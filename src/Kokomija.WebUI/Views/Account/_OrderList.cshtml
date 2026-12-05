@@ -1,0 +1,20 @@
+@model IEnumerable<Kokomija.Models.ViewModels.Account.OrderViewModel>
+@using System.Globalization
+@inject Kokomija.Services.ILocalizationService L
+@* Orders as rows that each open the order: number, date, items, status, total *@
+<ul class="acct-orders">
+    @foreach (var order in Model)
+    {
+        <li>
+            <a class="acct-order" asp-controller="Account" asp-action="OrderDetails" asp-route-id="@order.Id">
+                <span class="acct-order__main">
+                    <strong>@string.Format(L["AccountPage_OrderNo"], order.OrderNumber)</strong>
+                    <small>@order.OrderDate.ToLocalTime().ToString("d MMMM yyyy", CultureInfo.CurrentCulture) · @string.Format(L["AccountPage_Items"], order.ItemCount)</small>
+                </span>
+                <partial name="_OrderStatus" model="order.OrderStatus" />
+                <span class="acct-order__total">@order.TotalAmount.ToString("N2", CultureInfo.CurrentCulture) zł</span>
+                <i class="fa-solid fa-chevron-right acct-order__go" aria-hidden="true"></i>
+            </a>
+        </li>
+    }
+</ul>
